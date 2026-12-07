@@ -17,20 +17,20 @@ from efestudy.markdown_engine import (
     strip_markdown_plain,
 )
 
-DECK_HEAD_ASSETS = """  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="assets/theme.css">
+STUDY_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <script defer src="assets/katex/katex.min.js"></script>
+  <script defer src="assets/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="assets/theme.css">"""
+
+DECK_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
   <link rel="stylesheet" href="assets/deck.css">
   <script defer src="assets/search-index.js"></script>
   <script defer src="assets/deck.js"></script>"""
 
 SEARCH_MODAL_HTML = """  <div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
     <div class="search-dialog">
-      <div class="search-bar">
+      <div class="search-header">
         <input type="search" id="search-input" placeholder="Search reports, slides, and exam Q&amp;A…" autocomplete="off" aria-label="Search course">
         <button type="button" id="search-close-btn" aria-label="Close search">&times;</button>
       </div>
@@ -314,7 +314,7 @@ def compile_slides_markdown(
   <title>{html.escape(page_title)}</title>
 {DECK_HEAD_ASSETS}
 </head>
-<body>
+<body class="deck-page">
   <header class="topbar">
     <div class="topbar-left">
       <a href="index.html" class="back-link">&larr; Study Hub</a>
@@ -324,15 +324,14 @@ def compile_slides_markdown(
     <div class="topbar-right">
       <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
       <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
-      <span id="slide-counter">1 / {total}</span>
-      <button type="button" id="grid-btn" aria-expanded="false">Grid</button>
-      <button type="button" id="toc-btn" aria-expanded="false">Contents</button>
+      <span id="slide-counter" aria-live="polite">1 / {total}</span>
+      <button type="button" id="grid-btn" aria-expanded="false" aria-controls="slide-grid-overlay">Grid</button>
+      <button type="button" id="toc-btn" aria-expanded="false" aria-controls="toc-drawer">Contents</button>
     </div>
     <div class="progress-track"><div id="progress-fill"></div></div>
   </header>
 
   <aside id="toc-drawer" class="toc-drawer" aria-label="Slide contents" hidden></aside>
-  <div id="slide-grid-overlay" class="slide-grid-overlay" aria-label="Slide overview grid" hidden></div>
 {SEARCH_MODAL_HTML}
 
   <main class="deck">
@@ -340,7 +339,7 @@ def compile_slides_markdown(
   </main>
 
   <footer class="controls">
-    <button type="button" id="prev-btn">&larr; Prev</button>
+    <button type="button" id="prev-btn">&larr; Previous</button>
     <span class="key-hint">&larr; / &rarr; &middot; T contents &middot; G grid &middot; Ctrl+K search</span>
     <button type="button" id="next-btn">Next &rarr;</button>
   </footer>

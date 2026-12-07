@@ -25,6 +25,18 @@ py -3 efestudy.py build my-course -o my-course/dist
 py -3 efestudy.py validate my-course/dist
 ```
 
+### iPad Safari preview
+
+After building the demo into `dist`, run this from the repository folder in Windows PowerShell.
+
+```powershell
+py -3 efestudy.py serve dist --host 0.0.0.0 --port 8000
+```
+
+For your own course, substitute its built folder for `dist`. Keep the server running and connect the iPad to the same trusted local network as the PC. Use `ipconfig` on Windows to find your Wi‑Fi or Ethernet IPv4 address. Enter it in iPad Safari with port `8000`, for example `http://192.168.1.23:8000/`. If Windows Firewall prompts for Python, allow it on the trusted private network. Press **Ctrl+C** on the PC to stop serving.
+
+Use **Previous**, **Next**, **Grid**, or **Contents** in a slide deck. Swipe sideways within wide tables and equations. Use the Safari URL for the interactive site. For offline reading in iPad Files, save a PDF from **Print / PDF** on a report or question page. Opening only an HTML file in Files can leave its scripts, figures, fonts, and sibling pages unavailable.
+
 ---
 
 ## 2. Writing Reports (`*_Study_Report.md` & Primers)

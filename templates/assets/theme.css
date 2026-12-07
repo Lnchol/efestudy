@@ -301,8 +301,11 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow-x: auto;
   text-align: center;
+}
+
+.katex {
+  position: relative;
 }
 
 .katex-display {
@@ -314,6 +317,106 @@ button {
 
 .eq-block .katex-display {
   margin: 0 !important;
+}
+
+@media screen {
+  :not(pre) > code {
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep the left edge of an overflowing equation reachable. */
+  .katex-display > .katex {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+@media screen and (any-pointer: coarse), screen and (max-width: 860px) {
+  :is(button, .back-link, .mode-tab, .card-btn, .report-toc a,
+      details.explain summary, .mastery-check, .checklist-item, .search-item) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  :is(.report-toc a, details.explain summary) {
+    align-content: center;
+  }
+
+  .sim-controls input[type="range"] {
+    min-height: 44px;
+  }
+
+  .hub-main {
+    max-width: 70rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  .hub-page :is(.card-links, .progress-actions, .checklist-item) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hub-page .card-btn {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0.65rem;
+  }
+}
+
+/* --- Booktabs Editorial Tables --- */
+
+.table-wrap {
+  margin: 1.45rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-table thead th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: var(--surface-2);
+  padding: 0.65rem 0.85rem;
+  border-bottom: 2px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.report-table tbody td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.report-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.report-table tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.report-table .num {
+  text-align: right;
+  font-family: var(--font-mono);
 }
 
 /* --- Offline Pure-JS Math Fallback --- */
@@ -468,6 +571,7 @@ button {
 #search-modal .search-dialog {
   width: min(640px, 100%);
   max-height: 76vh;
+  max-height: 76dvh;
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -484,6 +588,15 @@ button {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+
+#search-close-btn {
+  flex: none;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 #search-input {
@@ -637,6 +750,15 @@ button {
   #search-modal,
   .no-print {
     display: none !important;
+  }
+
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .report-table thead th,
+  .report-table .num {
+    white-space: normal;
   }
 
   .box-fund,

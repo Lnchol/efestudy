@@ -22,23 +22,9 @@ from efestudy.markdown_engine import (
 )
 from efestudy.qa_parser import render_qa_markdown
 from efestudy.search_indexer import write_search_index
-from efestudy.slides_compiler import SEARCH_MODAL_HTML, compile_slides_markdown
+from efestudy.slides_compiler import SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS, compile_slides_markdown
 
-REPORT_HEAD_ASSETS = """  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="assets/theme.css">
-  <link rel="stylesheet" href="assets/report.css">
-  <script defer src="assets/search-index.js"></script>
-  <script defer src="assets/report.js"></script>"""
-
-HUB_HEAD_ASSETS = """  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap">
-  <link rel="stylesheet" href="assets/theme.css">
+REPORT_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
   <link rel="stylesheet" href="assets/report.css">
   <script defer src="assets/search-index.js"></script>
   <script defer src="assets/report.js"></script>"""
@@ -130,7 +116,7 @@ def _build_topbar(
         {tabs_html}
       </nav>
       <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
-      <button type="button" id="toc-mobile-btn" aria-expanded="false">Contents</button>
+      <button type="button" id="toc-mobile-btn" aria-expanded="false" aria-controls="report-toc">Contents</button>
       <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
       <button type="button" id="print-btn">Print / PDF</button>
     </div>
@@ -143,7 +129,7 @@ def _build_toc_html(toc_items: List[Tuple[int, str, str]]) -> str:
         cls = ' class="toc-sub"' if level == 3 else ""
         lis.append(f'        <li><a href="#{html.escape(slug, quote=True)}"{cls}>{html.escape(plain_title)}</a></li>')
     return (
-        '    <aside class="report-toc" aria-label="Table of contents">\n'
+        '    <aside id="report-toc" class="report-toc" aria-label="Table of contents">\n'
         '      <div class="toc-heading">Contents</div>\n'
         '      <ul>\n'
         + "\n".join(lis)
@@ -486,7 +472,7 @@ def _render_hub_page(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html.escape(page_title)}</title>
-{HUB_HEAD_ASSETS}
+{REPORT_HEAD_ASSETS}
 </head>
 <body class="hub-page">
   <header class="report-topbar">

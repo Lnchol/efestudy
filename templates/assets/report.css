@@ -9,14 +9,26 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  height: var(--topbar-h);
+  min-height: var(--topbar-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 0 clamp(0.85rem, 2.5vw, 1.75rem);
+  padding: 0.35rem clamp(0.85rem, 2.5vw, 1.75rem);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+}
+
+.report-topbar :is(.topbar-left, .topbar-right) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.report-topbar .topbar-right {
+  flex-wrap: wrap;
 }
 
 .report-topbar .back-link {
@@ -61,6 +73,8 @@
 
 .report-topbar .mode-tabs a,
 .report-topbar .mode-tabs button {
+  display: inline-flex;
+  align-items: center;
   padding: 0.25rem 0.65rem;
   border-radius: 3px;
   border: 0;
@@ -141,8 +155,9 @@
 
 .report-toc {
   position: sticky;
-  top: calc(var(--topbar-h) + 1.5rem);
+  top: calc(var(--sticky-header-height, var(--topbar-h)) + 1.5rem);
   max-height: calc(100vh - var(--topbar-h) - 2.5rem);
+  max-height: calc(100dvh - var(--sticky-header-height, var(--topbar-h)) - 2.5rem);
   overflow-y: auto;
   padding-right: 0.75rem;
   border-right: 1px solid var(--border);
@@ -226,6 +241,12 @@
   margin-top: 0.5rem;
 }
 
+.report-meta > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .report-main section {
   margin-bottom: 2.6rem;
 }
@@ -234,7 +255,7 @@
   margin-top: 2.25rem;
   padding-bottom: 0.35rem;
   border-bottom: 1px solid var(--border);
-  scroll-margin-top: calc(var(--topbar-h) + 1.2rem);
+  scroll-margin-top: calc(var(--sticky-header-height, var(--topbar-h)) + 1.2rem);
 }
 
 .report-main section:first-of-type h2 {
@@ -243,7 +264,7 @@
 
 .report-main h3 {
   margin-top: 1.65rem;
-  scroll-margin-top: calc(var(--topbar-h) + 1.2rem);
+  scroll-margin-top: calc(var(--sticky-header-height, var(--topbar-h)) + 1.2rem);
 }
 
 /* --- Scientific Figures --- */
@@ -275,54 +296,6 @@ figure.sci-fig figcaption {
 
 figure.sci-fig figcaption strong {
   color: var(--ink-secondary);
-}
-
-/* --- Booktabs Editorial Tables --- */
-
-.table-wrap {
-  margin: 1.45rem 0;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.report-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.report-table thead th {
-  text-align: left;
-  font-weight: 600;
-  font-size: 0.82rem;
-  letter-spacing: 0.02em;
-  color: var(--ink);
-  background: var(--surface-2);
-  padding: 0.65rem 0.85rem;
-  border-bottom: 2px solid var(--border-strong);
-  white-space: nowrap;
-}
-
-.report-table tbody td {
-  padding: 0.6rem 0.85rem;
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
-}
-
-.report-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.report-table tbody tr:hover {
-  background: var(--surface-2);
-}
-
-.report-table .num {
-  text-align: right;
-  font-family: var(--font-mono);
 }
 
 /* --- Collapsible Derivations & Explanations --- */
@@ -721,14 +694,15 @@ details.explain > p:not(summary) {
 
   .report-toc {
     display: none;
-    position: static;
-    max-height: none;
-    border-right: 0;
+    position: fixed;
+    top: calc(var(--sticky-header-height, var(--topbar-h)) + 0.5rem);
+    inset-inline: 1rem;
+    z-index: 45;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
     padding: 0.85rem 1rem;
-    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-modal);
   }
 
   .report-toc.open {
@@ -737,6 +711,10 @@ details.explain > p:not(summary) {
 
   .report-main {
     margin: 0 auto;
+  }
+
+  .report-topbar .topbar-title {
+    max-width: 26ch;
   }
 }
 

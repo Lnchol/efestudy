@@ -453,7 +453,7 @@
         '<div class="search-dialog">' +
         '  <div class="search-header">' +
         '    <input id="search-input" type="search" placeholder="Search lectures, slides, Q&A..." autocomplete="off" />' +
-        '    <kbd>Esc</kbd>' +
+        '    <button type="button" id="search-close-btn" aria-label="Close search">&times;</button>' +
         '  </div>' +
         '  <ul id="search-results" role="listbox"></ul>' +
         '  <div class="search-footer">' +
@@ -588,19 +588,22 @@
     }
 
     function open() {
+      modal.hidden = false;
       modal.classList.add('open');
       renderResults(input.value);
-      window.setTimeout(function () {
-        input.focus();
-        input.select();
-      }, 10);
+      input.focus();
+      input.select();
     }
 
     function close() {
       modal.classList.remove('open');
+      modal.hidden = true;
+      if (openBtn) openBtn.focus();
     }
 
     if (openBtn) openBtn.addEventListener('click', open);
+    var closeBtn = modal.querySelector('#search-close-btn');
+    if (closeBtn) closeBtn.addEventListener('click', close);
 
     modal.addEventListener('click', function (e) {
       if (e.target === modal) close();
@@ -689,8 +692,28 @@
     var tocDrawer = document.getElementById('toc-drawer');
     var gridBtn = document.getElementById('grid-btn');
     var gridOverlay = document.getElementById('slide-grid-overlay');
+    var topbar = document.querySelector('.topbar');
+    if (topbar && typeof ResizeObserver === 'function') {
+      new ResizeObserver(function () {
+        document.documentElement.style.setProperty('--sticky-header-height', topbar.offsetHeight + 'px');
+      }).observe(topbar);
+    }
 
     var current = 0;
+
+    function setTocOpen(open) {
+      if (!open && tocBtn && tocDrawer.contains(document.activeElement)) tocBtn.focus();
+      tocDrawer.classList.toggle('open', open);
+      tocDrawer.hidden = !open;
+      if (tocBtn) tocBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    function setGridOpen(open) {
+      if (!open && gridBtn && gridOverlay.contains(document.activeElement)) gridBtn.focus();
+      gridOverlay.classList.toggle('open', open);
+      gridOverlay.hidden = !open;
+      if (gridBtn) gridBtn.setAttribute('aria-expanded', String(open));
+    }
 
     function slideTitle(slide, idx) {
       var h = slide.querySelector('h1, h2, h3');
@@ -725,11 +748,16 @@
                 if (hm) targetIdx = parseInt(hm[1], 10) - 1;
               }
               goTo(targetIdx);
-              tocDrawer.classList.remove('open');
+              setTocOpen(false);
             });
           })(tocItems[t], t);
         }
       } else {
+        tocDrawer.innerHTML = '<div class="toc-drawer-header"><span>Slide contents</span>' +
+          '<button type="button" class="toc-close">Close</button></div>';
+        tocDrawer.querySelector('.toc-close').addEventListener('click', function () {
+          setTocOpen(false);
+        });
         var list = document.createElement('ul');
         list.className = 'toc-list';
         for (var i = 0; i < slides.length; i++) {
@@ -746,7 +774,7 @@
               '</span>';
             btn.addEventListener('click', function () {
               goTo(idx);
-              tocDrawer.classList.remove('open');
+              setTocOpen(false);
             });
             li.appendChild(btn);
             list.appendChild(li);
@@ -764,13 +792,16 @@
       gridOverlay.setAttribute('role', 'dialog');
       gridOverlay.setAttribute('aria-modal', 'true');
       gridOverlay.setAttribute('aria-label', 'Slide grid overview');
+      gridOverlay.hidden = true;
+      document.body.appendChild(gridOverlay);
+    }
+    if (!gridOverlay.querySelector('.slide-grid-list')) {
       gridOverlay.innerHTML =
         '<div class="grid-header">' +
         '  <h2>Slide Overview</h2>' +
         '  <button type="button" class="grid-close">Close <kbd>Esc</kbd></button>' +
         '</div>' +
         '<div class="slide-grid-list"></div>';
-      document.body.appendChild(gridOverlay);
     }
 
     var gridList = gridOverlay.querySelector('.slide-grid-list');
@@ -800,7 +831,7 @@
               : '');
           card.addEventListener('click', function () {
             goTo(idx);
-            gridOverlay.classList.remove('open');
+            setGridOpen(false);
           });
           gridList.appendChild(card);
           gridThumbs.push(card);
@@ -826,6 +857,7 @@
       for (var i = 0; i < slides.length; i++) {
         slides[i].classList.toggle('active', i === current);
       }
+      slides[current].scrollTop = 0;
 
       if (counterEl) {
         counterEl.textContent = current + 1 + ' / ' + slides.length;
@@ -871,19 +903,19 @@
 
     if (tocBtn && tocDrawer) {
       tocBtn.addEventListener('click', function () {
-        tocDrawer.classList.toggle('open');
+        setTocOpen(!tocDrawer.classList.contains('open'));
       });
     }
 
     if (gridBtn && gridOverlay) {
       gridBtn.addEventListener('click', function () {
-        gridOverlay.classList.toggle('open');
+        setGridOpen(!gridOverlay.classList.contains('open'));
       });
     }
 
     if (gridClose) {
       gridClose.addEventListener('click', function () {
-        gridOverlay.classList.remove('open');
+        setGridOpen(false);
       });
     }
 
@@ -926,10 +958,10 @@
           searchApi.close();
         } else if (gridOverlay && gridOverlay.classList.contains('open')) {
           e.preventDefault();
-          gridOverlay.classList.remove('open');
+          setGridOpen(false);
         } else if (tocDrawer && tocDrawer.classList.contains('open')) {
           e.preventDefault();
-          tocDrawer.classList.remove('open');
+          setTocOpen(false);
         }
         return;
       }
@@ -949,7 +981,7 @@
       if (e.key === 'g' || e.key === 'G') {
         if (gridOverlay) {
           e.preventDefault();
-          gridOverlay.classList.toggle('open');
+          setGridOpen(!gridOverlay.classList.contains('open'));
         }
         return;
       }
@@ -957,12 +989,13 @@
       if (e.key === 't' || e.key === 'T') {
         if (tocDrawer) {
           e.preventDefault();
-          tocDrawer.classList.toggle('open');
+          setTocOpen(!tocDrawer.classList.contains('open'));
         }
         return;
       }
 
       if (gridOverlay && gridOverlay.classList.contains('open')) return;
+      if (document.activeElement && document.activeElement.closest('.table-wrap, .katex-display, #toc-drawer')) return;
 
       if (
         e.key === 'ArrowRight' ||

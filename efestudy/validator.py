@@ -19,6 +19,10 @@ REQUIRED_ASSETS: Tuple[str, ...] = (
     "assets/report.js",
     "assets/deck.css",
     "assets/deck.js",
+    "assets/fonts/fonts.css",
+    "assets/katex/katex.min.css",
+    "assets/katex/katex.min.js",
+    "assets/katex/contrib/auto-render.min.js",
 )
 
 IGNORED_SCHEMES = ("http://", "https://", "//", "#", "mailto:", "tel:", "data:", "javascript:")

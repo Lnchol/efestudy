@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -139,6 +140,17 @@ class TestEndToEndBuilds(unittest.TestCase):
             for page in expected_pages:
                 self.assertIn(page, summary["pages"])
                 self.assertTrue((dist_dir / page).is_file(), f"Missing built page: {page}")
+                html = (dist_dir / page).read_text(encoding="utf-8")
+                self.assertIn('href="assets/fonts/fonts.css"', html)
+                self.assertIn('src="assets/katex/contrib/auto-render.min.js"', html)
+                self.assertNotRegex(html, r"fonts\.(?:googleapis|gstatic)\.com|cdn\.jsdelivr\.net")
+
+            for name in ("fonts/fonts.css", "katex/katex.min.css"):
+                stylesheet = dist_dir / "assets" / name
+                urls = re.findall(r"url\(['\"]?([^'\")]+)", stylesheet.read_text(encoding="utf-8"))
+                self.assertTrue(urls)
+                for url in urls:
+                    self.assertTrue((stylesheet.parent / url).is_file(), url)
 
             # Verify search-index.js is valid JSON list with non-empty entries
             idx_path = dist_dir / "assets" / "search-index.js"

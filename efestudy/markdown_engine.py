@@ -210,7 +210,8 @@ def render_table(headers: List[str], rows: List[List[str]]) -> str:
         tbody_rows.append("<tr>" + "".join(tds) + "</tr>")
 
     return (
-        '<div class="table-wrap"><table class="report-table">'
+        '<div class="table-wrap" tabindex="0" role="region" aria-label="Data table">'
+        '<table class="report-table">'
         "<thead><tr>" + "".join(thead_cells) + "</tr></thead>"
         "<tbody>" + "".join(tbody_rows) + "</tbody>"
         "</table></div>"

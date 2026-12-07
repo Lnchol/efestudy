@@ -401,12 +401,34 @@
   /* --- Mobile TOC Toggle & Scroll-Spy --- */
 
   function initTOC() {
+    var topbar = document.querySelector('.report-topbar');
+    if (topbar && typeof ResizeObserver === 'function') {
+      new ResizeObserver(function () {
+        document.documentElement.style.setProperty('--sticky-header-height', topbar.offsetHeight + 'px');
+      }).observe(topbar);
+    }
+
     var toc = document.querySelector('.report-toc');
     var mobileBtn = document.getElementById('toc-mobile-btn');
+    function setContentsOpen(open) {
+      toc.classList.toggle('open', open);
+      if (mobileBtn) mobileBtn.setAttribute('aria-expanded', String(open));
+    }
+
     if (mobileBtn && toc) {
       mobileBtn.addEventListener('click', function () {
-        var isOpen = toc.classList.toggle('open');
-        mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        setContentsOpen(!toc.classList.contains('open'));
+      });
+      document.addEventListener('click', function (e) {
+        if (toc.classList.contains('open') && !toc.contains(e.target) && !mobileBtn.contains(e.target)) {
+          setContentsOpen(false);
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (!e.defaultPrevented && e.key === 'Escape' && toc.classList.contains('open')) {
+          mobileBtn.focus();
+          setContentsOpen(false);
+        }
       });
     }
 
@@ -424,10 +446,14 @@
         targets.push(target);
       }
       links[i].addEventListener('click', function () {
-        if (window.innerWidth <= 960 && toc.classList.contains('open')) {
-          toc.classList.remove('open');
-          if (mobileBtn) mobileBtn.setAttribute('aria-expanded', 'false');
+        var heading = document.getElementById(decodeURIComponent(this.hash.slice(1)));
+        if (heading && heading.closest('.qa-card.hidden-by-filter')) {
+          var allTiers = document.querySelector('.tier-btn[data-tier="all"]');
+          if (allTiers) allTiers.click();
+          var unmastered = document.querySelector('#unmastered-btn[aria-pressed="true"]');
+          if (unmastered && heading.closest('.qa-card.hidden-by-filter')) unmastered.click();
         }
+        setContentsOpen(false);
       });
     }
 
@@ -547,7 +573,7 @@
         '<div class="search-dialog">' +
         '  <div class="search-header">' +
         '    <input id="search-input" type="search" placeholder="Search lectures, equations, Q&A..." autocomplete="off" />' +
-        '    <kbd>Esc</kbd>' +
+        '    <button type="button" id="search-close-btn" aria-label="Close search">&times;</button>' +
         '  </div>' +
         '  <ul id="search-results" role="listbox"></ul>' +
         '  <div class="search-footer">' +
@@ -684,21 +710,24 @@
     }
 
     function openSearch() {
+      modal.hidden = false;
       modal.classList.add('open');
       renderResults(input.value);
-      window.setTimeout(function () {
-        input.focus();
-        input.select();
-      }, 10);
+      input.focus();
+      input.select();
     }
 
     function closeSearch() {
       modal.classList.remove('open');
+      modal.hidden = true;
+      if (openBtn) openBtn.focus();
     }
 
     if (openBtn) {
       openBtn.addEventListener('click', openSearch);
     }
+    var closeBtn = modal.querySelector('#search-close-btn');
+    if (closeBtn) closeBtn.addEventListener('click', closeSearch);
 
     modal.addEventListener('click', function (e) {
       if (e.target === modal) closeSearch();

@@ -8,7 +8,8 @@
 
 - **Zero-dependency Python stdlib CLI** — no `pip install`, no Node.js toolchain, no bundler lockfiles. Just Python 3.10+.
 - **Editorial textbook HTML reports** — clean paper typography, sticky table of contents, callouts (`:::explain`), figure captions (`:::figure`), and interactive physics widgets (`:::widget`).
-- **KaTeX math + offline fallback** — math-safe Markdown parser protecting `$...$` and `$$...$$` inside paragraphs, tables, and lists, with graceful offline rendering.
+- **Local KaTeX and fonts** — generated pages ship with the math renderer and fonts so equations render without internet access.
+- **iPad Safari layouts** — touch-sized controls, scrollable tables and equations, and slide navigation that stays in view.
 - **Markdown-to-Interactive-Slides** — write slides separated by `---` with `:::kicker`, `:::fund`, `:::trap`, `:::math`, `:::grid-2`/`::col::`, and `:::quiz` reveal cards; navigate with `←`/`→` and press `G` for grid overview.
 - **3-Tier What / How / Why Oral Exam Drills** — structured Q&A cards with *Show Model Answer*, *Mastery Tracking*, *Shuffle Oral Drill*, and *Unmastered Only* focus mode.
 - **`file://`-safe `Ctrl+K` global search** — pre-built JS search index (`assets/search-index.js`) requiring zero server or `fetch()` calls.
@@ -34,6 +35,8 @@ Then either double-click `dist/index.html` directly (works 100% over `file://`) 
 ```bash
 py -3 efestudy.py serve dist
 ```
+
+To open a build in iPad Safari on the same local network, see the [iPad preview instructions](HOW-TO-USE.md#ipad-safari-preview).
 
 ## CLI Reference
 
