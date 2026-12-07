@@ -1,0 +1,886 @@
+"""Course builder and project scaffolder for efestudy.
+
+Pure Python 3.10+ standard library — zero external dependencies.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import shutil
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+from efestudy.markdown_engine import (
+    extract_document_header,
+    map_figure_src,
+    render_inline,
+    render_markdown,
+    strip_markdown_plain,
+)
+from efestudy.qa_parser import render_qa_markdown
+from efestudy.search_indexer import write_search_index
+from efestudy.slides_compiler import SEARCH_MODAL_HTML, compile_slides_markdown
+
+REPORT_HEAD_ASSETS = """  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/report.css">
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/report.js"></script>"""
+
+HUB_HEAD_ASSETS = """  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap">
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/report.css">
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/report.js"></script>"""
+
+
+class _SlideHtmlIndexer(HTMLParser):
+    """Extract slide titles and text from passthrough HTML slide decks for search."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.slides: List[Tuple[str, List[str]]] = []
+        self._in_slide = False
+        self._slide_depth = 0
+        self._skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        d = dict(attrs)
+        if tag in ("script", "style"):
+            self._skip_depth += 1
+            return
+        if tag == "section" and "slide" in (d.get("class") or "").split():
+            self._in_slide = True
+            self._slide_depth = 1
+            title = d.get("data-title") or f"Slide {len(self.slides) + 1}"
+            self.slides.append((title, []))
+        elif self._in_slide and tag == "section":
+            self._slide_depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style") and self._skip_depth > 0:
+            self._skip_depth -= 1
+            return
+        if self._in_slide and tag == "section":
+            self._slide_depth -= 1
+            if self._slide_depth <= 0:
+                self._in_slide = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_slide and self._skip_depth == 0 and self.slides:
+            stripped = data.strip()
+            if stripped:
+                self.slides[-1][1].append(stripped)
+
+
+def _copy_tree_files(src_dir: Path, dst_dir: Path) -> List[str]:
+    """Copy all files recursively from src_dir to dst_dir and return relative paths."""
+    copied: List[str] = []
+    if not src_dir.exists():
+        return copied
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for item in sorted(src_dir.rglob("*")):
+        if item.is_file():
+            rel = item.relative_to(src_dir)
+            target = dst_dir / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, target)
+            copied.append(str(rel).replace("\\", "/"))
+    return copied
+
+
+def _build_topbar(
+    doc_kind: str,
+    short_title: str,
+    lec_id: Optional[str],
+    available_tabs: Dict[str, str],
+) -> str:
+    tabs: List[str] = []
+    if lec_id is None:
+        tabs.append('<a href="00_Fundamentals_Primer.html" class="mode-tab active" aria-current="page">Primer</a>')
+        tabs.append('<a href="index.html" class="mode-tab">Study Hub</a>')
+        if "first_lecture" in available_tabs:
+            tabs.append(f'<a href="{html.escape(available_tabs["first_lecture"], quote=True)}" class="mode-tab">Lecture 1 &rarr;</a>')
+    else:
+        for key, label in (("report", "Report"), ("slides", "Slides"), ("qa", "Exam Q&amp;A")):
+            href = available_tabs.get(key)
+            if not href:
+                continue
+            active = ' class="mode-tab active" aria-current="page"' if doc_kind == key else ' class="mode-tab"'
+            tabs.append(f'<a href="{html.escape(href, quote=True)}"{active}>{label}</a>')
+
+    tabs_html = "".join(tabs)
+    return f"""  <header class="report-topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="back-link">&larr; Study Hub</a>
+      <span class="topbar-title">{html.escape(short_title)}</span>
+    </div>
+    <div class="topbar-right">
+      <nav class="mode-tabs" aria-label="View mode">
+        {tabs_html}
+      </nav>
+      <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+      <button type="button" id="toc-mobile-btn" aria-expanded="false">Contents</button>
+      <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+      <button type="button" id="print-btn">Print / PDF</button>
+    </div>
+  </header>"""
+
+
+def _build_toc_html(toc_items: List[Tuple[int, str, str]]) -> str:
+    lis = []
+    for level, slug, plain_title in toc_items:
+        cls = ' class="toc-sub"' if level == 3 else ""
+        lis.append(f'        <li><a href="#{html.escape(slug, quote=True)}"{cls}>{html.escape(plain_title)}</a></li>')
+    return (
+        '    <aside class="report-toc" aria-label="Table of contents">\n'
+        '      <div class="toc-heading">Contents</div>\n'
+        '      <ul>\n'
+        + "\n".join(lis)
+        + "\n      </ul>\n"
+        "    </aside>"
+    )
+
+
+def _format_page_title(short_title: str, course_meta: Dict) -> str:
+    code = str(course_meta.get("code") or "").strip()
+    title = str(course_meta.get("title") or "").strip()
+    suffix = code or title
+    return f"{short_title} — {suffix}" if suffix else short_title
+
+
+def _extract_section_search_records(
+    md_body: str,
+    toc_entries: List[Tuple[int, str, str]],
+    page_filename: str,
+    doc_title: str,
+    lecture_id: str,
+    doc_type: str,
+) -> List[Dict]:
+    """Build granular search records for each h2/h3 section in a report/primer."""
+    records: List[Dict] = []
+    # Split body by headings to associate text snippets with each TOC entry
+    plain_full = strip_markdown_plain(md_body)
+    if not toc_entries:
+        snippet = (plain_full[:180] + "…") if len(plain_full) > 180 else plain_full
+        records.append(
+            {
+                "type": doc_type,
+                "lecture_id": lecture_id,
+                "title": doc_title,
+                "url": page_filename,
+                "snippet": snippet,
+                "text": plain_full,
+            }
+        )
+        return records
+
+    heading_positions: List[Tuple[int, str]] = []
+    lines = md_body.splitlines()
+    for idx, line in enumerate(lines):
+        hm = re.match(r"^(#{2,3})\s+(.*)$", line.strip())
+        if hm:
+            heading_positions.append((idx, strip_markdown_plain(hm.group(2))))
+
+    for i, (_level, slug, plain_heading) in enumerate(toc_entries):
+        section_text = plain_heading
+        if i < len(heading_positions):
+            start_line = heading_positions[i][0] + 1
+            end_line = heading_positions[i + 1][0] if i + 1 < len(heading_positions) else len(lines)
+            chunk = "\n".join(lines[start_line:end_line])
+            plain_chunk = strip_markdown_plain(chunk)
+            if plain_chunk:
+                section_text = f"{plain_heading} — {plain_chunk}"
+        snippet = (section_text[:180] + "…") if len(section_text) > 180 else section_text
+        records.append(
+            {
+                "type": doc_type,
+                "lecture_id": lecture_id,
+                "title": f"{doc_title} · {plain_heading}",
+                "url": f"{page_filename}#{slug}",
+                "snippet": snippet,
+                "text": section_text,
+            }
+        )
+    return records
+
+
+def _render_report_page(
+    md_path: Path,
+    out_path: Path,
+    lec_id: Optional[str],
+    kicker: str,
+    short_title: str,
+    course_meta: Dict,
+    available_tabs: Dict[str, str],
+) -> List[Dict]:
+    md_text = md_path.read_text(encoding="utf-8")
+    doc_title, meta_lines, body_md = extract_document_header(md_text)
+    if not doc_title:
+        doc_title = short_title
+    body_html, toc_entries = render_markdown(body_md)
+
+    meta_html = ""
+    if meta_lines:
+        spans = [f"<span>{render_inline(line)}</span>" for line in meta_lines]
+        meta_html = (
+            '        <div class="report-meta">\n          '
+            + "\n          ".join(spans)
+            + "\n        </div>"
+        )
+
+    topbar = _build_topbar("report", short_title, lec_id, available_tabs)
+    toc_html = _build_toc_html(toc_entries)
+    page_title = _format_page_title(short_title, course_meta)
+
+    page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{html.escape(page_title)}</title>
+{REPORT_HEAD_ASSETS}
+</head>
+<body>
+{topbar}
+{SEARCH_MODAL_HTML}
+  <div class="report-shell">
+{toc_html}
+    <main class="report-main">
+      <header class="report-header">
+        <span class="kicker">{html.escape(kicker)}</span>
+        <h1>{render_inline(doc_title)}</h1>
+{meta_html}
+      </header>
+{body_html}
+    </main>
+  </div>
+</body>
+</html>
+"""
+    out_path.write_text(page, encoding="utf-8")
+
+    return _extract_section_search_records(
+        body_md,
+        toc_entries,
+        out_path.name,
+        short_title,
+        lec_id or "00",
+        "primer" if lec_id is None else "report",
+    )
+
+
+def _render_qa_page(
+    md_path: Path,
+    out_path: Path,
+    lec_id: str,
+    kicker: str,
+    short_title: str,
+    course_meta: Dict,
+    available_tabs: Dict[str, str],
+) -> List[Dict]:
+    md_text = md_path.read_text(encoding="utf-8")
+    doc_title, meta_lines, body_md = extract_document_header(md_text)
+    if not doc_title:
+        doc_title = short_title
+
+    body_html, card_records = render_qa_markdown(body_md, lec_id)
+
+    # Build TOC from tier headings and questions
+    toc_entries: List[Tuple[int, str, str]] = []
+    seen_tiers: set[str] = set()
+    for card in card_records:
+        tslug = card["tier_slug"]
+        if tslug not in seen_tiers:
+            seen_tiers.add(tslug)
+            toc_entries.append((2, tslug, card["tier_heading"]))
+        toc_entries.append((3, card["slug"], card["title"]))
+
+    meta_html = ""
+    if meta_lines:
+        spans = [f"<span>{render_inline(line)}</span>" for line in meta_lines]
+        meta_html = (
+            '        <div class="report-meta">\n          '
+            + "\n          ".join(spans)
+            + "\n        </div>"
+        )
+
+    topbar = _build_topbar("qa", short_title, lec_id, available_tabs)
+    toc_html = _build_toc_html(toc_entries)
+    page_title = _format_page_title(short_title, course_meta)
+
+    page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{html.escape(page_title)}</title>
+{REPORT_HEAD_ASSETS}
+</head>
+<body>
+{topbar}
+{SEARCH_MODAL_HTML}
+  <div class="report-shell">
+{toc_html}
+    <main class="report-main">
+      <header class="report-header">
+        <span class="kicker">{html.escape(kicker)}</span>
+        <h1>{render_inline(doc_title)}</h1>
+{meta_html}
+      </header>
+{body_html}
+    </main>
+  </div>
+</body>
+</html>
+"""
+    out_path.write_text(page, encoding="utf-8")
+
+    search_records: List[Dict] = []
+    for card in card_records:
+        search_records.append(
+            {
+                "type": "qa",
+                "lecture_id": lec_id,
+                "qa_id": card["id"],
+                "tier": card["tier"],
+                "title": f"{lec_id} {card['title']}",
+                "url": f"{out_path.name}#{card['slug']}",
+                "snippet": card["snippet"],
+                "text": card["text"],
+            }
+        )
+    return search_records
+
+
+def _render_hub_page(
+    out_path: Path,
+    course_meta: Dict,
+    primer_info: Optional[Dict],
+    built_lectures: List[Dict],
+    out_dir: Path,
+) -> None:
+    course_title = str(course_meta.get("title") or "Course Study Hub")
+    course_code = str(course_meta.get("code") or "").strip()
+    subtitle = str(course_meta.get("subtitle") or "Interactive Study Pack · Reports, Slides & Oral Exam Drills")
+    exam_date = str(course_meta.get("exam_date") or "").strip()
+
+    countdown_html = ""
+    if exam_date:
+        countdown_html = (
+            f'      <div id="exam-countdown" class="exam-countdown" '
+            f'data-exam-date="{html.escape(exam_date, quote=True)}">'
+            f'Exam Date: {html.escape(exam_date)}</div>'
+        )
+
+    # Study progress checklist items
+    checklist_items: List[str] = []
+    if primer_info:
+        checklist_items.append(
+            '        <label class="checklist-item">'
+            '<input type="checkbox" class="study-check" data-check-id="primer-read"> '
+            f'<span>{html.escape(primer_info["short_title"])}</span></label>'
+        )
+    for lec in built_lectures:
+        lid = lec["id"]
+        ltitle = lec["title"]
+        for suffix, label in (("report", "Report"), ("slides", "Slides"), ("qa", "Exam Q&A")):
+            if lec.get(f"{suffix}_out"):
+                cid = f"{lid}-{suffix}"
+                checklist_items.append(
+                    '        <label class="checklist-item">'
+                    f'<input type="checkbox" class="study-check" data-check-id="{html.escape(cid, quote=True)}"> '
+                    f'<span>{html.escape(lid)} · {html.escape(ltitle)} ({label})</span></label>'
+                )
+
+    checklist_html = f"""    <section class="hub-progress" aria-label="Study progress checklist">
+      <div class="hub-section-head">
+        <h2>Study Progress</h2>
+        <div class="progress-actions">
+          <button type="button" id="export-progress-btn" class="tool-btn">Export Progress</button>
+          <button type="button" id="reset-progress-btn" class="tool-btn">Reset</button>
+        </div>
+      </div>
+      <div class="checklist-grid">
+{chr(10).join(checklist_items)}
+      </div>
+    </section>"""
+
+    # Primer card
+    primer_card_html = ""
+    if primer_info:
+        p_out = html.escape(primer_info["output"], quote=True)
+        p_title = html.escape(primer_info["title"])
+        p_summary = html.escape(primer_info.get("summary") or "Ground-zero fundamentals, definitions, and core equations.")
+        primer_card_html = f"""    <section class="hub-section" aria-label="Fundamentals primer">
+      <h2>Start Here · Fundamentals Primer</h2>
+      <article class="hub-card primer-card">
+        <div class="card-body">
+          <span class="kicker">{html.escape(primer_info.get("kicker") or "Module 00 · Primer")}</span>
+          <h3>{p_title}</h3>
+          <p>{p_summary}</p>
+          <div class="card-links">
+            <a href="{p_out}" class="card-btn primary">Open Primer &rarr;</a>
+          </div>
+        </div>
+      </article>
+    </section>"""
+
+    # Lecture cards
+    lecture_cards: List[str] = []
+    for lec in built_lectures:
+        lid = lec["id"]
+        ltitle = lec["title"]
+        lsummary = lec.get("summary") or ""
+        thumb_raw = lec.get("thumbnail") or ""
+        thumb_html = ""
+        if thumb_raw:
+            mapped = map_figure_src(thumb_raw)
+            if (out_dir / mapped).exists():
+                thumb_html = (
+                    f'        <div class="card-thumb">'
+                    f'<img src="{html.escape(mapped, quote=True)}" alt="{html.escape(ltitle, quote=True)}" loading="lazy">'
+                    f"</div>"
+                )
+        if not thumb_html:
+            thumb_html = f'        <div class="card-thumb card-thumb-badge"><span>{html.escape(lid)}</span></div>'
+
+        links: List[str] = []
+        if lec.get("report_out"):
+            links.append(f'<a href="{html.escape(lec["report_out"], quote=True)}" class="card-btn primary">Report</a>')
+        if lec.get("slides_out"):
+            links.append(f'<a href="{html.escape(lec["slides_out"], quote=True)}" class="card-btn">Slides</a>')
+        if lec.get("qa_out"):
+            links.append(f'<a href="{html.escape(lec["qa_out"], quote=True)}" class="card-btn">Exam Q&amp;A</a>')
+
+        lecture_cards.append(
+            f"""      <article class="hub-card">
+{thumb_html}
+        <div class="card-body">
+          <span class="kicker">{html.escape(lid)}</span>
+          <h3>{html.escape(ltitle)}</h3>
+          <p>{html.escape(lsummary)}</p>
+          <div class="card-links">
+            {' '.join(links)}
+          </div>
+        </div>
+      </article>"""
+        )
+
+    code_badge = f'<span class="kicker">{html.escape(course_code)}</span>\n' if course_code else ""
+    page_title = f"{course_title} — Study Hub" if not course_code else f"{course_code} · {course_title} — Study Hub"
+
+    hub_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{html.escape(page_title)}</title>
+{HUB_HEAD_ASSETS}
+</head>
+<body class="hub-page">
+  <header class="report-topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">{html.escape(course_title)}</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+      <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+    </div>
+  </header>
+{SEARCH_MODAL_HTML}
+  <main class="hub-main">
+    <header class="hub-hero">
+      {code_badge}<h1>{html.escape(course_title)}</h1>
+      <p class="hub-subtitle">{html.escape(subtitle)}</p>
+{countdown_html}
+    </header>
+{primer_card_html}
+    <section class="hub-section" aria-label="Lecture modules">
+      <h2>Lecture Modules</h2>
+      <div class="hub-grid">
+{chr(10).join(lecture_cards)}
+      </div>
+    </section>
+{checklist_html}
+  </main>
+</body>
+</html>
+"""
+    out_path.write_text(hub_html, encoding="utf-8")
+
+
+def build_course(
+    course_dir: Path,
+    out_dir: Path,
+    templates_dir: Optional[Path] = None,
+) -> Dict:
+    """Build a complete static HTML5 study pack from a course directory."""
+    course_dir = Path(course_dir).resolve()
+    out_dir = Path(out_dir).resolve()
+    config_path = course_dir / "course.json"
+    if not config_path.exists():
+        raise FileNotFoundError(f"Missing course.json in {course_dir}")
+
+    course_meta = json.loads(config_path.read_text(encoding="utf-8"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Copy template assets -> out_dir/assets/
+    if templates_dir is None:
+        templates_dir = Path(__file__).resolve().parent.parent / "templates"
+    else:
+        templates_dir = Path(templates_dir).resolve()
+    copied_assets = _copy_tree_files(templates_dir / "assets", out_dir / "assets")
+
+    # 2. Copy figures -> out_dir/assets/img/
+    copied_figures = _copy_tree_files(course_dir / "figures", out_dir / "assets" / "img")
+
+    search_records: List[Dict] = []
+    built_pages: List[str] = []
+
+    lectures_cfg = course_meta.get("lectures") or []
+    first_lecture_href = ""
+    if lectures_cfg:
+        first_id = str(lectures_cfg[0].get("id", "L1"))
+        first_lecture_href = f"{first_id}_Study_Report.html"
+
+    # 3. Build Primer (if defined)
+    primer_info: Optional[Dict] = None
+    primer_cfg = course_meta.get("primer")
+    if primer_cfg:
+        if isinstance(primer_cfg, str):
+            primer_cfg = {"file": primer_cfg}
+        p_file = course_dir / str(primer_cfg.get("file", "00_Fundamentals_Primer.md"))
+        if p_file.exists():
+            p_out_name = str(primer_cfg.get("output", "00_Fundamentals_Primer.html"))
+            p_title = str(primer_cfg.get("title", "Fundamentals Primer"))
+            p_short = str(primer_cfg.get("short_title", f"00 — {p_title}"))
+            p_kicker = str(primer_cfg.get("kicker", "Module 00 · Ground-Zero Primer"))
+            p_tabs = {"first_lecture": first_lecture_href} if first_lecture_href else {}
+            recs = _render_report_page(
+                p_file,
+                out_dir / p_out_name,
+                None,
+                p_kicker,
+                p_short,
+                course_meta,
+                p_tabs,
+            )
+            search_records.extend(recs)
+            built_pages.append(p_out_name)
+            primer_info = {
+                "title": p_title,
+                "short_title": p_short,
+                "kicker": p_kicker,
+                "summary": str(primer_cfg.get("summary", "")),
+                "output": p_out_name,
+            }
+
+    # 4. Build Lectures (Report, Slides, Q&A)
+    built_lectures: List[Dict] = []
+    for lec in lectures_cfg:
+        lec_id = str(lec.get("id", "L1"))
+        lec_title = str(lec.get("title", lec_id))
+        lec_short = str(lec.get("short_title", f"{lec_id} — {lec_title}"))
+
+        report_src = course_dir / str(lec.get("report", f"{lec_id}_Study_Report.md"))
+        qa_src = course_dir / str(lec.get("qa", f"{lec_id}_Exam_Questions.md"))
+
+        slides_cfg = lec.get("slides")
+        if slides_cfg:
+            slides_src = course_dir / str(slides_cfg)
+        else:
+            md_cand = course_dir / f"{lec_id}_Slides.md"
+            html_cand = course_dir / f"{lec_id}_Slides.html"
+            slides_src = md_cand if md_cand.exists() else html_cand
+
+        report_out = f"{lec_id}_Study_Report.html" if report_src.exists() else ""
+        slides_out = f"{lec_id}_Slides.html" if slides_src.exists() else ""
+        qa_out = f"{lec_id}_Exam_Questions.html" if qa_src.exists() else ""
+
+        available_tabs: Dict[str, str] = {}
+        if report_out:
+            available_tabs["report"] = report_out
+        if slides_out:
+            available_tabs["slides"] = slides_out
+        if qa_out:
+            available_tabs["qa"] = qa_out
+
+        if report_out:
+            kicker = str(lec.get("kicker", f"{lec_id} · Study Report"))
+            recs = _render_report_page(
+                report_src,
+                out_dir / report_out,
+                lec_id,
+                kicker,
+                lec_short,
+                course_meta,
+                available_tabs,
+            )
+            search_records.extend(recs)
+            built_pages.append(report_out)
+
+        if qa_out:
+            qa_kicker = str(lec.get("qa_kicker", f"Oral Exam Drill · {lec_id}"))
+            qa_short = str(lec.get("qa_short_title", f"{lec_id} — Oral Exam Q&A"))
+            recs = _render_qa_page(
+                qa_src,
+                out_dir / qa_out,
+                lec_id,
+                qa_kicker,
+                qa_short,
+                course_meta,
+                available_tabs,
+            )
+            search_records.extend(recs)
+            built_pages.append(qa_out)
+
+        if slides_out:
+            if slides_src.suffix.lower() == ".md":
+                md_text = slides_src.read_text(encoding="utf-8")
+                slide_html, slide_recs = compile_slides_markdown(md_text, lec, course_meta)
+                (out_dir / slides_out).write_text(slide_html, encoding="utf-8")
+                search_records.extend(slide_recs)
+            else:
+                shutil.copy2(slides_src, out_dir / slides_out)
+                raw_html = (out_dir / slides_out).read_text(encoding="utf-8")
+                indexer = _SlideHtmlIndexer()
+                indexer.feed(raw_html)
+                indexer.close()
+                for idx, (stitle, chunks) in enumerate(indexer.slides, start=1):
+                    plain = " ".join(chunks)
+                    snippet = (plain[:180] + "…") if len(plain) > 180 else plain
+                    search_records.append(
+                        {
+                            "type": "slide",
+                            "lecture_id": lec_id,
+                            "slide_index": idx,
+                            "title": f"{lec_id} Slide {idx}: {stitle}",
+                            "url": f"{slides_out}#{idx}",
+                            "snippet": snippet,
+                            "text": plain,
+                        }
+                    )
+            built_pages.append(slides_out)
+
+        built_lectures.append(
+            {
+                "id": lec_id,
+                "title": lec_title,
+                "short_title": lec_short,
+                "summary": str(lec.get("summary", "")),
+                "thumbnail": str(lec.get("thumbnail", "")),
+                "report_out": report_out,
+                "slides_out": slides_out,
+                "qa_out": qa_out,
+            }
+        )
+
+    # 5. Build Hub index.html
+    _render_hub_page(out_dir / "index.html", course_meta, primer_info, built_lectures, out_dir)
+    built_pages.insert(0, "index.html")
+
+    # 6. Write client-side search index
+    write_search_index(search_records, out_dir / "assets" / "search-index.js")
+
+    return {
+        "out_dir": str(out_dir),
+        "pages": built_pages,
+        "search_records": len(search_records),
+        "figures": copied_figures,
+        "assets": copied_assets,
+    }
+
+
+def init_course(target_dir: Path, title: str) -> None:
+    """Scaffold a generic, build-ready starter STEM course workspace."""
+    target_dir = Path(target_dir).resolve()
+    figures_dir = target_dir / "figures"
+    figures_dir.mkdir(parents=True, exist_ok=True)
+
+    course_json = {
+        "title": title,
+        "code": "STEM-101",
+        "subtitle": "Interactive Study Reports, Slide Decks, and Oral Exam Drills",
+        "exam_date": "2026-07-15",
+        "primer": {
+            "title": "Fundamentals Primer",
+            "short_title": "00 — Fundamentals Primer",
+            "kicker": "Module 00 · Ground-Zero Primer",
+            "summary": "Core physical quantities, dimensional analysis, and governing equations.",
+            "file": "00_Fundamentals_Primer.md",
+            "output": "00_Fundamentals_Primer.html",
+        },
+        "lectures": [
+            {
+                "id": "L1",
+                "title": "Conservation Laws & Dynamic Response",
+                "short_title": "L1 — Conservation Laws & Dynamic Response",
+                "kicker": "Lecture 1 · Study Report",
+                "summary": "Mass, momentum, and energy balances plus linear system frequency response.",
+                "thumbnail": "figures/sample_diagram.svg",
+                "report": "L1_Study_Report.md",
+                "slides": "L1_Slides.md",
+                "qa": "L1_Exam_Questions.md",
+            }
+        ],
+    }
+    (target_dir / "course.json").write_text(
+        json.dumps(course_json, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+    sample_svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-label="Control volume schematic">
+  <rect width="640" height="260" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="200" y="65" width="240" height="130" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <line x1="70" y1="130" x2="192" y2="130" stroke="#0f172a" stroke-width="3"/>
+  <polygon points="198,130 184,122 184,138" fill="#0f172a"/>
+  <line x1="440" y1="130" x2="562" y2="130" stroke="#0f172a" stroke-width="3"/>
+  <polygon points="568,130 554,122 554,138" fill="#0f172a"/>
+  <text x="320" y="125" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="600" fill="#0c4a6e">Control Volume</text>
+  <text x="320" y="152" text-anchor="middle" font-family="monospace" font-size="14" fill="#0369a1">dm/dt = m_in - m_out</text>
+  <text x="125" y="114" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#334155">Inlet</text>
+  <text x="505" y="114" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#334155">Outlet</text>
+</svg>
+"""
+    (figures_dir / "sample_diagram.svg").write_text(sample_svg, encoding="utf-8")
+
+    primer_md = f"""# {title} — Fundamentals Primer
+
+Module 00 · Core Notation & Governing Principles
+
+---
+
+## 1. Dimensional Consistency
+
+Every physical equation must balance dimensionally across all terms. For kinetic energy per unit volume:
+
+$$q = \\frac{{1}}{{2}} \\rho u^2$$
+
+| Quantity | Symbol | SI Unit |
+| --- | --- | --- |
+| Density | $\\rho$ | $\\mathrm{{kg/m^3}}$ |
+| Velocity | $u$ | $\\mathrm{{m/s}}$ |
+| Dynamic pressure | $q$ | $\\mathrm{{Pa}}$ |
+
+> **Intuition:** Always check units before substituting numbers—dimensional analysis catches sign and scaling errors immediately.
+
+:::figure figures/sample_diagram.svg | Control-volume schematic showing inlet and outlet fluxes.
+
+:::explain Quick Dimensional Check
+Since $[\\rho] = \\mathrm{{kg/m^3}}$ and $[u^2] = \\mathrm{{m^2/s^2}}$, the product has units $\\mathrm{{kg/(m \\cdot s^2)}} = \\mathrm{{N/m^2}} = \\mathrm{{Pa}}$.
+:::
+"""
+    (target_dir / "00_Fundamentals_Primer.md").write_text(primer_md, encoding="utf-8")
+
+    report_md = """# L1 — Conservation Laws & Dynamic Response
+
+Lecture 1 · Core Theory & Worked Summary
+
+---
+
+## 1. Control-Volume Conservation
+
+For a fixed control volume with steady inlet and outlet streams, mass conservation requires $\\dot{m}_{\\mathrm{in}} = \\dot{m}_{\\mathrm{out}}$.
+
+$$\\frac{\\mathrm{d}m_{\\mathrm{CV}}}{\\mathrm{d}t} = \\sum \\dot{m}_{\\mathrm{in}} - \\sum \\dot{m}_{\\mathrm{out}}$$
+
+:::figure figures/sample_diagram.svg | Steady control-volume balance across an inlet and outlet boundary.
+
+> **Warning:** Never confuse static pressure $p$ with stagnation pressure $p_0 = p + \\frac{1}{2}\\rho u^2$ in low-speed flow.
+
+## 2. Interactive Exploration
+
+:::widget pressure-mach
+
+:::explain Derivation Step
+Integrating the one-dimensional Euler equation along a steady, incompressible streamline yields $p + \\frac{1}{2}\\rho u^2 = \\mathrm{const}$.
+:::
+"""
+    (target_dir / "L1_Study_Report.md").write_text(report_md, encoding="utf-8")
+
+    slides_md = """:::kicker Lecture 1 · Overview
+# Conservation Laws & Dynamic Response
+
+:::fund Core Idea
+Track mass, momentum, and energy across a well-defined **control volume** before writing algebraic equations.
+:::
+
+:::figure figures/sample_diagram.svg | Control-volume boundary with inlet and outlet fluxes.
+
+---
+
+:::kicker Governing Equation
+# Control-Volume Mass Balance
+
+:::grid-2
+- Identify the control surface clearly.
+- Count every inflow and outflow port.
+- Check steady-state assumptions ($\\mathrm{d}/\\mathrm{d}t = 0$).
+::col::
+:::math
+\\frac{\\mathrm{d}m_{\\mathrm{CV}}}{\\mathrm{d}t} = \\sum \\dot{m}_{\\mathrm{in}} - \\sum \\dot{m}_{\\mathrm{out}}
+:::
+:::
+
+:::trap Common Mistake
+Forgetting density variations when Mach number exceeds $\\mathrm{Ma} \\approx 0.3$.
+:::
+
+---
+
+:::kicker Active Recall
+# Quick Concept Check
+
+:::quiz When can density be treated as constant in internal or external gas flows? | Typically when $\\mathrm{Ma} < 0.3$, where compressibility changes density by less than about $5\\%$.
+
+:::explain Why Ma = 0.3?
+From isentropic stagnation relations, $\\rho_0 / \\rho = (1 + \\frac{\\gamma - 1}{2}\\mathrm{Ma}^2)^{1/(\\gamma - 1)} \\approx 1.046$ at $\\mathrm{Ma} = 0.3$ for $\\gamma = 1.4$.
+:::
+"""
+    (target_dir / "L1_Slides.md").write_text(slides_md, encoding="utf-8")
+
+    qa_md = """# L1 — Oral Exam Questions
+
+3-Tier Oral Drill · Active Recall Practice
+
+---
+
+## Tier 1 — What Is This?
+
+### Q1. Control Volume vs. Control Mass
+- **Question:** What is the difference between a control volume and a control mass?
+- **30-Second Spoken Answer:**
+  > A control mass follows a fixed collection of matter as it moves and deforms, whereas a control volume defines a fixed region in space across whose boundaries mass and energy can flow.
+- **Core Principle & Formula:** $\\frac{\\mathrm{d}m_{\\mathrm{CV}}}{\\mathrm{d}t} = \\sum \\dot{m}_{\\mathrm{in}} - \\sum \\dot{m}_{\\mathrm{out}}$
+- **Trap to Avoid:** Mixing Lagrangian particle tracking with Eulerian control-volume flux terms in the same equation.
+
+## Tier 2 — How Did We Achieve This?
+
+### Q2. Choosing the Incompressible Limit
+- **Question:** How do we justify treating a gas flow as incompressible?
+- **30-Second Spoken Answer:**
+  > We compute the Mach number $\\mathrm{Ma} = u / a$ and verify that $\\mathrm{Ma} < 0.3$, which keeps isentropic density variations below roughly $5\\%$.
+- **Core Principle & Formula:** $\\mathrm{Ma} = u / \\sqrt{\\gamma R T}$
+- **Trap to Avoid:** Using incompressible Bernoulli's equation at transonic or supersonic speeds.
+
+## Tier 3 — Why Did We Write This?
+
+### Q3. Why Dimensional Analysis Comes First
+- **Question:** Why verify dimensional homogeneity before evaluating numerical results?
+- **30-Second Spoken Answer:**
+  > Checking SI base units immediately exposes missing factors such as density or area conversions before they silently corrupt downstream plots and conclusions.
+- **Core Principle & Formula:** $[q] = [\\rho][u^2] = \\mathrm{kg/(m\\cdot s^2)} = \\mathrm{Pa}$
+- **Trap to Avoid:** Substituting gauge pressure in bar directly into formulas expecting Pascals.
+"""
+    (target_dir / "L1_Exam_Questions.md").write_text(qa_md, encoding="utf-8")

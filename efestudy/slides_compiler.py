@@ -1,0 +1,350 @@
+"""Slide-deck Markdown compiler for efestudy interactive HTML5 decks.
+
+Pure Python 3.10+ standard library — zero external dependencies.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from typing import Dict, List, Tuple
+
+from efestudy.markdown_engine import (
+    MarkdownRenderer,
+    render_figure_directive,
+    render_inline,
+    split_outside_math,
+    strip_markdown_plain,
+)
+
+DECK_HEAD_ASSETS = """  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/deck.css">
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/deck.js"></script>"""
+
+SEARCH_MODAL_HTML = """  <div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
+    <div class="search-dialog">
+      <div class="search-bar">
+        <input type="search" id="search-input" placeholder="Search reports, slides, and exam Q&amp;A…" autocomplete="off" aria-label="Search course">
+        <button type="button" id="search-close-btn" aria-label="Close search">&times;</button>
+      </div>
+      <div id="search-results" class="search-results" role="listbox"></div>
+    </div>
+  </div>"""
+
+
+def _split_slides(md_text: str) -> List[List[str]]:
+    """Split slide Markdown on standalone '---' lines outside fenced code & SVG blocks."""
+    slides: List[List[str]] = []
+    current: List[str] = []
+    in_code = False
+    in_svg = False
+
+    for line in md_text.splitlines():
+        st = line.strip()
+        if st.startswith("```"):
+            in_code = not in_code
+            current.append(line)
+            continue
+        if not in_code:
+            if "<svg" in st and "</svg>" not in st:
+                in_svg = True
+            if in_svg:
+                current.append(line)
+                if "</svg>" in st:
+                    in_svg = False
+                continue
+            if st == "---":
+                if any(l.strip() for l in current):
+                    slides.append(current)
+                current = []
+                continue
+        current.append(line)
+
+    if any(l.strip() for l in current):
+        slides.append(current)
+    return slides
+
+
+def _collect_directive_block(lines: List[str], start: int) -> Tuple[List[str], int]:
+    """Collect lines inside a `:::...` container until its matching `:::`."""
+    inner: List[str] = []
+    depth = 1
+    i = start
+    n = len(lines)
+    while i < n:
+        st = lines[i].strip()
+        if st == ":::":
+            depth -= 1
+            if depth == 0:
+                return inner, i + 1
+            inner.append(lines[i])
+        elif st.startswith(":::") and not re.match(r"^:::(?:figure|widget|kicker|quiz)\b", st):
+            depth += 1
+            inner.append(lines[i])
+        else:
+            inner.append(lines[i])
+        i += 1
+    return inner, i
+
+
+def _render_slide_blocks(lines: List[str], is_top_level: bool = True) -> Tuple[str, str]:
+    """Render slide directives + Markdown blocks. Returns (html, slide_title)."""
+    out: List[str] = []
+    slide_title = ""
+    md_buffer: List[str] = []
+
+    def flush_md() -> None:
+        if not md_buffer:
+            return
+        chunk = "\n".join(md_buffer)
+        md_buffer.clear()
+        if chunk.strip():
+            renderer = MarkdownRenderer(collect_toc=False)
+            out.append(renderer.render(chunk))
+
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        st = line.strip()
+
+        # Raw <svg ...>...</svg> passthrough
+        if st.startswith("<svg"):
+            flush_md()
+            svg_lines = [line]
+            if "</svg>" not in st:
+                i += 1
+                while i < n:
+                    svg_lines.append(lines[i])
+                    if "</svg>" in lines[i]:
+                        break
+                    i += 1
+            i += 1
+            out.append("\n".join(svg_lines))
+            continue
+
+        # First `# Heading` in a slide sets data-title and renders <h2>
+        if is_top_level and not slide_title and re.match(r"^#\s+(.+)$", st):
+            flush_md()
+            raw_heading = re.sub(r"^#\s+", "", st).strip()
+            slide_title = strip_markdown_plain(raw_heading)
+            out.append(f"<h2>{render_inline(raw_heading)}</h2>")
+            i += 1
+            continue
+
+        # :::kicker <text>
+        km = re.match(r"^:::kicker\s+(.+)$", st)
+        if km:
+            flush_md()
+            out.append(f'<span class="kicker">{render_inline(km.group(1).strip())}</span>')
+            i += 1
+            continue
+
+        # :::figure figures/x.svg | Caption
+        fm = re.match(r"^:::figure\s+(.+)$", st)
+        if fm:
+            flush_md()
+            out.append(render_figure_directive(fm.group(1), fig_class="slide-fig"))
+            i += 1
+            continue
+
+        # :::widget <name>
+        wm = re.match(r"^:::widget\s+([^\s]+)\s*$", st)
+        if wm:
+            flush_md()
+            wname = html.escape(wm.group(1).strip(), quote=True)
+            out.append(f'<div class="sim-panel" data-widget="{wname}"></div>')
+            i += 1
+            continue
+
+        # :::quiz Question | Answer
+        qm = re.match(r"^:::quiz\s+(.+)$", st)
+        if qm:
+            flush_md()
+            parts = split_outside_math(qm.group(1), maxsplit=1)
+            q_text = parts[0] if parts else ""
+            a_text = parts[1] if len(parts) > 1 else ""
+            out.append(
+                '<div class="quiz-card">'
+                f'<div class="quiz-q">{render_inline(q_text)}</div>'
+                '<button type="button" class="reveal-btn" aria-expanded="false">Show Model Answer</button>'
+                f'<div class="quiz-answer">{render_inline(a_text)}</div>'
+                "</div>"
+            )
+            i += 1
+            continue
+
+        # :::fund ... :::, :::trap ... :::, :::note ... :::
+        box_m = re.match(r"^:::(fund|trap|note)(?:\s+(.*))?$", st)
+        if box_m:
+            flush_md()
+            kind = box_m.group(1)
+            box_title = (box_m.group(2) or "").strip()
+            inner_lines, i = _collect_directive_block(lines, i + 1)
+            inner_html, _ = _render_slide_blocks(inner_lines, is_top_level=False)
+            title_html = f'<span class="box-title">{render_inline(box_title)}</span>\n' if box_title else ""
+            out.append(f'<div class="box-{kind}">\n{title_html}{inner_html}\n</div>')
+            continue
+
+        # :::math ... :::
+        if st == ":::math" or st.startswith(":::math "):
+            flush_md()
+            inline_tail = st[7:].strip()
+            if inline_tail:
+                tex = inline_tail
+                i += 1
+            else:
+                inner_lines, i = _collect_directive_block(lines, i + 1)
+                tex = "\n".join(inner_lines).strip()
+            if tex.startswith("$$") and tex.endswith("$$") and len(tex) >= 4:
+                tex = tex[2:-2].strip()
+            out.append(f'<div class="eq-block">$${html.escape(tex, quote=False)}$$</div>')
+            continue
+
+        # :::explain Summary ... :::
+        exp_m = re.match(r"^:::explain(?:\s+(.*))?$", st)
+        if exp_m:
+            flush_md()
+            summary = (exp_m.group(1) or "Details").strip()
+            inner_lines, i = _collect_directive_block(lines, i + 1)
+            inner_html, _ = _render_slide_blocks(inner_lines, is_top_level=False)
+            out.append(
+                f'<details class="explain"><summary>{render_inline(summary)}</summary>'
+                f'<div class="explain-body">\n{inner_html}\n</div></details>'
+            )
+            continue
+
+        # :::grid-2 ... ::col:: ... :::
+        if st == ":::grid-2":
+            flush_md()
+            inner_lines, i = _collect_directive_block(lines, i + 1)
+            cols: List[List[str]] = [[]]
+            for il in inner_lines:
+                if il.strip() == "::col::":
+                    cols.append([])
+                else:
+                    cols[-1].append(il)
+            col_htmls: List[str] = []
+            for col in cols:
+                c_html, _ = _render_slide_blocks(col, is_top_level=False)
+                col_htmls.append(f'<div class="grid-col">\n{c_html}\n</div>')
+            out.append('<div class="grid-2">\n' + "\n".join(col_htmls) + "\n</div>")
+            continue
+
+        md_buffer.append(line)
+        i += 1
+
+    flush_md()
+    return "\n".join(out), slide_title
+
+
+def compile_slides_markdown(
+    md_text: str,
+    lecture_meta: Dict,
+    course_meta: Dict,
+) -> Tuple[str, List[Dict]]:
+    """Compile slide Markdown into a complete HTML5 slide deck and search records."""
+    lec_id = str(lecture_meta.get("id", "L1"))
+    lec_title = str(lecture_meta.get("short_title") or lecture_meta.get("title") or lec_id)
+    course_title = str(course_meta.get("title") or "Study Pack")
+    course_code = str(course_meta.get("code") or "").strip()
+    page_title = f"{lec_title} — Slides"
+    if course_code:
+        page_title = f"{page_title} · {course_code}"
+    elif course_title:
+        page_title = f"{page_title} · {course_title}"
+
+    raw_slides = _split_slides(md_text)
+    if not raw_slides:
+        raw_slides = [["# " + lec_title]]
+
+    total = len(raw_slides)
+    section_chunks: List[str] = []
+    slide_records: List[Dict] = []
+
+    for idx, slide_lines in enumerate(raw_slides, start=1):
+        body_html, slide_title = _render_slide_blocks(slide_lines, is_top_level=True)
+        if not slide_title:
+            # Fallback to first ## heading or generic slide number
+            for sl in slide_lines:
+                hm = re.match(r"^##\s+(.+)$", sl.strip())
+                if hm:
+                    slide_title = strip_markdown_plain(hm.group(1))
+                    break
+        if not slide_title:
+            slide_title = f"Slide {idx}"
+
+        active_cls = " active" if idx == 1 else ""
+        section_chunks.append(
+            f'    <section class="slide{active_cls}" data-title="{html.escape(slide_title, quote=True)}">\n'
+            f"{body_html}\n"
+            f"    </section>"
+        )
+
+        # Build plain text for search index
+        plain_body = strip_markdown_plain(re.sub(r"<[^>]+>", " ", body_html))
+        snippet = (plain_body[:180] + "…") if len(plain_body) > 180 else plain_body
+        slide_records.append(
+            {
+                "type": "slide",
+                "lecture_id": lec_id,
+                "slide_index": idx,
+                "title": f"{lec_id} Slide {idx}: {slide_title}",
+                "url": f"{lec_id}_Slides.html#{idx}",
+                "snippet": snippet,
+                "text": plain_body,
+            }
+        )
+
+    report_href = f"{lec_id}_Study_Report.html"
+    slides_html = "\n".join(section_chunks)
+
+    full_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{html.escape(page_title)}</title>
+{DECK_HEAD_ASSETS}
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="back-link">&larr; Study Hub</a>
+      <a href="{html.escape(report_href, quote=True)}" class="back-link">Report</a>
+      <span class="deck-title">{html.escape(lec_title)}</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+      <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+      <span id="slide-counter">1 / {total}</span>
+      <button type="button" id="grid-btn" aria-expanded="false">Grid</button>
+      <button type="button" id="toc-btn" aria-expanded="false">Contents</button>
+    </div>
+    <div class="progress-track"><div id="progress-fill"></div></div>
+  </header>
+
+  <aside id="toc-drawer" class="toc-drawer" aria-label="Slide contents" hidden></aside>
+  <div id="slide-grid-overlay" class="slide-grid-overlay" aria-label="Slide overview grid" hidden></div>
+{SEARCH_MODAL_HTML}
+
+  <main class="deck">
+{slides_html}
+  </main>
+
+  <footer class="controls">
+    <button type="button" id="prev-btn">&larr; Prev</button>
+    <span class="key-hint">&larr; / &rarr; &middot; T contents &middot; G grid &middot; Ctrl+K search</span>
+    <button type="button" id="next-btn">Next &rarr;</button>
+  </footer>
+</body>
+</html>
+"""
+    return full_html, slide_records

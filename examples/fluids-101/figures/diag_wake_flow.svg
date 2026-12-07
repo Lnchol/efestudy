@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="w-title w-desc">
+  <title id="w-title">Bluff-Body Vortex Shedding vs. Streamlined Airfoil Wake</title>
+  <desc id="w-desc">Top panel shows a circular cylinder with early boundary-layer separation and an alternating von Karman vortex street. Bottom panel shows a streamlined airfoil at low angle of attack with an attached boundary layer and narrow wake.</desc>
+  <defs>
+    <marker id="w-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F4C75"/>
+    </marker>
+    <marker id="w-terra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#A63A1F"/>
+    </marker>
+    <marker id="w-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#146C63"/>
+    </marker>
+  </defs>
+
+  <!-- Paper Background -->
+  <rect x="0" y="0" width="960" height="420" rx="12" fill="#FAF9F5" stroke="#DDD7CB" stroke-width="1.5"/>
+
+  <!-- Top Panel: Circular Cylinder & Karman Street -->
+  <rect x="24" y="20" width="912" height="184" rx="10" fill="#FFFFFF" stroke="#E4DFD4" stroke-width="1.2"/>
+  <text x="44" y="46" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#A63A1F" letter-spacing="0.04em">A. BLUFF BODY (CIRCULAR CYLINDER) — WIDE SEPARATED WAKE &amp; VON KARMAN VORTEX STREET</text>
+
+  <!-- Incoming flow -->
+  <line x1="56" y1="90" x2="150" y2="90" stroke="#0F4C75" stroke-width="2" marker-end="url(#w-navy)"/>
+  <line x1="56" y1="122" x2="150" y2="122" stroke="#0F4C75" stroke-width="2" marker-end="url(#w-navy)"/>
+  <line x1="56" y1="154" x2="150" y2="154" stroke="#0F4C75" stroke-width="2" marker-end="url(#w-navy)"/>
+  <text x="64" y="78" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#0F4C75">U_inf</text>
+
+  <!-- Cylinder -->
+  <circle cx="210" cy="122" r="34" fill="#E2E8F0" stroke="#0F4C75" stroke-width="2.5"/>
+  <text x="204" y="127" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" font-weight="700" fill="#0F4C75">D</text>
+
+  <!-- Separation Points -->
+  <circle cx="204" cy="88" r="4.5" fill="#A63A1F"/>
+  <circle cx="204" cy="156" r="4.5" fill="#A63A1F"/>
+  <text x="164" y="76" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#A63A1F">Separation (~82 deg)</text>
+
+  <!-- Shear Layers & Wide Wake -->
+  <path d="M 204 88 C 280 68, 420 62, 740 60" fill="none" stroke="#A63A1F" stroke-width="2" stroke-dasharray="6 4"/>
+  <path d="M 204 156 C 280 176, 420 182, 740 184" fill="none" stroke="#A63A1F" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- Alternating Vortices -->
+  <g stroke="#A63A1F" stroke-width="2" fill="none">
+    <path d="M 330 98 A 14 14 0 1 1 316 112" marker-end="url(#w-terra)"/>
+    <path d="M 416 146 A 14 14 0 1 0 402 132" marker-end="url(#w-terra)"/>
+    <path d="M 502 98 A 14 14 0 1 1 488 112" marker-end="url(#w-terra)"/>
+    <path d="M 588 146 A 14 14 0 1 0 574 132" marker-end="url(#w-terra)"/>
+    <path d="M 674 98 A 14 14 0 1 1 660 112" marker-end="url(#w-terra)"/>
+  </g>
+
+  <!-- Strouhal Callout -->
+  <rect x="748" y="84" width="168" height="74" rx="8" fill="#FDF2EE" stroke="#A63A1F" stroke-width="1.3"/>
+  <text x="760" y="106" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="700" fill="#A63A1F">Shedding Frequency</text>
+  <text x="760" y="126" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#7C2D12">St = f D / U ~ 0.20</text>
+  <text x="760" y="145" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="11.5" fill="#7C2D12">High pressure drag</text>
+
+  <!-- Bottom Panel: Streamlined Airfoil -->
+  <rect x="24" y="218" width="912" height="182" rx="10" fill="#FFFFFF" stroke="#E4DFD4" stroke-width="1.2"/>
+  <text x="44" y="244" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#146C63" letter-spacing="0.04em">B. STREAMLINED AIRFOIL (LOW ANGLE OF ATTACK) — ATTACHED BOUNDARY LAYER &amp; NARROW WAKE</text>
+
+  <!-- Incoming flow -->
+  <line x1="56" y1="288" x2="146" y2="288" stroke="#0F4C75" stroke-width="2" marker-end="url(#w-navy)"/>
+  <line x1="56" y1="318" x2="146" y2="318" stroke="#0F4C75" stroke-width="2" marker-end="url(#w-navy)"/>
+  <line x1="56" y1="348" x2="146" y2="348" stroke="#0F4C75" stroke-width="2" marker-end="url(#w-navy)"/>
+
+  <!-- Airfoil Profile -->
+  <path d="M 168 318 C 176 286, 250 282, 360 318 C 250 338, 176 340, 168 318 Z" fill="#E8F4F2" stroke="#146C63" stroke-width="2.5"/>
+  <text x="234" y="322" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="700" fill="#146C63">Chord c</text>
+
+  <!-- Smooth Attached Streamlines -->
+  <path d="M 156 294 C 210 266, 290 278, 366 306 L 730 306" fill="none" stroke="#146C63" stroke-width="2" marker-end="url(#w-teal)"/>
+  <path d="M 156 342 C 210 356, 290 348, 366 330 L 730 330" fill="none" stroke="#146C63" stroke-width="2" marker-end="url(#w-teal)"/>
+
+  <!-- Narrow Velocity Deficit Profile -->
+  <line x1="560" y1="274" x2="560" y2="362" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M 612 276 L 612 302 C 612 312, 578 312, 578 318 C 578 324, 612 324, 612 334 L 612 360" fill="none" stroke="#0F4C75" stroke-width="2.4"/>
+  <text x="622" y="322" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#0F4C75">Narrow momentum deficit</text>
+
+  <!-- Airfoil Callout -->
+  <rect x="748" y="280" width="168" height="74" rx="8" fill="#ECFDF5" stroke="#146C63" stroke-width="1.3"/>
+  <text x="760" y="302" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="700" fill="#146C63">Gradual Recovery</text>
+  <text x="760" y="322" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" fill="#065F46">Skin-friction dominated</text>
+  <text x="760" y="341" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="11.5" fill="#065F46">~10x lower drag than D</text>
+</svg>

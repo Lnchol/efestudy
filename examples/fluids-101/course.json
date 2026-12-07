@@ -1,0 +1,40 @@
+{
+  "title": "Experimental Fluid Mechanics 101",
+  "code": "Demo Course · efestudy",
+  "badge": "Demo Course · efestudy",
+  "subtitle": "Interactive Fundamentals, Lab Reports, Slides & Oral Exam Drills",
+  "exam_date": "2026-12-20T14:00:00",
+  "primer": {
+    "file": "00_Fundamentals_Primer.md",
+    "output": "00_Fundamentals_Primer.html",
+    "title": "Fluid Mechanics Fundamentals Primer",
+    "short_title": "00 — Fundamentals Primer",
+    "kicker": "Module 00 · Ground-Zero Primer",
+    "summary": "Ambient, absolute, gauge, static, dynamic, and total pressure from first principles, plus speed of sound and the Ma = 0.3 compressibility rule.",
+    "thumb": "figures/diag_pressures.svg"
+  },
+  "lectures": [
+    {
+      "id": "L1",
+      "title": "Pressure & Pitot Measurement Fundamentals",
+      "short_title": "L1 — Pressure & Pitot Measurement",
+      "kicker": "Lecture 1 · Wind-Tunnel Metrology",
+      "summary": "Static wall taps, Pitot-static probes, transducer calibration, zero-offset drift, and signal-to-noise scaling in low-speed wind tunnels.",
+      "thumbnail": "figures/diag_pressures.svg",
+      "report": "L1_Study_Report.md",
+      "slides": "L1_Slides.md",
+      "qa": "L1_Exam_Questions.md"
+    },
+    {
+      "id": "L2",
+      "title": "Boundary Layers, Wakes & Vortex Shedding",
+      "short_title": "L2 — Boundary Layers & Vortex Shedding",
+      "kicker": "Lecture 2 · Viscous Flows & Spectral Analysis",
+      "summary": "Laminar-to-turbulent transition, adverse pressure-gradient separation, bluff-body vs. airfoil wakes, Strouhal scaling, Nyquist sampling, and Welch PSD.",
+      "thumbnail": "figures/diag_wake_flow.svg",
+      "report": "L2_Study_Report.md",
+      "slides": "L2_Slides.md",
+      "qa": "L2_Exam_Questions.md"
+    }
+  ]
+}
