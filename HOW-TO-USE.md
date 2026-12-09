@@ -2,14 +2,18 @@
 
 This guide covers setting up a study hub, writing weekly lessons and lab reports, and using the oral exam drills.
 
+The semester homepage uses Liquid Glass for **Browse courses** and the **Pomodoro session** card. The **Deployment preview** runs the button sequence locally. To rebuild the glass assets after editing their wrapper, run `npm ci --prefix ui/deploy-preview` and `npm run build --prefix ui/deploy-preview`. The Python build copies the prebuilt assets.
+
 ## Regular Course workflow
 
 Build the anonymized `examples/fluids-101` demo, open `dist/index.html`, and choose **Report** on **L3 — From Pressure Difference to Airspeed**. The report leads to the practice slide and back to the recall checkpoint.
 
 1. **Before class (5 min).** Link to two or three prerequisites in the shared primer and ask one short diagnostic question.
-2. **After class (15–20 min).** Turn the lecture into a short lesson. For each main concept, explain the intuition, equation and units where applicable, assumptions, and an application. Link to available source slides or pages. Use Turkish for difficult intuition when useful and keep course terms, notation, and prompts in English. Flag gaps in the source.
-3. **Practice (15–25 min).** Show one worked example, then link to a related exercise in the slide deck. Ask the learner to write an answer before opening the `:::quiz` reveal. Explain a common mistake in the reveal. For a conceptual topic, give two contrasting scenarios and ask the learner to justify their prediction.
-4. **No-notes recall.** Ask three prompts from memory and have the learner write one sentence about what still needs work. Suggest revisiting misses after 1, 3 and 7 days.
+2. **Pomodoro 1 · Understand (25 min).** Spend 5 minutes on prerequisites and recall, 15 minutes on the lesson, and 5 minutes on the critical parts. Explain the intuition, equation and units where applicable, assumptions, and an application. Include a relevant figure with a question about how to read it. Cite the physical PDF page or slide when available. Use Turkish for difficult intuition when useful and keep course terms, notation, and prompts in English.
+3. **Break (5 min).** Pause before starting the practice block.
+4. **Pomodoro 2 · Practice and recall (25 min).** Spend 15 minutes on a worked example and a related exercise. Ask the learner to attempt the exercise before opening the `:::quiz` reveal, which explains a common mistake. For conceptual topics, give contrasting scenarios and ask for a reasoned prediction. Finish with 10 minutes for three no-notes prompts, one sentence about what needs work, and a plan to revisit misses after 1, 3 and 7 days.
+
+Use **Exam-style practice** for exercises you create from a lecture or exercise sheet. Label official exam information separately and cite the source. Keep private source figures in the private study pack.
 
 Use the existing `report` field for the lesson Markdown and `slides` for the practice deck. A lecture without oral drills can omit the `qa` key and the default `L*_Exam_Questions.md` file. Lab analysis and oral drills can be offered alongside the weekly lesson when useful.
 

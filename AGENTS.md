@@ -2,13 +2,16 @@
 
 ## EFES routing
 
-Use [EFES Smart Routing](.agents/skills/smart-routing/SKILL.md) when coordinating Ants. Verify the available model and use at least high reasoning for each Ant.
+Choose the route by task. Follow [EFES Smart Routing](.agents/skills/smart-routing/SKILL.md) when delegation is useful.
 
-### PDF reading
+| Work | Route |
+| --- | --- |
+| PDF inventory, embedded text, page rendering, OCR | Use local tools first. Use [PaddleOCR](HOW-TO-USE.md#reading-scanned-pdfs-on-windows) for scanned pages. |
+| Page mapping, figure selection, transcription, or first-pass study notes | Work inline or dispatch only a verified Terra or lighter model that fits the input. Specify the model and at least high reasoning on an unpinned worker. Keep the work inline if the client cannot guarantee both. |
+| Content integration, design and routine verification | Work inline by default. Use a verified general-purpose worker only for substantial independent work. |
+| Ambiguous sources, disputed calculations, or a difficult engineering decision | Review the specific issue in the main chat. Use Astra only when the user explicitly requests it for that assignment. |
 
-- Extract embedded text locally first. Use [local PaddleOCR](HOW-TO-USE.md#reading-scanned-pdfs-on-windows) for scanned pages and record the physical PDF page number with each finding.
-- Use Terra or a suitable lighter model for delegated page mapping, transcription, and summarization. Assign PDF reading separately from technical review.
-- Escalate only the pages or claims that need deeper review because of ambiguous scans, conflicting sources, or technical uncertainty.
+Before spawning or resuming, check the client's live model and reasoning controls and skip fixed-model presets. Record the actual route with the result. For source work, record the physical PDF page number and keep private extracts and figures outside the repository.
 
 ## Overview
 

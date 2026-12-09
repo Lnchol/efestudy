@@ -17,7 +17,16 @@
   gap: 0.75rem;
   padding: 0.35rem clamp(0.85rem, 2.5vw, 1.75rem);
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-glow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .report-topbar {
+    background: var(--glass-surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
 }
 
 .report-topbar :is(.topbar-left, .topbar-right) {

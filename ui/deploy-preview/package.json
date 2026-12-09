@@ -1,0 +1,18 @@
+{
+  "name": "efestudy-deploy-preview",
+  "private": true,
+  "scripts": {
+    "build": "esbuild main.tsx --bundle --format=iife --minify --legal-comments=linked --target=safari16,chrome110 --outfile=../../templates/assets/deploy-preview.js && tailwindcss --input styles.css --output ../../templates/assets/deploy-preview.css --minify"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5"
+  }
+}

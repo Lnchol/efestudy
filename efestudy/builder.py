@@ -94,7 +94,7 @@ def _build_topbar(
     tabs: List[str] = []
     if lec_id is None:
         tabs.append('<a href="00_Fundamentals_Primer.html" class="mode-tab active" aria-current="page">Primer</a>')
-        tabs.append('<a href="index.html" class="mode-tab">Study Hub</a>')
+        tabs.append('<a href="index.html" class="mode-tab">efestudy</a>')
         if "first_lecture" in available_tabs:
             tabs.append(f'<a href="{html.escape(available_tabs["first_lecture"], quote=True)}" class="mode-tab">Lecture 1 &rarr;</a>')
     else:
@@ -108,7 +108,7 @@ def _build_topbar(
     tabs_html = "".join(tabs)
     return f"""  <header class="report-topbar">
     <div class="topbar-left">
-      <a href="index.html" class="back-link">&larr; Study Hub</a>
+      <a href="index.html" class="back-link">&larr; efestudy</a>
       <span class="topbar-title">{html.escape(short_title)}</span>
     </div>
     <div class="topbar-right">
@@ -464,7 +464,23 @@ def _render_hub_page(
         )
 
     code_badge = f'<span class="kicker">{html.escape(course_code)}</span>\n' if course_code else ""
-    page_title = f"{course_title} — Study Hub" if not course_code else f"{course_code} · {course_title} — Study Hub"
+    page_title = f"efestudy · {course_title}" if not course_code else f"efestudy · {course_code} · {course_title}"
+    hub_style = (
+        '  <link rel="stylesheet" href="assets/hub.css">'
+        if (out_dir / "assets" / "hub.css").is_file() else ""
+    )
+    preview_head = ""
+    preview_section = ""
+    if all((out_dir / "assets" / file).is_file() for file in ("deploy-preview.css", "deploy-preview.js")):
+        preview_head = """  <link rel="stylesheet" href="assets/deploy-preview.css">
+  <script defer src="assets/deploy-preview.js"></script>"""
+        preview_section = """    <section class="deploy-preview" id="deploy-preview" aria-labelledby="deploy-title">
+      <div>
+        <h2 id="deploy-title">Deployment preview</h2>
+        <p id="deployment-preview-description">Try the button states locally. This preview does not publish the site.</p>
+      </div>
+      <div data-deploy-preview></div>
+    </section>"""
 
     hub_html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -473,11 +489,13 @@ def _render_hub_page(
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html.escape(page_title)}</title>
 {REPORT_HEAD_ASSETS}
+{hub_style}
+{preview_head}
 </head>
 <body class="hub-page">
   <header class="report-topbar">
     <div class="topbar-left">
-      <span class="topbar-title">{html.escape(course_title)}</span>
+      <a class="hub-wordmark" href="index.html">efestudy</a>
     </div>
     <div class="topbar-right">
       <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
@@ -492,13 +510,14 @@ def _render_hub_page(
 {countdown_html}
     </header>
 {primer_card_html}
-    <section class="hub-section" aria-label="Lecture modules">
-      <h2>Lecture Modules</h2>
+    <section class="hub-section" aria-label="Lectures">
+      <h2>Lectures</h2>
       <div class="hub-grid">
 {chr(10).join(lecture_cards)}
       </div>
     </section>
 {checklist_html}
+{preview_section}
   </main>
 </body>
 </html>

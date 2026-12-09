@@ -317,7 +317,7 @@ def compile_slides_markdown(
 <body class="deck-page">
   <header class="topbar">
     <div class="topbar-left">
-      <a href="index.html" class="back-link">&larr; Study Hub</a>
+      <a href="index.html" class="back-link">&larr; efestudy</a>
       <a href="{html.escape(report_href, quote=True)}" class="back-link">Report</a>
       <span class="deck-title">{html.escape(lec_title)}</span>
     </div>

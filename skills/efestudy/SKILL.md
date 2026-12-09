@@ -21,7 +21,7 @@ Verify `course.json` defines:
 
 ### Regular Course path
 
-For a weekly lesson, use the existing report page and link to a short practice deck. Follow the [Regular Course workflow](../../HOW-TO-USE.md#regular-course-workflow) and the anonymized [L3 example](../../examples/fluids-101/L3_Study_Report.md). End the lesson with no-notes recall. Omit the `qa` key and its default source file if there are no oral drills. For lab reports and oral exam preparation, use the sections below.
+For a weekly lesson, use the existing report page and link to a short practice deck. Follow the [Pomodoro workflow](../../HOW-TO-USE.md#regular-course-workflow) and the anonymized [L3 example](../../examples/fluids-101/L3_Study_Report.md). Use one 25-minute block for the concepts, a sourced figure and the critical parts, then a 5-minute break and one 25-minute block for practice and no-notes recall. Distinguish your exam-style questions from any cited official assessment information. Omit the `qa` key and its default source file if there are no oral drills. For lab reports and oral exam preparation, use the sections below.
 
 ### 2. Author High-Clarity Visual Study Reports (`L#_Study_Report.md`)
 - Open with `# L# — Title`, concise metadata lines, and a `---` divider.
