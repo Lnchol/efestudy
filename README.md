@@ -36,7 +36,9 @@ Then either double-click `dist/index.html` directly (works 100% over `file://`) 
 py -3 efestudy.py serve dist
 ```
 
-To open a build in iPad Safari on the same local network, see the [iPad preview instructions](HOW-TO-USE.md#ipad-safari-preview).
+For weekly study, choose **Report** under **L3 — From Pressure Difference to Airspeed**. [Regular Course workflow](HOW-TO-USE.md#regular-course-workflow)
+
+To read from iPad Safari, see the [local preview](HOW-TO-USE.md#ipad-safari-preview) or the [static HTTPS delivery and acceptance checks](HOW-TO-USE.md#ipad-safari-with-windows-off).
 
 ## CLI Reference
 
@@ -84,7 +86,7 @@ This repository includes [`.github/workflows/pages.yml`](.github/workflows/pages
 
 1. Push your fork to GitHub.
 2. Go to **Settings → Pages → Build and deployment** and select **GitHub Actions**.
-3. Every push to `main` builds `examples/fluids-101` (or your custom course path), runs `validate`, and publishes `dist/` automatically.
+3. Every push to `main` builds the anonymized `examples/fluids-101` demo, runs `validate`, and publishes `dist/` automatically. Keep real course material and its output outside the public repository.
 
 ## Documentation & License
 

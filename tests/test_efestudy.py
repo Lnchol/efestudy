@@ -136,6 +136,8 @@ class TestEndToEndBuilds(unittest.TestCase):
                 "L2_Study_Report.html",
                 "L2_Slides.html",
                 "L2_Exam_Questions.html",
+                "L3_Study_Report.html",
+                "L3_Slides.html",
             }
             for page in expected_pages:
                 self.assertIn(page, summary["pages"])
@@ -144,6 +146,13 @@ class TestEndToEndBuilds(unittest.TestCase):
                 self.assertIn('href="assets/fonts/fonts.css"', html)
                 self.assertIn('src="assets/katex/contrib/auto-render.min.js"', html)
                 self.assertNotRegex(html, r"fonts\.(?:googleapis|gstatic)\.com|cdn\.jsdelivr\.net")
+
+            self.assertFalse((dist_dir / "L3_Exam_Questions.html").exists())
+            lesson_html = (dist_dir / "L3_Study_Report.html").read_text(encoding="utf-8")
+            practice_html = (dist_dir / "L3_Slides.html").read_text(encoding="utf-8")
+            self.assertIn('href="L3_Slides.html#slide-1"', lesson_html)
+            self.assertIn('href="L3_Study_Report.html#no-notes-recall"', practice_html)
+            self.assertIn('class="reveal-btn" aria-expanded="false"', practice_html)
 
             for name in ("fonts/fonts.css", "katex/katex.min.css"):
                 stylesheet = dist_dir / "assets" / name
@@ -161,6 +170,8 @@ class TestEndToEndBuilds(unittest.TestCase):
             payload = json.loads(raw_idx[len(prefix) : -1])
             self.assertIsInstance(payload, list)
             self.assertGreater(len(payload), 10)
+            practice = next(item for item in payload if item["url"] == "L3_Slides.html#1")
+            self.assertNotIn("corrected pressure", practice["snippet"])
 
             ok, errors = validate_dist(dist_dir)
             self.assertTrue(ok, f"Demo validation failed with errors: {errors}")

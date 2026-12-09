@@ -1,6 +1,39 @@
 # How to Use `efestudy`
 
-This guide walks through creating your own course study hub, authoring rich STEM Markdown directives, and using the interactive oral exam drills.
+This guide covers setting up a study hub, writing weekly lessons and lab reports, and using the oral exam drills.
+
+## Regular Course workflow
+
+Build the anonymized `examples/fluids-101` demo, open `dist/index.html`, and choose **Report** on **L3 — From Pressure Difference to Airspeed**. The report leads to the practice slide and back to the recall checkpoint.
+
+1. **Before class (5 min).** Link to two or three prerequisites in the shared primer and ask one short diagnostic question.
+2. **After class (15–20 min).** Turn the lecture into a short lesson. For each main concept, explain the intuition, equation and units where applicable, assumptions, and an application. Link to available source slides or pages. Use Turkish for difficult intuition when useful and keep course terms, notation, and prompts in English. Flag gaps in the source.
+3. **Practice (15–25 min).** Show one worked example, then link to a related exercise in the slide deck. Ask the learner to write an answer before opening the `:::quiz` reveal. Explain a common mistake in the reveal. For a conceptual topic, give two contrasting scenarios and ask the learner to justify their prediction.
+4. **No-notes recall.** Ask three prompts from memory and have the learner write one sentence about what still needs work. Suggest revisiting misses after 1, 3 and 7 days.
+
+Use the existing `report` field for the lesson Markdown and `slides` for the practice deck. A lecture without oral drills can omit the `qa` key and the default `L*_Exam_Questions.md` file. Lab analysis and oral drills can be offered alongside the weekly lesson when useful.
+
+### Reading scanned PDFs on Windows
+
+Try `pdftotext` first for PDFs with selectable text. For scans, the optional PaddleOCR 3.8.0 installation uses CPU inference and local PP-OCRv6 models under `%LOCALAPPDATA%\EFEStudy`. Run this in PowerShell and set `$pdf` to the path of a local file.
+
+```powershell
+$pdf = 'C:\path\to\lecture.pdf'
+$ocrHome = Join-Path $env:LOCALAPPDATA 'EFEStudy'
+$models = Join-Path $ocrHome 'ocr-models'
+$output = Join-Path $env:TEMP ('efestudy-ocr-' + [guid]::NewGuid())
+$env:PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK = 'True'
+$env:PADDLE_PDX_LOCAL_FONT_FILE_PATH = Join-Path $env:WINDIR 'Fonts\arial.ttf'
+
+& (Join-Path $ocrHome 'paddleocr\Scripts\paddleocr.exe') ocr -i $pdf --save_path $output `
+  --device cpu --enable_mkldnn False --cpu_threads 4 `
+  --text_detection_model_name PP-OCRv6_small_det --text_detection_model_dir (Join-Path $models 'PP-OCRv6_small_det') `
+  --text_recognition_model_name PP-OCRv6_small_rec --text_recognition_model_dir (Join-Path $models 'PP-OCRv6_small_rec') `
+  --use_doc_orientation_classify False --use_doc_unwarping False --use_textline_orientation False
+$output
+```
+
+Read `rec_texts` in each page's `*_res.json`. Add one to `page_index` for the physical PDF page number. Check equations, units, and symbols against the scan. The files in `$output` may contain course material, so keep them outside the repository and deployment folder. [PaddleOCR CLI documentation](https://www.paddleocr.ai/latest/en/version3.x/pipeline_usage/OCR.html)
 
 ---
 
@@ -36,6 +69,21 @@ py -3 efestudy.py serve dist --host 0.0.0.0 --port 8000
 For your own course, substitute its built folder for `dist`. Keep the server running and connect the iPad to the same trusted local network as the PC. Use `ipconfig` on Windows to find your Wi‑Fi or Ethernet IPv4 address. Enter it in iPad Safari with port `8000`, for example `http://192.168.1.23:8000/`. If Windows Firewall prompts for Python, allow it on the trusted private network. Press **Ctrl+C** on the PC to stop serving.
 
 Use **Previous**, **Next**, **Grid**, or **Contents** in a slide deck. Swipe sideways within wide tables and equations. Use the Safari URL for the interactive site. For offline reading in iPad Files, save a PDF from **Print / PDF** on a report or question page. Opening only an HTML file in Files can leave its scripts, figures, fonts, and sibling pages unavailable.
+
+### iPad Safari with Windows off
+
+Build the anonymized demo into a clean output folder and validate it on Windows.
+
+```powershell
+py -3 efestudy.py build examples/fluids-101 -o dist
+py -3 efestudy.py validate dist
+```
+
+With the owner's approval, publish the validated static files to an HTTPS host. The public GitHub Pages workflow is for the anonymized demo. Keep real course sources and their built output outside the public repository and its deployment folder.
+
+For owner-only access, check **Project configuration → General → Visitor access → Project visibility** in the existing Netlify account. If **Private** is available, check protection for production and previews before any private content goes up. Use the anonymized demo to test signed-out requests to lessons, figures, PDFs if included, and `assets/search-index.js` on all enabled deploy URLs. Confirm permission to upload real material. If suitable private hosting is unavailable, use exported PDFs in iCloud Drive for read-only access. [Netlify project visibility](https://docs.netlify.com/manage/security/secure-access-to-sites/project-visibility/)
+
+For acceptance, shut Windows down completely and turn off Tailscale. On another network, sign in from iPad Safari, open a lesson, check formulas and figures, reveal a quiz answer, and use search. Test signed-out access separately. Offline reading and cross-device progress sync have their own acceptance checks.
 
 ---
 

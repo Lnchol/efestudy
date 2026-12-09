@@ -2,7 +2,7 @@
   "title": "Experimental Fluid Mechanics 101",
   "code": "Demo Course · efestudy",
   "badge": "Demo Course · efestudy",
-  "subtitle": "Interactive Fundamentals, Lab Reports, Slides & Oral Exam Drills",
+  "subtitle": "Regular lecture study, lab reports, slides and oral exam drills",
   "exam_date": "2026-12-20T14:00:00",
   "primer": {
     "file": "00_Fundamentals_Primer.md",
@@ -35,6 +35,16 @@
       "report": "L2_Study_Report.md",
       "slides": "L2_Slides.md",
       "qa": "L2_Exam_Questions.md"
+    },
+    {
+      "id": "L3",
+      "title": "From Pressure Difference to Airspeed",
+      "short_title": "L3 — From Pressure Difference to Airspeed",
+      "kicker": "Regular Course · Sample Lecture",
+      "summary": "Review pressure, work through a Pitot-static airspeed calculation, then solve a related problem and check your recall.",
+      "thumbnail": "figures/diag_pressures.svg",
+      "report": "L3_Study_Report.md",
+      "slides": "L3_Slides.md"
     }
   ]
 }

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Frontend Design"
+  short_description: "Implement an accepted web interface design"
+policy:
+  allow_implicit_invocation: false

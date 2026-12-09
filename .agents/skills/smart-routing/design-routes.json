@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "facts": ["materialUi", "materialReview", "video", "brandDirection", "browserQa", "runnableWebUi"],
+  "rules": [
+    {
+      "role": "design-chief",
+      "when": [{"all": ["materialUi"]}, {"all": ["materialReview"]}, {"all": ["video", "brandDirection"]}]
+    },
+    { "role": "frontend-design", "when": [{"all": ["materialUi"]}] },
+    { "role": "remotion-best-practices", "when": [{"all": ["video"]}] },
+    { "role": "webapp-testing", "when": [{"all": ["browserQa"]}, {"all": ["materialUi", "runnableWebUi"]}] }
+  ]
+}

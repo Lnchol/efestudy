@@ -1,0 +1,394 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "repository": "https://github.com/Lnchol/efes.git",
+    "channel": "local",
+    "ref": "3ff7dde41b3e96113b505cc1654604cdf3488ac7",
+    "version": "1.2.0",
+    "commit": "3ff7dde41b3e96113b505cc1654604cdf3488ac7"
+  },
+  "profile": {
+    "projectIntent": "unknown",
+    "founderEnabled": false,
+    "excludedComponents": [],
+    "wiring": "codex-v1",
+    "graphifyEnabled": false,
+    "policyExcludedComponents": [
+      "skill:efes-code-map",
+      "skill:founder"
+    ]
+  },
+  "components": {
+    "instructions:CLAUDE.md": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        "CLAUDE.md": "336CC4FBF19BEAADA7CCF9986414FA91851A8D7A07DFB3CCBE800A69EED0AB49"
+      }
+    },
+    "skill:grilling": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/grilling/SKILL.md": "0FE8B3A68555BA3DF6E4C011B474705F8006CE41DD6EAC2611DA80814FF13E81",
+        ".claude/skills/grilling/SKILL.md": "0FE8B3A68555BA3DF6E4C011B474705F8006CE41DD6EAC2611DA80814FF13E81"
+      }
+    },
+    "skill:ponytail": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/ponytail/SKILL.md": "192AB2F5AE084564F48A3FAEF9E719AC80719CB4485CCC101E86D716D11BEE5A",
+        ".claude/skills/ponytail/SKILL.md": "192AB2F5AE084564F48A3FAEF9E719AC80719CB4485CCC101E86D716D11BEE5A"
+      }
+    },
+    "skill:efficient-codebase-navigation": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/efficient-codebase-navigation/SKILL.md": "E269232597AADEB8110370B8B4F0DB3B4D03E5C0BAEE5F8DB5DB8D492D78B9CC",
+        ".claude/skills/efficient-codebase-navigation/SKILL.md": "E269232597AADEB8110370B8B4F0DB3B4D03E5C0BAEE5F8DB5DB8D492D78B9CC"
+      }
+    },
+    "skill:smart-routing": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/smart-routing/design-routes.json": "C52E6A5BD08A735B88074E0E9BAA69A9EA7379B7CDD55BD1E661C6A07D2B2607",
+        ".claude/skills/smart-routing/design-routes.json": "C52E6A5BD08A735B88074E0E9BAA69A9EA7379B7CDD55BD1E661C6A07D2B2607",
+        ".agents/skills/smart-routing/founder-routes.json": "0F566FE254F6965381885E29CDBDA7E5AFB31D662B720B0F533E2CCF698252EC",
+        ".claude/skills/smart-routing/founder-routes.json": "0F566FE254F6965381885E29CDBDA7E5AFB31D662B720B0F533E2CCF698252EC",
+        ".agents/skills/smart-routing/SKILL.md": "220B59B340B1758553C2BC03EAA55B4DF50170E5401A20B7BDBFED1614F82613",
+        ".claude/skills/smart-routing/SKILL.md": "220B59B340B1758553C2BC03EAA55B4DF50170E5401A20B7BDBFED1614F82613"
+      }
+    },
+    "skill:design-chief": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/design-chief/impeccable-review.md": "0C75DB3B2EF58E350238A79C477AA474CA34A17ADDBA08F99EEA9ED21D42751E",
+        ".claude/skills/design-chief/impeccable-review.md": "0C75DB3B2EF58E350238A79C477AA474CA34A17ADDBA08F99EEA9ED21D42751E",
+        ".agents/skills/design-chief/impeccable-shape.md": "940015997AA104B2F5ECD682FB4A994FDF38C82A4B0817EC75CE92FDBAD04977",
+        ".claude/skills/design-chief/impeccable-shape.md": "940015997AA104B2F5ECD682FB4A994FDF38C82A4B0817EC75CE92FDBAD04977",
+        ".agents/skills/design-chief/LICENSE.impeccable.txt": "02BB8C3B4E70190E3986C0404AD2FD8D639B4F534252D82379CC1B502B6D1812",
+        ".claude/skills/design-chief/LICENSE.impeccable.txt": "02BB8C3B4E70190E3986C0404AD2FD8D639B4F534252D82379CC1B502B6D1812",
+        ".agents/skills/design-chief/SKILL.md": "3249AB0758730B172F18D3BDBD99DCED6AB1AC112A2E7B5C4101554D76C59E1B",
+        ".claude/skills/design-chief/SKILL.md": "3249AB0758730B172F18D3BDBD99DCED6AB1AC112A2E7B5C4101554D76C59E1B"
+      }
+    },
+    "skill:frontend-design": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/frontend-design/agents/openai.yaml": "83DCEE1CF830D01F45633E340821B83206E16FF52E7A9B3927F164B3F520339C",
+        ".claude/skills/frontend-design/agents/openai.yaml": "83DCEE1CF830D01F45633E340821B83206E16FF52E7A9B3927F164B3F520339C",
+        ".agents/skills/frontend-design/LICENSE.txt": "0D542E0C8804E39AA7F37EB00DA5A762149DC682D7829451287E11B938E94594",
+        ".claude/skills/frontend-design/LICENSE.txt": "0D542E0C8804E39AA7F37EB00DA5A762149DC682D7829451287E11B938E94594",
+        ".agents/skills/frontend-design/references/upstream-guidance.md": "CB6F53324D7C014E323742B98ED63F13080621133335C5A258D2CF0033205643",
+        ".claude/skills/frontend-design/references/upstream-guidance.md": "CB6F53324D7C014E323742B98ED63F13080621133335C5A258D2CF0033205643",
+        ".agents/skills/frontend-design/SKILL.md": "9378CEEEE33FA4279F17DAB71FB0D782FDDEB92EC92DD79661A8854F5F73EF9B",
+        ".claude/skills/frontend-design/SKILL.md": "9378CEEEE33FA4279F17DAB71FB0D782FDDEB92EC92DD79661A8854F5F73EF9B"
+      }
+    },
+    "skill:remotion-best-practices": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/remotion-best-practices/agents/openai.yaml": "A1499D95ABD8447558C535FE5554ADCC3C9B988A0A39264A6283D430EFFE1E94",
+        ".claude/skills/remotion-best-practices/agents/openai.yaml": "A1499D95ABD8447558C535FE5554ADCC3C9B988A0A39264A6283D430EFFE1E94",
+        ".agents/skills/remotion-best-practices/LICENSE": "1DF205BECE1FE707F818658A104844ABA9A783E43F716642F5BF1286C18263C0",
+        ".claude/skills/remotion-best-practices/LICENSE": "1DF205BECE1FE707F818658A104844ABA9A783E43F716642F5BF1286C18263C0",
+        ".agents/skills/remotion-best-practices/references/captions.md": "F3B57D1F35A52A6CA63FC5B2DDAB0910A9E1160F607E845B1C5FA0FD55CAC91B",
+        ".claude/skills/remotion-best-practices/references/captions.md": "F3B57D1F35A52A6CA63FC5B2DDAB0910A9E1160F607E845B1C5FA0FD55CAC91B",
+        ".agents/skills/remotion-best-practices/references/compositions.md": "CB52125530B1BE2D7DF3DC843306A7ADC4FFE4805301F2E5A2C809F91D91FD66",
+        ".claude/skills/remotion-best-practices/references/compositions.md": "CB52125530B1BE2D7DF3DC843306A7ADC4FFE4805301F2E5A2C809F91D91FD66",
+        ".agents/skills/remotion-best-practices/references/preview-and-render.md": "714C8B0B99C9BF48919ED21505D53ADA1E3DADCFEBFF785B3F1DCBAD1C072072",
+        ".claude/skills/remotion-best-practices/references/preview-and-render.md": "714C8B0B99C9BF48919ED21505D53ADA1E3DADCFEBFF785B3F1DCBAD1C072072",
+        ".agents/skills/remotion-best-practices/references/timing-and-transitions.md": "F57D14A295D88056DC58EBDAA842F221BAE04A620C2C31710FF8A774F4DDB8D1",
+        ".claude/skills/remotion-best-practices/references/timing-and-transitions.md": "F57D14A295D88056DC58EBDAA842F221BAE04A620C2C31710FF8A774F4DDB8D1",
+        ".agents/skills/remotion-best-practices/SKILL.md": "48D5F70EE5A34C8A67EC34477690FCA443A33D76F1436A859E6C00E0B2C57256",
+        ".claude/skills/remotion-best-practices/SKILL.md": "48D5F70EE5A34C8A67EC34477690FCA443A33D76F1436A859E6C00E0B2C57256"
+      }
+    },
+    "skill:webapp-testing": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/webapp-testing/agents/openai.yaml": "9F4738F7F8BFC0188DEB5F7AF303B3EE60459AC84524CDC0448479820FD439F5",
+        ".claude/skills/webapp-testing/agents/openai.yaml": "9F4738F7F8BFC0188DEB5F7AF303B3EE60459AC84524CDC0448479820FD439F5",
+        ".agents/skills/webapp-testing/LICENSE.txt": "BC6B3AF2F331CBC7FB0DA1344EFB2CBE5877A31498B4D70DBC7000F3405A1362",
+        ".claude/skills/webapp-testing/LICENSE.txt": "BC6B3AF2F331CBC7FB0DA1344EFB2CBE5877A31498B4D70DBC7000F3405A1362",
+        ".agents/skills/webapp-testing/references/upstream-guidance.md": "87B1BC39956800CA27432D335370CD65EDD49455D36F8276AE53B0EE29F582A5",
+        ".claude/skills/webapp-testing/references/upstream-guidance.md": "87B1BC39956800CA27432D335370CD65EDD49455D36F8276AE53B0EE29F582A5",
+        ".agents/skills/webapp-testing/SKILL.md": "7B6650999E57C5647E89D67B90168405B3FF05753AC81E658E10929FBC3FBC32",
+        ".claude/skills/webapp-testing/SKILL.md": "7B6650999E57C5647E89D67B90168405B3FF05753AC81E658E10929FBC3FBC32"
+      }
+    },
+    "skill:starter-check": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/starter-check/SKILL.md": "076FD1E617263D268EBA7592A1A592C414A149E32FBF02B6D06241EE1EDBBD12",
+        ".claude/skills/starter-check/SKILL.md": "076FD1E617263D268EBA7592A1A592C414A149E32FBF02B6D06241EE1EDBBD12"
+      }
+    },
+    "skill:wrap-session": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/wrap-session/SKILL.md": "A1FFB0CCD74FBA0944AB80D8C150BD62B66BF045FDA7DDCAA0C317BC7B015055",
+        ".claude/skills/wrap-session/SKILL.md": "A1FFB0CCD74FBA0944AB80D8C150BD62B66BF045FDA7DDCAA0C317BC7B015055"
+      }
+    },
+    "skill:brainstorming": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/brainstorming/builder-check-prompt.md": "36D51A4723D6F0A3CE5811A0EA3B3A8424F07533947E1355F5D8CB8CCE40C55E",
+        ".claude/skills/brainstorming/builder-check-prompt.md": "36D51A4723D6F0A3CE5811A0EA3B3A8424F07533947E1355F5D8CB8CCE40C55E",
+        ".agents/skills/brainstorming/scripts/frame-template.html": "6A8A4E58BD6A44B904E2E3C57DE774481D909204597E1498DE53F1B2FECC4C4E",
+        ".claude/skills/brainstorming/scripts/frame-template.html": "6A8A4E58BD6A44B904E2E3C57DE774481D909204597E1498DE53F1B2FECC4C4E",
+        ".agents/skills/brainstorming/scripts/helper.js": "43C6D69954A46EC34A2A262BCC62A9A7E83E839C739F199CB72646D397C686E3",
+        ".claude/skills/brainstorming/scripts/helper.js": "43C6D69954A46EC34A2A262BCC62A9A7E83E839C739F199CB72646D397C686E3",
+        ".agents/skills/brainstorming/scripts/server.cjs": "763ABF96510E0B892A1141397B31AA82EF900CF87ED34DDE94BC8782BAF4A7CA",
+        ".claude/skills/brainstorming/scripts/server.cjs": "763ABF96510E0B892A1141397B31AA82EF900CF87ED34DDE94BC8782BAF4A7CA",
+        ".agents/skills/brainstorming/scripts/start-server.sh": "314DD68DC00E8DD94C7491ACA8A5F004C7FDDFFC161E2B07482F29F48D13659A",
+        ".claude/skills/brainstorming/scripts/start-server.sh": "314DD68DC00E8DD94C7491ACA8A5F004C7FDDFFC161E2B07482F29F48D13659A",
+        ".agents/skills/brainstorming/scripts/stop-server.sh": "0B5CCBBD57F62D3ED88993F7940B5EE0E5C0FC9B21C550C623DA4F6292E47DAF",
+        ".claude/skills/brainstorming/scripts/stop-server.sh": "0B5CCBBD57F62D3ED88993F7940B5EE0E5C0FC9B21C550C623DA4F6292E47DAF",
+        ".agents/skills/brainstorming/SKILL.md": "2C9CA71F94886F9CA9F4AEF055F7CAFB3E1A9BDF3AEEBF8F4CB547C69405D207",
+        ".claude/skills/brainstorming/SKILL.md": "2C9CA71F94886F9CA9F4AEF055F7CAFB3E1A9BDF3AEEBF8F4CB547C69405D207",
+        ".agents/skills/brainstorming/visual-companion.md": "6FFCB038B53254BD31DEBAA15E12DCD4FF24BD63D690E0B644AC6396701CF2E2",
+        ".claude/skills/brainstorming/visual-companion.md": "6FFCB038B53254BD31DEBAA15E12DCD4FF24BD63D690E0B644AC6396701CF2E2"
+      }
+    },
+    "skill:diagnosing-superpowers": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/diagnosing-superpowers/prompts/analyst-common.md": "88801C36070BE2A54A8A9A29632B01AB21DB053E2E76EE49B5252A9B74CA4090",
+        ".claude/skills/diagnosing-superpowers/prompts/analyst-common.md": "88801C36070BE2A54A8A9A29632B01AB21DB053E2E76EE49B5252A9B74CA4090",
+        ".agents/skills/diagnosing-superpowers/prompts/cost-and-time.md": "FE97A66D4DB3B436816EF82694BDA413B522B3A862DD41978DA01E358FFFECC4",
+        ".claude/skills/diagnosing-superpowers/prompts/cost-and-time.md": "FE97A66D4DB3B436816EF82694BDA413B522B3A862DD41978DA01E358FFFECC4",
+        ".agents/skills/diagnosing-superpowers/prompts/plan-adherence.md": "1DCBAB82033598A2E9C9EE42E950D4B1822D2C871C02CEF9E102CDD5CBBDA113",
+        ".claude/skills/diagnosing-superpowers/prompts/plan-adherence.md": "1DCBAB82033598A2E9C9EE42E950D4B1822D2C871C02CEF9E102CDD5CBBDA113",
+        ".agents/skills/diagnosing-superpowers/prompts/quality-evidence.md": "749D11CF678F379ED77A29274CAD456634E0284AA523639A1A214A9F2B986EB1",
+        ".claude/skills/diagnosing-superpowers/prompts/quality-evidence.md": "749D11CF678F379ED77A29274CAD456634E0284AA523639A1A214A9F2B986EB1",
+        ".agents/skills/diagnosing-superpowers/prompts/repeated-work.md": "895027F2DFA4B1B8BCDB7AC9AEC8D45A80BFF212FAD6EC6CAD5AB38FA68322F5",
+        ".claude/skills/diagnosing-superpowers/prompts/repeated-work.md": "895027F2DFA4B1B8BCDB7AC9AEC8D45A80BFF212FAD6EC6CAD5AB38FA68322F5",
+        ".agents/skills/diagnosing-superpowers/prompts/request-conflicts.md": "E800E38D8B7752C212C76C5C3ED75CD78B749684263EA0C313586F26AF6F4B5C",
+        ".claude/skills/diagnosing-superpowers/prompts/request-conflicts.md": "E800E38D8B7752C212C76C5C3ED75CD78B749684263EA0C313586F26AF6F4B5C",
+        ".agents/skills/diagnosing-superpowers/prompts/scrub-audit.md": "5CC48F05A7F81F5F7E05E0C7CEAFC0FB8774BCAF75FE88DCB5C7E408026C70AD",
+        ".claude/skills/diagnosing-superpowers/prompts/scrub-audit.md": "5CC48F05A7F81F5F7E05E0C7CEAFC0FB8774BCAF75FE88DCB5C7E408026C70AD",
+        ".agents/skills/diagnosing-superpowers/prompts/scrub.md": "854CB3320CC5377B493CEA2F72519D67983464882DB68A0F408A7D0A0F040B8C",
+        ".claude/skills/diagnosing-superpowers/prompts/scrub.md": "854CB3320CC5377B493CEA2F72519D67983464882DB68A0F408A7D0A0F040B8C",
+        ".agents/skills/diagnosing-superpowers/prompts/similar-session.md": "B190F713B463DF2BB5EC3914647E204074D1BD50643A53159DB6D13CACE916C1",
+        ".claude/skills/diagnosing-superpowers/prompts/similar-session.md": "B190F713B463DF2BB5EC3914647E204074D1BD50643A53159DB6D13CACE916C1",
+        ".agents/skills/diagnosing-superpowers/prompts/skill-timeline.md": "45D604D583B57A77B9033ECED8EB875EF342AF70FCD66CF7D15C6DC89964890F",
+        ".claude/skills/diagnosing-superpowers/prompts/skill-timeline.md": "45D604D583B57A77B9033ECED8EB875EF342AF70FCD66CF7D15C6DC89964890F",
+        ".agents/skills/diagnosing-superpowers/prompts/stumbles.md": "1F2D1F048AFF7B8B400006301F1CE8C232ECC7E9D5F705AF27A849B2C03EA2E7",
+        ".claude/skills/diagnosing-superpowers/prompts/stumbles.md": "1F2D1F048AFF7B8B400006301F1CE8C232ECC7E9D5F705AF27A849B2C03EA2E7",
+        ".agents/skills/diagnosing-superpowers/references/context-safety.md": "E6BE2BD3495F454D4BEDEE9484D728D245D1FA656E11FC4CEEC5693C16E4730A",
+        ".claude/skills/diagnosing-superpowers/references/context-safety.md": "E6BE2BD3495F454D4BEDEE9484D728D245D1FA656E11FC4CEEC5693C16E4730A",
+        ".agents/skills/diagnosing-superpowers/references/github-issues.md": "D26EF9197B4A6AE5159AE6D11ABD162BCC624D95FC7CCF508E07B68F916A1B19",
+        ".claude/skills/diagnosing-superpowers/references/github-issues.md": "D26EF9197B4A6AE5159AE6D11ABD162BCC624D95FC7CCF508E07B68F916A1B19",
+        ".agents/skills/diagnosing-superpowers/references/redaction-policy.md": "96B16F47074838FE2D7E609577D6F8B0AD460F8378B281A3F96EE23CB5A08BDE",
+        ".claude/skills/diagnosing-superpowers/references/redaction-policy.md": "96B16F47074838FE2D7E609577D6F8B0AD460F8378B281A3F96EE23CB5A08BDE",
+        ".agents/skills/diagnosing-superpowers/references/session-discovery.md": "6D1DCED083E5D978448A78DF298CF515531B0EB39B2854A4A2AFBFFEB69A7435",
+        ".claude/skills/diagnosing-superpowers/references/session-discovery.md": "6D1DCED083E5D978448A78DF298CF515531B0EB39B2854A4A2AFBFFEB69A7435",
+        ".agents/skills/diagnosing-superpowers/SKILL.md": "3143DE8695C5A2D63E8B1675F33837578076F464DEB127C2EBDD0B46FCEEF886",
+        ".claude/skills/diagnosing-superpowers/SKILL.md": "3143DE8695C5A2D63E8B1675F33837578076F464DEB127C2EBDD0B46FCEEF886",
+        ".agents/skills/diagnosing-superpowers/templates/bundle-README.md": "2E6DDC6B106028D5EBD00A50AD93A77111D675C219EE1273CD0857869E8D51EC",
+        ".claude/skills/diagnosing-superpowers/templates/bundle-README.md": "2E6DDC6B106028D5EBD00A50AD93A77111D675C219EE1273CD0857869E8D51EC",
+        ".agents/skills/diagnosing-superpowers/templates/case.md": "597892462BE83BC478536EC91F7C285F6DD25D119C560734A3A180FE8471301D",
+        ".claude/skills/diagnosing-superpowers/templates/case.md": "597892462BE83BC478536EC91F7C285F6DD25D119C560734A3A180FE8471301D",
+        ".agents/skills/diagnosing-superpowers/templates/issue.md": "AFD21779E5DE5BC5ADFE2F5A50A04E44AB8D50D9AD0F829243DE248D6F023EED",
+        ".claude/skills/diagnosing-superpowers/templates/issue.md": "AFD21779E5DE5BC5ADFE2F5A50A04E44AB8D50D9AD0F829243DE248D6F023EED",
+        ".agents/skills/diagnosing-superpowers/templates/report.md": "38295D0FD785E8608F330815C59EBD7047942002EC7085AECBED54681F56B0C1",
+        ".claude/skills/diagnosing-superpowers/templates/report.md": "38295D0FD785E8608F330815C59EBD7047942002EC7085AECBED54681F56B0C1"
+      }
+    },
+    "skill:dispatching-parallel-agents": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/dispatching-parallel-agents/SKILL.md": "1968923066F3B707EB01D1992CDF4C42284C3855F70253B9CD5000FF45FCA13C",
+        ".claude/skills/dispatching-parallel-agents/SKILL.md": "1968923066F3B707EB01D1992CDF4C42284C3855F70253B9CD5000FF45FCA13C"
+      }
+    },
+    "skill:executing-plans": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/executing-plans/scripts/task-done": "AC0B5EBAFC7D471507B7E94D88DA77A11F187BA277C8D48FEFAF8FF3E4FEE50E",
+        ".claude/skills/executing-plans/scripts/task-done": "AC0B5EBAFC7D471507B7E94D88DA77A11F187BA277C8D48FEFAF8FF3E4FEE50E",
+        ".agents/skills/executing-plans/scripts/task-start": "4AE7CE3B6777C3240AF786197836A6B4BBF3B0EE831C25F147C149EA8DB54A21",
+        ".claude/skills/executing-plans/scripts/task-start": "4AE7CE3B6777C3240AF786197836A6B4BBF3B0EE831C25F147C149EA8DB54A21",
+        ".agents/skills/executing-plans/SKILL.md": "DEAF176FA179827E80F2EA3101DB3EA90FDF562EBEF340EBA761E4687940F5F5",
+        ".claude/skills/executing-plans/SKILL.md": "DEAF176FA179827E80F2EA3101DB3EA90FDF562EBEF340EBA761E4687940F5F5"
+      }
+    },
+    "skill:finishing-a-development-branch": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/finishing-a-development-branch/SKILL.md": "8DB5A922B242DD4E1BF824CB91C13B3E8D8E8A86D6CEAF7F0774EB9CCE909D65",
+        ".claude/skills/finishing-a-development-branch/SKILL.md": "8DB5A922B242DD4E1BF824CB91C13B3E8D8E8A86D6CEAF7F0774EB9CCE909D65"
+      }
+    },
+    "skill:receiving-code-review": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/receiving-code-review/SKILL.md": "091DF1629510AF1B92FC4ABD6F96732EBEDB4CB2C0F3457E8F2740B0504A2438",
+        ".claude/skills/receiving-code-review/SKILL.md": "091DF1629510AF1B92FC4ABD6F96732EBEDB4CB2C0F3457E8F2740B0504A2438"
+      }
+    },
+    "skill:requesting-code-review": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/requesting-code-review/code-reviewer.md": "82E370BE6B3447523816286195571E4216BA56BA1AD6AD0E87862294C4C78DCB",
+        ".claude/skills/requesting-code-review/code-reviewer.md": "82E370BE6B3447523816286195571E4216BA56BA1AD6AD0E87862294C4C78DCB",
+        ".agents/skills/requesting-code-review/SKILL.md": "2180E14A448E9410BEC88E6646A2D1F0CE7FDD58DE27388C1E052E929679D2BC",
+        ".claude/skills/requesting-code-review/SKILL.md": "2180E14A448E9410BEC88E6646A2D1F0CE7FDD58DE27388C1E052E929679D2BC"
+      }
+    },
+    "skill:subagent-driven-development": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/subagent-driven-development/implementer-prompt.md": "81DD9D5A3FB0B09B96B5829F03B9796842F3199EF7591D1BA1C2DB2A515F64D0",
+        ".claude/skills/subagent-driven-development/implementer-prompt.md": "81DD9D5A3FB0B09B96B5829F03B9796842F3199EF7591D1BA1C2DB2A515F64D0",
+        ".agents/skills/subagent-driven-development/re-review-prompt.md": "AD54D0A10F1C2C8E656456E0A46E654AF5DFE5EE6BCEF63428CFD69B8DCD9311",
+        ".claude/skills/subagent-driven-development/re-review-prompt.md": "AD54D0A10F1C2C8E656456E0A46E654AF5DFE5EE6BCEF63428CFD69B8DCD9311",
+        ".agents/skills/subagent-driven-development/references/batching.md": "B54DC7E23DBFB90DB89BCB2FB3AF591AABF6A271A165FBC0DA4C6F9439980EAC",
+        ".claude/skills/subagent-driven-development/references/batching.md": "B54DC7E23DBFB90DB89BCB2FB3AF591AABF6A271A165FBC0DA4C6F9439980EAC",
+        ".agents/skills/subagent-driven-development/references/cannot-verify.md": "E698713A15E0EABF1A2AB26FFE1BB04BF70C9D6D2E2060D44A0F9A1BDD4408BF",
+        ".claude/skills/subagent-driven-development/references/cannot-verify.md": "E698713A15E0EABF1A2AB26FFE1BB04BF70C9D6D2E2060D44A0F9A1BDD4408BF",
+        ".agents/skills/subagent-driven-development/references/final-review.md": "6C9E12093E46C4AD0A203BC07709C17E3470F855F1B78E55C5E7B722A012A32C",
+        ".claude/skills/subagent-driven-development/references/final-review.md": "6C9E12093E46C4AD0A203BC07709C17E3470F855F1B78E55C5E7B722A012A32C",
+        ".agents/skills/subagent-driven-development/references/fix-loop.md": "1938CE707915EFC44021E563EBC29666329E20AD861B6C50B89F305B8F4E8D8B",
+        ".claude/skills/subagent-driven-development/references/fix-loop.md": "1938CE707915EFC44021E563EBC29666329E20AD861B6C50B89F305B8F4E8D8B",
+        ".agents/skills/subagent-driven-development/references/handling-reports.md": "8F759CDD4936220C38AAB05B6D6C48C6DF8AC8F146B0F37A6D2FACBF87133C67",
+        ".claude/skills/subagent-driven-development/references/handling-reports.md": "8F759CDD4936220C38AAB05B6D6C48C6DF8AC8F146B0F37A6D2FACBF87133C67",
+        ".agents/skills/subagent-driven-development/references/preflight.md": "3EA21C5FC1AF1A190AC8A9D19CEB0849B47BF2FFE27B87DFFCC21B6A0539776C",
+        ".claude/skills/subagent-driven-development/references/preflight.md": "3EA21C5FC1AF1A190AC8A9D19CEB0849B47BF2FFE27B87DFFCC21B6A0539776C",
+        ".agents/skills/subagent-driven-development/references/resuming.md": "FF6E38BDE2276FAA2A7E93513086CADED0EA10EDBF2EC7F349A7E3B0D7C668C4",
+        ".claude/skills/subagent-driven-development/references/resuming.md": "FF6E38BDE2276FAA2A7E93513086CADED0EA10EDBF2EC7F349A7E3B0D7C668C4",
+        ".agents/skills/subagent-driven-development/scripts/review-package": "AED7C6E09FC660417D28898ED975E84651CB9F18F4675141CD475EDFB7037F3D",
+        ".claude/skills/subagent-driven-development/scripts/review-package": "AED7C6E09FC660417D28898ED975E84651CB9F18F4675141CD475EDFB7037F3D",
+        ".agents/skills/subagent-driven-development/scripts/sdd-repo": "6F8256A776968D394BAE679572E41CE572FD45C72074B98F9A8EB8B4F160E06F",
+        ".claude/skills/subagent-driven-development/scripts/sdd-repo": "6F8256A776968D394BAE679572E41CE572FD45C72074B98F9A8EB8B4F160E06F",
+        ".agents/skills/subagent-driven-development/scripts/sdd-workspace": "DE3AF5252FA595FC2000BA05CF69E06187D5C8AAE9D283CCED4C167AD1813061",
+        ".claude/skills/subagent-driven-development/scripts/sdd-workspace": "DE3AF5252FA595FC2000BA05CF69E06187D5C8AAE9D283CCED4C167AD1813061",
+        ".agents/skills/subagent-driven-development/scripts/task-brief": "0F244A12E146393C552BA62069D3EEDCC85CB3F76DE67B01F4E11219E5EBBCD8",
+        ".claude/skills/subagent-driven-development/scripts/task-brief": "0F244A12E146393C552BA62069D3EEDCC85CB3F76DE67B01F4E11219E5EBBCD8",
+        ".agents/skills/subagent-driven-development/SKILL.md": "1BAF70E307BDE682C462513C86116333F1F066168C6710F45145BF5F0B00828D",
+        ".claude/skills/subagent-driven-development/SKILL.md": "1BAF70E307BDE682C462513C86116333F1F066168C6710F45145BF5F0B00828D",
+        ".agents/skills/subagent-driven-development/task-reviewer-prompt.md": "61A04C2FB29907887D8BABEE1594F5E35AE26D461E7E584F5B7C283215165E08",
+        ".claude/skills/subagent-driven-development/task-reviewer-prompt.md": "61A04C2FB29907887D8BABEE1594F5E35AE26D461E7E584F5B7C283215165E08"
+      }
+    },
+    "skill:systematic-debugging": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/systematic-debugging/condition-based-waiting-example.ts": "40AE5EBE497FDF310200E43FE986552546D0A22837C0D39E855DB1CFD33EB88E",
+        ".claude/skills/systematic-debugging/condition-based-waiting-example.ts": "40AE5EBE497FDF310200E43FE986552546D0A22837C0D39E855DB1CFD33EB88E",
+        ".agents/skills/systematic-debugging/condition-based-waiting.md": "E89FEC8400D6CD50F43407CEC9FAB50976BA4D55D0EC2EB51C0BD68036B54C26",
+        ".claude/skills/systematic-debugging/condition-based-waiting.md": "E89FEC8400D6CD50F43407CEC9FAB50976BA4D55D0EC2EB51C0BD68036B54C26",
+        ".agents/skills/systematic-debugging/defense-in-depth.md": "1E175FB86FC357E58C6AEBF5441E481E1B7868B4380C0456B63A17EEFBD18BA7",
+        ".claude/skills/systematic-debugging/defense-in-depth.md": "1E175FB86FC357E58C6AEBF5441E481E1B7868B4380C0456B63A17EEFBD18BA7",
+        ".agents/skills/systematic-debugging/find-polluter.sh": "DD7B8F13C4CC2A24B33FF87B18DA9248F3E1C80A085C3316224F69FF0FA5C43C",
+        ".claude/skills/systematic-debugging/find-polluter.sh": "DD7B8F13C4CC2A24B33FF87B18DA9248F3E1C80A085C3316224F69FF0FA5C43C",
+        ".agents/skills/systematic-debugging/root-cause-tracing.md": "75B933B6A8C40BDB2031B10F21654395B56EC6AB6BC7B018C18D3FE57AEB7FB8",
+        ".claude/skills/systematic-debugging/root-cause-tracing.md": "75B933B6A8C40BDB2031B10F21654395B56EC6AB6BC7B018C18D3FE57AEB7FB8",
+        ".agents/skills/systematic-debugging/SKILL.md": "51C6435D98C83C42C96BA7C35725A0B2C376CD487FB1A4E6BD0DDBE7E33EF202",
+        ".claude/skills/systematic-debugging/SKILL.md": "51C6435D98C83C42C96BA7C35725A0B2C376CD487FB1A4E6BD0DDBE7E33EF202"
+      }
+    },
+    "skill:test-driven-development": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/test-driven-development/SKILL.md": "64B03FCE4AEE5A97A93160CEA8111F3BA13A17B7C001DB4BD5836D67FD10705D",
+        ".claude/skills/test-driven-development/SKILL.md": "64B03FCE4AEE5A97A93160CEA8111F3BA13A17B7C001DB4BD5836D67FD10705D",
+        ".agents/skills/test-driven-development/writing-good-tests.md": "51471C853306FF92CA8BB41DCAEA05F31C0E46B03651F8F3C99754B7172F4AE1",
+        ".claude/skills/test-driven-development/writing-good-tests.md": "51471C853306FF92CA8BB41DCAEA05F31C0E46B03651F8F3C99754B7172F4AE1"
+      }
+    },
+    "skill:using-git-worktrees": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/using-git-worktrees/SKILL.md": "8CFB86F121269E8F7F12361E6795C4F6738828340E28964C9229D365666C9EDD",
+        ".claude/skills/using-git-worktrees/SKILL.md": "8CFB86F121269E8F7F12361E6795C4F6738828340E28964C9229D365666C9EDD"
+      }
+    },
+    "skill:using-superpowers": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/using-superpowers/references/antigravity-tools.md": "4880F6DE3DA4E32F9659EBE7A72B9E0EBFFF04E028C2ED96173F86D0387A04C0",
+        ".claude/skills/using-superpowers/references/antigravity-tools.md": "4880F6DE3DA4E32F9659EBE7A72B9E0EBFFF04E028C2ED96173F86D0387A04C0",
+        ".agents/skills/using-superpowers/references/claude-code-tools.md": "21479A3FEE27448CAB8748A3B5687E53BB257883BDA9C070426F9A1AB5CEBF1B",
+        ".claude/skills/using-superpowers/references/claude-code-tools.md": "21479A3FEE27448CAB8748A3B5687E53BB257883BDA9C070426F9A1AB5CEBF1B",
+        ".agents/skills/using-superpowers/references/codex-tools.md": "1A38AD9B188C393052F58D95657A1C35EA6AAFC8B5A27F198F3922912F70BBE7",
+        ".claude/skills/using-superpowers/references/codex-tools.md": "1A38AD9B188C393052F58D95657A1C35EA6AAFC8B5A27F198F3922912F70BBE7",
+        ".agents/skills/using-superpowers/references/gemini-tools.md": "62B9157BCB0EE3C6784E3D0DA0798DDFA5872F9E0C34BEA48F3079DABEA71965",
+        ".claude/skills/using-superpowers/references/gemini-tools.md": "62B9157BCB0EE3C6784E3D0DA0798DDFA5872F9E0C34BEA48F3079DABEA71965",
+        ".agents/skills/using-superpowers/references/hermes-tools.md": "E2185C976A3C87503910E05E2AEA58CC89BC8E569BB624B93DF9958AC47A9190",
+        ".claude/skills/using-superpowers/references/hermes-tools.md": "E2185C976A3C87503910E05E2AEA58CC89BC8E569BB624B93DF9958AC47A9190",
+        ".agents/skills/using-superpowers/references/muse-tools.md": "5A1DA5C575FE18456CA71CD47EBFD8A38C745F8D82A67FE64D5B83080000EEB3",
+        ".claude/skills/using-superpowers/references/muse-tools.md": "5A1DA5C575FE18456CA71CD47EBFD8A38C745F8D82A67FE64D5B83080000EEB3",
+        ".agents/skills/using-superpowers/references/pi-tools.md": "703DBC83D23ECAB9C6F388460C38ABC482E9DEE2FE6772A8C7A255152AD3A4D5",
+        ".claude/skills/using-superpowers/references/pi-tools.md": "703DBC83D23ECAB9C6F388460C38ABC482E9DEE2FE6772A8C7A255152AD3A4D5",
+        ".agents/skills/using-superpowers/SKILL.md": "82C5C8866AD7F5DD4440CE66BD7806BA48A2F13771BEAE5CF112E53F08FE36BA",
+        ".claude/skills/using-superpowers/SKILL.md": "82C5C8866AD7F5DD4440CE66BD7806BA48A2F13771BEAE5CF112E53F08FE36BA"
+      }
+    },
+    "skill:verification-before-completion": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/verification-before-completion/SKILL.md": "2BEFE7FC55BCADAA3D97DD9E8EFEB633D2561C0EBE74C5A8B17C4D9E7E4520B3",
+        ".claude/skills/verification-before-completion/SKILL.md": "2BEFE7FC55BCADAA3D97DD9E8EFEB633D2561C0EBE74C5A8B17C4D9E7E4520B3"
+      }
+    },
+    "skill:writing-plans": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/writing-plans/SKILL.md": "A6C67C1900064347C2A329990DD3C555657C51C3EC53B259A08AA01A2C26139A",
+        ".claude/skills/writing-plans/SKILL.md": "A6C67C1900064347C2A329990DD3C555657C51C3EC53B259A08AA01A2C26139A"
+      }
+    },
+    "skill:writing-skills": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/writing-skills/references/anthropic-best-practices.md": "217629B356C09C9BD11017C9788E8FC654CA1B32C92D4A51CD490E16DD65E59A",
+        ".claude/skills/writing-skills/references/anthropic-best-practices.md": "217629B356C09C9BD11017C9788E8FC654CA1B32C92D4A51CD490E16DD65E59A",
+        ".agents/skills/writing-skills/references/bulletproofing.md": "9397023E6BC85B556A57F3097371363BF03E28E755C57F403F470BCDA90E0A23",
+        ".claude/skills/writing-skills/references/bulletproofing.md": "9397023E6BC85B556A57F3097371363BF03E28E755C57F403F470BCDA90E0A23",
+        ".agents/skills/writing-skills/references/CLAUDE_MD_TESTING.md": "0B379A3415E185D3C434B3AD283D8AA132F3022C2A4F210F168865B5986BCEF0",
+        ".claude/skills/writing-skills/references/CLAUDE_MD_TESTING.md": "0B379A3415E185D3C434B3AD283D8AA132F3022C2A4F210F168865B5986BCEF0",
+        ".agents/skills/writing-skills/references/discovery.md": "C6BBC74AF3BE90F693F7CBC986AF6FA94E8DF75F65109B52E96032587F5B92AF",
+        ".claude/skills/writing-skills/references/discovery.md": "C6BBC74AF3BE90F693F7CBC986AF6FA94E8DF75F65109B52E96032587F5B92AF",
+        ".agents/skills/writing-skills/references/flowcharts.md": "8B1F542391F274F0D33F3457AC099A3D317D6877EAA3B8D3B1EBEF151B55FDA7",
+        ".claude/skills/writing-skills/references/flowcharts.md": "8B1F542391F274F0D33F3457AC099A3D317D6877EAA3B8D3B1EBEF151B55FDA7",
+        ".agents/skills/writing-skills/references/graphviz-conventions.dot": "E2890A593C91370E384B42F2F67B1A6232C9E69DDDEA7891A0C1C46D7B20B694",
+        ".claude/skills/writing-skills/references/graphviz-conventions.dot": "E2890A593C91370E384B42F2F67B1A6232C9E69DDDEA7891A0C1C46D7B20B694",
+        ".agents/skills/writing-skills/references/persuasion-principles.md": "A51BC9BF75189EA73A27B3FB504A2FDFDB966FB1F7F1CDF03203230A216CCC03",
+        ".claude/skills/writing-skills/references/persuasion-principles.md": "A51BC9BF75189EA73A27B3FB504A2FDFDB966FB1F7F1CDF03203230A216CCC03",
+        ".agents/skills/writing-skills/references/testing-skills-with-subagents.md": "ED8A6862C085900135962390530D9DC7637AD6D650B4324CE3B051287A5C3F22",
+        ".claude/skills/writing-skills/references/testing-skills-with-subagents.md": "ED8A6862C085900135962390530D9DC7637AD6D650B4324CE3B051287A5C3F22",
+        ".agents/skills/writing-skills/render-graphs.js": "C7F412CC629461C4D10287E668731874C0497707023E3E3F74A5355EB2CEE196",
+        ".claude/skills/writing-skills/render-graphs.js": "C7F412CC629461C4D10287E668731874C0497707023E3E3F74A5355EB2CEE196",
+        ".agents/skills/writing-skills/SKILL.md": "8CB3AC68C6D8C4BB46886B998B09AF7989643CAB8BD0E46EE86DD62E64546BBE",
+        ".claude/skills/writing-skills/SKILL.md": "8CB3AC68C6D8C4BB46886B998B09AF7989643CAB8BD0E46EE86DD62E64546BBE"
+      }
+    }
+  }
+}

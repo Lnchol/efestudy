@@ -17,7 +17,11 @@ py -3 efestudy.py init <course_dir> --title "<Course Title>"
 Verify `course.json` defines:
 - `title`, `code`, `subtitle`, and optional `exam_date` (`YYYY-MM-DDTHH:MM:SS`).
 - `primer` (optional ground-zero `00_Fundamentals_Primer.md` explaining prerequisites from scratch).
-- `lectures` array with `id` (`L1`, `L2`, ...), `title`, `short_title`, `summary`, `thumbnail`, `report`, `slides`, and `qa`.
+- `lectures` array with `id` (`L1`, `L2`, ...), `title`, `short_title`, `summary`, `thumbnail`, `report`, `slides`, and `qa` when oral drills are needed.
+
+### Regular Course path
+
+For a weekly lesson, use the existing report page and link to a short practice deck. Follow the [Regular Course workflow](../../HOW-TO-USE.md#regular-course-workflow) and the anonymized [L3 example](../../examples/fluids-101/L3_Study_Report.md). End the lesson with no-notes recall. Omit the `qa` key and its default source file if there are no oral drills. For lab reports and oral exam preparation, use the sections below.
 
 ### 2. Author High-Clarity Visual Study Reports (`L#_Study_Report.md`)
 - Open with `# L# — Title`, concise metadata lines, and a `---` divider.

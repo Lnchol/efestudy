@@ -1,5 +1,15 @@
 # AGENTS.md — `efestudy` Engineering Governance
 
+## EFES routing
+
+Use [EFES Smart Routing](.agents/skills/smart-routing/SKILL.md) when coordinating Ants. Verify the available model and use at least high reasoning for each Ant.
+
+### PDF reading
+
+- Extract embedded text locally first. Use [local PaddleOCR](HOW-TO-USE.md#reading-scanned-pdfs-on-windows) for scanned pages and record the physical PDF page number with each finding.
+- Use Terra or a suitable lighter model for delegated page mapping, transcription, and summarization. Assign PDF reading separately from technical review.
+- Escalate only the pages or claims that need deeper review because of ambiguous scans, conflicting sources, or technical uncertainty.
+
 ## Overview
 
 `efestudy` is a zero-dependency Python 3.10+ static HTML5 study-pack generator for STEM courses. Output sites must work 100% offline over `file://` as well as on static hosts like GitHub Pages.

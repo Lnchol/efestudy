@@ -1,0 +1,5 @@
+interface:
+  display_name: "Web Application Testing"
+  short_description: "Verify web interface behavior in a browser"
+policy:
+  allow_implicit_invocation: false

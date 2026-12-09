@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "projectConfigPath": "docs/memory/project.json",
+  "eligibleIntents": ["commercial_product", "external_user_product"],
+  "ineligibleIntents": ["personal_internal", "unknown"],
+  "facts": [
+    "eligibleProject",
+    "explicitOptIn",
+    "explicitOptOut",
+    "productStrategy",
+    "positioningMarketing",
+    "syntheticUserResearch",
+    "productMilestoneReview",
+    "routineMaintenance",
+    "b2bEngineering",
+    "b2cConsumer",
+    "runnableTarget"
+  ],
+  "excludeFacts": ["explicitOptOut", "routineMaintenance"],
+  "rules": [
+    {
+      "role": "founder",
+      "unless": ["explicitOptOut", "routineMaintenance"],
+      "when": [
+        { "all": ["eligibleProject", "productStrategy"] },
+        { "all": ["eligibleProject", "positioningMarketing"] },
+        { "all": ["eligibleProject", "syntheticUserResearch"] },
+        { "all": ["eligibleProject", "productMilestoneReview"] },
+        { "all": ["explicitOptIn", "productStrategy"] },
+        { "all": ["explicitOptIn", "positioningMarketing"] },
+        { "all": ["explicitOptIn", "syntheticUserResearch"] },
+        { "all": ["explicitOptIn", "productMilestoneReview"] }
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "path": "references/marketing.md",
+      "when": [
+        { "all": ["positioningMarketing"] },
+        { "all": ["productStrategy"] }
+      ]
+    },
+    {
+      "path": "references/synthetic-users.md",
+      "when": [
+        { "all": ["syntheticUserResearch"] },
+        { "all": ["productMilestoneReview"] }
+      ]
+    },
+    {
+      "path": "references/b2b-engineering.md",
+      "when": [
+        { "all": ["b2bEngineering"] }
+      ]
+    },
+    {
+      "path": "references/b2c-consumer.md",
+      "when": [
+        { "all": ["b2cConsumer"] }
+      ]
+    }
+  ],
+  "boundaries": {
+    "founder": "Product value, positioning, pricing hypotheses, and synthetic user-journey feedback; never edits code or overrides engineering validation gates.",
+    "design-chief": "Owns visual/UX design direction and runs the single design review on mixed UI tasks.",
+    "webapp-testing": "Executes runnable browser/runtime checks and supplies observed evidence.",
+    "engineering": "Owns implementation, technical correctness, and domain validation suites."
+  }
+}
