@@ -9,13 +9,19 @@ The semester homepage uses Liquid Glass for **Browse courses** and the **Pomodor
 Build the anonymized `examples/fluids-101` demo, open `dist/index.html`, and choose **Report** on **L3 — From Pressure Difference to Airspeed**. The report leads to the practice slide and back to the recall checkpoint.
 
 1. **Before class (5 min).** Link to two or three prerequisites in the shared primer and ask one short diagnostic question.
-2. **Pomodoro 1 · Understand (25 min).** Spend 5 minutes on prerequisites and recall, 15 minutes on the lesson, and 5 minutes on the critical parts. Explain the intuition, equation and units where applicable, assumptions, and an application. Include a relevant figure with a question about how to read it. Cite the physical PDF page or slide when available. Use Turkish for difficult intuition when useful and keep course terms, notation, and prompts in English.
+2. **Pomodoro 1 · Understand (25 min).** Spend 5 minutes on prerequisites and recall, 15 minutes on the lesson, and 5 minutes on the critical parts. Explain the intuition, equation and units where applicable, assumptions, and an application. Pair a relevant source figure with a prompt to explain a key relationship. Then sketch or state that relationship from memory. Cite the physical PDF page or slide when available. Use Turkish for difficult intuition when useful and keep course terms, notation, and prompts in English.
 3. **Break (5 min).** Pause before starting the practice block.
-4. **Pomodoro 2 · Practice and recall (25 min).** Spend 15 minutes on a worked example and a related exercise. Ask the learner to attempt the exercise before opening the `:::quiz` reveal, which explains a common mistake. For conceptual topics, give contrasting scenarios and ask for a reasoned prediction. Finish with 10 minutes for three no-notes prompts, one sentence about what needs work, and a plan to revisit misses after 1, 3 and 7 days.
+4. **Pomodoro 2 · Practice and recall (25 min).** Spend 15 minutes on a worked example and a related exercise. Ask the learner to write a solution before opening the `:::quiz` reveal. Have them compare their reasoning and fix one mistake. For conceptual topics, give contrasting scenarios and ask for a reasoned prediction. Finish with three no-notes prompts. On later visits, open the recall-only view before reading. Use days 1, 3 and 7 as a starting schedule, and revisit missed prompts sooner.
 
 Use **Exam-style practice** for exercises you create from a lecture or exercise sheet. Label official exam information separately and cite the source. Keep private source figures in the private study pack.
 
 Use the existing `report` field for the lesson Markdown and `slides` for the practice deck. A lecture without oral drills can omit the `qa` key and the default `L*_Exam_Questions.md` file. Lab analysis and oral drills can be offered alongside the weekly lesson when useful.
+
+### Why this study sequence
+
+Practice testing and distributed practice have broad support across learning tasks. Retrieve from memory, check the result, and try again after a delay. The best gap depends partly on how long you need to remember the material. [Dunlosky et al., 2013](https://doi.org/10.1177/1529100612453266) · [Cepeda et al., 2008](https://pubmed.ncbi.nlm.nih.gov/19076480/)
+
+Use the representation the task calls for. A flow diagram helps with tracing a path, while a worked calculation helps with choosing and applying a model. Pair source graphics with explanations and follow examples with independent practice. Evidence is insufficient to recommend assigning instruction by fixed visual or auditory learning styles. [IES practice guide](https://ies.ed.gov/ncee/WWC/PracticeGuide/1) · [Pashler et al.](https://doi.org/10.1111/j.1539-6053.2009.01038.x) · [2024 meta-analysis](https://doi.org/10.3389/fpsyg.2024.1428732)
 
 ### Reading scanned PDFs on Windows
 

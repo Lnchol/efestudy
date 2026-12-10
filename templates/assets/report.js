@@ -591,6 +591,7 @@
 
     var activeIndex = -1;
     var currentMatches = [];
+    var loadingIndex = false;
 
     function getItems() {
       var idx = window.EFESTUDY_INDEX;
@@ -602,9 +603,10 @@
     function scoreItem(item, tokens) {
       var title = (item.title || '').toLowerCase();
       var snippet = (item.snippet || item.text || '').toLowerCase();
+      var fullText = (item.text || '').toLowerCase();
       var kind = (item.kind || item.type || '').toLowerCase();
       var tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
-      var haystack = title + ' ' + snippet + ' ' + kind + ' ' + tags;
+      var haystack = title + ' ' + snippet + ' ' + kind + ' ' + tags + ' ' + fullText;
       var score = 0;
       for (var i = 0; i < tokens.length; i++) {
         var tok = tokens[i];
@@ -624,7 +626,7 @@
       if (!items.length) {
         currentMatches = [];
         resultsEl.innerHTML =
-          '<li class="search-empty">Search index not loaded.</li>';
+          '<li class="search-empty">' + (loadingIndex ? 'Loading search…' : 'Search index unavailable.') + '</li>';
         if (countEl) countEl.textContent = '';
         return;
       }
@@ -712,6 +714,17 @@
     function openSearch() {
       modal.hidden = false;
       modal.classList.add('open');
+      if (!window.EFESTUDY_INDEX && !loadingIndex) {
+        loadingIndex = true;
+        var indexScript = document.createElement('script');
+        indexScript.src = 'assets/search-index.js';
+        indexScript.onload = indexScript.onerror = function () {
+          loadingIndex = false;
+          indexScript.remove();
+          if (!modal.hidden) renderResults(input.value);
+        };
+        document.head.appendChild(indexScript);
+      }
       renderResults(input.value);
       input.focus();
       input.select();

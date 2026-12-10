@@ -243,6 +243,15 @@ main.deck > section.slide.active {
   display: flex;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  main.deck > section.slide-enter {
+    animation: study-slide-in 150ms ease-out;
+  }
+  @keyframes study-slide-in {
+    from { transform: translateX(var(--slide-offset)); opacity: .8; }
+  }
+}
+
 main.deck > section.slide > h1,
 main.deck > section.slide > h2 {
   padding-bottom: 0.5rem;

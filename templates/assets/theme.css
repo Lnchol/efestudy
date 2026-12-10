@@ -787,3 +787,10 @@ button {
     text-decoration: none;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation-duration: 150ms; }
+  ::view-transition-new(root) { animation: study-tab-in 150ms ease-out; }
+  @keyframes study-tab-in {
+    from { transform: translateX(12px); opacity: .75; }
+  }
+}

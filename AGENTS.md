@@ -1,50 +1,47 @@
-# AGENTS.md — `efestudy` Engineering Governance
+# EFEStudy agent rules
 
-## EFES routing
+EFEStudy builds offline STEM study packs from `course.json` and Markdown. This file is canonical. Preserve [EFES-managed files](docs/efes/manifest.json), including the `CLAUDE.md` import.
 
-Choose the route by task. Follow [EFES Smart Routing](.agents/skills/smart-routing/SKILL.md) when delegation is useful.
+## Discover and decide
 
-| Work | Route |
-| --- | --- |
-| PDF inventory, embedded text, page rendering, OCR | Use local tools first. Use [PaddleOCR](HOW-TO-USE.md#reading-scanned-pdfs-on-windows) for scanned pages. |
-| Page mapping, figure selection, transcription, or first-pass study notes | Work inline or dispatch only a verified Terra or lighter model that fits the input. Specify the model and at least high reasoning on an unpinned worker. Keep the work inline if the client cannot guarantee both. |
-| Content integration, design and routine verification | Work inline by default. Use a verified general-purpose worker only for substantial independent work. |
-| Ambiguous sources, disputed calculations, or a difficult engineering decision | Review the specific issue in the main chat. Use Astra only when the user explicitly requests it for that assignment. |
+- Check the working tree and scoped rules. Use the map, `rg --files` or a symbol search to find the owning code and tests. Load linked guidance on demand.
+- Handle small reversible work directly. For ambiguous, cross-module or risky work, trace callers, verify assumptions and plan or check independently as needed. Bound reads while preserving reasoning depth.
+- Respect scope, permissions and privacy. Preserve unrelated edits, flag conflicts before acting and require authorization for irreversible operations and releases.
 
-Before spawning or resuming, check the client's live model and reasoning controls and skip fixed-model presets. Record the actual route with the result. For source work, record the physical PDF page number and keep private extracts and figures outside the repository.
+## Repo map
 
-## Overview
+- `efestudy.py` and `efestudy/cli.py` expose `init`, `build`, `validate` and `serve`.
+- In `efestudy/`, `builder.py` assembles pages, `markdown_engine.py` renders notes, `slides_compiler.py` builds decks and quizzes, `qa_parser.py` handles oral drills, `search_indexer.py` builds search, and `validator.py` checks output.
+- `templates/assets/` holds browser assets. `ui/deploy-preview/` wraps Liquid Glass. Preserve vendored `components/liquid-glass/`.
+- `tests/test_efestudy.py` covers the generator. `examples/fluids-101/` is the demo. Load [usage](HOW-TO-USE.md) or [course authoring](skills/efestudy/SKILL.md) as needed.
 
-`efestudy` is a zero-dependency Python 3.10+ static HTML5 study-pack generator for STEM courses. Output sites must work 100% offline over `file://` as well as on static hosts like GitHub Pages.
+## Product and source gates
 
-## Module Map
+- Python 3.10+ standard library only. Preserve `file://` navigation, search, mastery and bundled math without a server or local `fetch()`. Preserve iPad layouts and `$...$`, `$$...$$` and math pipes in tables and quizzes.
+- Separate weekly study from oral rehearsal. Reuse study and reveal features. Ground notes in supplied sources, cite physical PDF pages and distinguish practice from official assessment.
+- Read PDFs locally using embedded text or [PaddleOCR for scans](HOW-TO-USE.md#reading-scanned-pdfs-on-windows). Keep private sources, extracts, figures and builds outside the public repository. Keep examples and docs generic and free of personal and institution identifiers. Keep `dist/` and `__pycache__/` ignored.
 
-- `efestudy.py` — top-level executable CLI entrypoint (`python efestudy.py ...`).
-- `efestudy/cli.py` — `argparse` subcommands: `init`, `build`, `validate`, `serve`.
-- `efestudy/builder.py` — course scaffolding (`init_course`) and static site builder (`build_course`).
-- `efestudy/markdown_engine.py` — math-safe inline/block Markdown renderer, GFM tables, `:::figure`, `:::widget`, `:::explain`.
-- `efestudy/slides_compiler.py` — Markdown-to-HTML5 interactive deck compiler (`---` slide breaks, `:::kicker`, `:::fund`, `:::trap`, `:::math`, `:::grid-2`, `:::quiz`).
-- `efestudy/qa_parser.py` — 3-tier What/How/Why oral exam Q&A Markdown parser and drill-card renderer.
-- `efestudy/search_indexer.py` — builds `assets/search-index.js` (`window.EFESTUDY_INDEX = [...];`).
-- `efestudy/validator.py` — audits built `dist/` for required assets, valid `search-index.js` JSON, broken local links, balanced `<svg>`/`<section>` tags, and even `$`/`$$` math parity.
-- `templates/assets/` — shared static CSS/JS (`theme.css`, `report.css`, `report.js`, `deck.css`, `deck.js`).
-- `examples/fluids-101/` — anonymized, self-contained demo course used by CI and GitHub Pages.
-- `tests/test_efestudy.py` — stdlib `unittest` suite.
+## EFEStudy routing
 
-## Non-Negotiable Rules
+Apply the rules below for model selection, reasoning, and fallback. They override those defaults in [Smart Routing](.agents/skills/smart-routing/SKILL.md), including in managed copies loaded by the client. Use the skill for advisory workflows and worker coordination.
 
-1. **Zero external Python dependencies:** Use Python 3.10+ standard library only. Never introduce third-party `pip` packages into `efestudy/`.
-2. **100% `file://` offline compatibility:** Never require `fetch()` of local JSON/HTML files or a running dev server for core navigation, search, mastery tracking, or math rendering.
-3. **Math-safe parsing:** Inline `$...$` and display `$$...$$` spans (including `|` inside math in GFM tables or `:::quiz`) must never be mangled by Markdown emphasis or pipe-splitting rules.
-4. **No generated artifacts in git:** Keep `dist/` and `__pycache__/` gitignored.
-5. **Privacy in repo content:** Keep `examples/` and docs 100% generic and free of personal student/instructor/university identifiers.
+- Work inline by default. Delegate only substantial independent work within scope. Use at most two non-nested workers with clear ownership. Keep the main model user-controlled.
+- Before starting, replacing, or resuming any worker, check the live model catalog, context support, and per-worker controls. Use an unpinned route and explicitly set at least high reasoning, including for read-only work. Low, medium, and unexposed reasoning settings are ineligible. Work inline whenever the route cannot guarantee the chosen model and effort.
+- Use local PDF extraction and OCR first. Delegate only bounded PDF tasks such as page mapping, figure selection, transcription, or first-pass notes, and use only a lighter document-capable model. Before sending course material, confirm the worker's effective model, high-or-above reasoning, and document support on a non-course sample. Handle other PDF work inline and return inline if any check fails or the evidence remains uncertain.
+- For delegated non-PDF work, use a verified current general-purpose worker. Use a specialist only for an explicitly authorized assignment. Report the effective model and effort for delegated work.
 
-## Required Validation Commands
+## Verification, release and handoff
 
-Run all three before finishing any change:
+Run all three before finishing a change:
 
 ```powershell
 py -3 -m unittest discover -s tests -v
 py -3 efestudy.py build examples/fluids-101 -o dist
 py -3 efestudy.py validate dist
 ```
+
+Use the same temporary output path for build and validation when protecting checkout output. Report the substitution. Add targeted `file://` and iPad layout checks for browser changes.
+
+Commit, push, open a PR or release only with authorization. Check deploy triggers before pushing. Public Pages serves the anonymized demo. Before uploading real course content, verify permission and signed-out protection across production, enabled previews and direct assets such as figures, PDFs and search indexes. For PC-off acceptance, use static HTTPS and test in iPad Safari from another network with Windows and Tailscale off. Check offline use and progress sync separately.
+
+Report the diff, commands, results and gaps. For handoff use [Wrap Session](.agents/skills/wrap-session/SKILL.md). Record state and next action without private data, keep checkpoints local and gitignored, and check branch and working-tree drift on resume.

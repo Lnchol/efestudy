@@ -24,6 +24,8 @@ Use pascals for $q$, $p_t$ and $p$, kilograms per cubic metre for density $\rho$
 
 **Read the figure.** Trace the flow and point to each port. Which pressure goes on the high side of the transducer?
 
+**Sketch from memory.** Hide the figure and draw the flow direction and both pressure ports. Compare the port labels and arrows with the source.
+
 :::explain Intuition in Turkish
 Akış, probun öne bakan girişinde durma noktasına gelir. Bu noktadaki total pressure ile akışın static pressure değeri arasındaki farkı ölçeriz. Yoğunluk sabitse bu fark hızın karesiyle artar.
 :::
@@ -56,7 +58,7 @@ Suppose a low-speed tunnel has $\rho = 1.20\,\text{kg/m}^3$. Its transducer has 
 
 $$U = \sqrt{\frac{2(24\,\text{Pa})}{1.20\,\text{kg/m}^3}} \approx 6.32\,\text{m/s}$$
 
-[Try the airspeed practice problem](L3_Slides.html#slide-1). Write down your pressure and airspeed with units before revealing the solution.
+[Try the airspeed practice problem](L3_Slides.html#slide-1). Write down your pressure and airspeed with units before revealing the solution. Compare the two solutions and correct the first step where they differ.
 
 ## No-notes recall
 
@@ -66,4 +68,4 @@ $$U = \sqrt{\frac{2(24\,\text{Pa})}{1.20\,\text{kg/m}^3}} \approx 6.32\,\text{m/
 2. How do you get airspeed from a transducer voltage? Name the inputs, the two steps and the resulting units.
 3. Why does the same positive pressure offset cause a larger percentage error at low speed?
 
-Write one sentence beginning **I still need to work on…** and revisit the prompts you missed after 1, 3 and 7 days.
+Check your answers against the lesson and write one sentence about what you missed or guessed. Start with reviews on days 1, 3 and 7, and retry difficult prompts sooner.

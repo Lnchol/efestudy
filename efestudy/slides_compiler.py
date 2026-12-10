@@ -18,14 +18,24 @@ from efestudy.markdown_engine import (
 )
 
 STUDY_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="assets/katex/katex.min.css">
-  <script defer src="assets/katex/katex.min.js"></script>
-  <script defer src="assets/katex/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="assets/theme.css">"""
+  <link rel="stylesheet" href="assets/theme.css">
+  <script>
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      var tabMotion = document.createElement('style');
+      tabMotion.textContent = '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }';
+      document.head.appendChild(tabMotion);
+    }
+  </script>"""
 
-DECK_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
-  <link rel="stylesheet" href="assets/deck.css">
-  <script defer src="assets/search-index.js"></script>
+MATH_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <script defer src="assets/katex/katex.min.js"></script>
+  <script defer src="assets/katex/contrib/auto-render.min.js"></script>"""
+
+
+def math_head_assets(content: str) -> str:
+    return MATH_HEAD_ASSETS if any(marker in content for marker in ("$", r"\[", r"\(")) else ""
+
+DECK_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/deck.css">
   <script defer src="assets/deck.js"></script>"""
 
 SEARCH_MODAL_HTML = """  <div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
@@ -288,8 +298,9 @@ def compile_slides_markdown(
             f"    </section>"
         )
 
-        # Build plain text for search index
-        plain_body = strip_markdown_plain(re.sub(r"<[^>]+>", " ", body_html))
+        # Keep reveal-only feedback out of search results.
+        search_html = re.sub(r'<div class="quiz-answer">.*?</div>', "", body_html, flags=re.DOTALL)
+        plain_body = strip_markdown_plain(re.sub(r"<[^>]+>", " ", search_html))
         snippet = (plain_body[:180] + "…") if len(plain_body) > 180 else plain_body
         slide_records.append(
             {
@@ -305,6 +316,7 @@ def compile_slides_markdown(
 
     report_href = f"{lec_id}_Study_Report.html"
     slides_html = "\n".join(section_chunks)
+    math_head = math_head_assets(lec_title + slides_html)
 
     full_html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -312,6 +324,8 @@ def compile_slides_markdown(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html.escape(page_title)}</title>
+{STUDY_HEAD_ASSETS}
+{math_head}
 {DECK_HEAD_ASSETS}
 </head>
 <body class="deck-page">

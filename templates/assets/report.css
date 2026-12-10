@@ -276,6 +276,40 @@
   scroll-margin-top: calc(var(--sticky-header-height, var(--topbar-h)) + 1.2rem);
 }
 
+.study-notes {
+  scroll-margin-top: calc(var(--sticky-header-height, var(--topbar-h)) + 1.2rem);
+}
+
+.study-recall {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--glass-edge);
+  border-radius: .9rem;
+  background: var(--surface);
+}
+
+:is(.recall-entry, .recall-return) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .3rem .85rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 99px;
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+@media screen {
+  .report-shell:has(.study-recall #no-notes-recall:target) {
+    display: block;
+  }
+  .report-shell:has(.study-recall #no-notes-recall:target) .report-main {
+    margin-inline: auto;
+  }
+  .report-shell:has(.study-recall #no-notes-recall:target) :is(.report-toc, .study-notes, .recall-entry, .report-meta) {
+    display: none;
+  }
+}
+
 /* --- Scientific Figures --- */
 
 figure.sci-fig {
@@ -742,6 +776,8 @@ details.explain > p:not(summary) {
 @media print {
   .report-topbar,
   .report-toc,
+  .recall-entry,
+  .recall-return,
   .qa-toolbar,
   .shuffle-banner,
   .qa-reveal-btn,

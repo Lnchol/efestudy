@@ -22,11 +22,10 @@ from efestudy.markdown_engine import (
 )
 from efestudy.qa_parser import render_qa_markdown
 from efestudy.search_indexer import write_search_index
-from efestudy.slides_compiler import SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS, compile_slides_markdown
+from efestudy.slides_compiler import SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS, compile_slides_markdown, math_head_assets
 
 REPORT_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
   <link rel="stylesheet" href="assets/report.css">
-  <script defer src="assets/search-index.js"></script>
   <script defer src="assets/report.js"></script>"""
 
 
@@ -215,6 +214,16 @@ def _render_report_page(
     if not doc_title:
         doc_title = short_title
     body_html, toc_entries = render_markdown(body_md)
+    notes, recall_heading, recall = body_html.partition('<h2 id="no-notes-recall">')
+    if lec_id and toc_entries and toc_entries[-1][1] == "no-notes-recall" and recall_heading and notes.strip():
+        body_html = (
+            '<p class="recall-entry"><a href="#no-notes-recall">Open recall-only view</a></p>\n'
+            f'<div id="study-notes" class="study-notes">{notes}</div>\n'
+            '<section class="study-recall" aria-labelledby="no-notes-recall">\n'
+            f'{recall_heading}{recall}\n'
+            '<p class="recall-return"><a href="#study-notes">Check with the lesson notes</a></p>\n'
+            '</section>'
+        )
 
     meta_html = ""
     if meta_lines:
@@ -228,6 +237,7 @@ def _render_report_page(
     topbar = _build_topbar("report", short_title, lec_id, available_tabs)
     toc_html = _build_toc_html(toc_entries)
     page_title = _format_page_title(short_title, course_meta)
+    math_head = math_head_assets(doc_title + meta_html + body_html)
 
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -235,6 +245,7 @@ def _render_report_page(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html.escape(page_title)}</title>
+{math_head}
 {REPORT_HEAD_ASSETS}
 </head>
 <body>
@@ -304,6 +315,7 @@ def _render_qa_page(
     topbar = _build_topbar("qa", short_title, lec_id, available_tabs)
     toc_html = _build_toc_html(toc_entries)
     page_title = _format_page_title(short_title, course_meta)
+    math_head = math_head_assets(doc_title + meta_html + body_html)
 
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -311,6 +323,7 @@ def _render_qa_page(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html.escape(page_title)}</title>
+{math_head}
 {REPORT_HEAD_ASSETS}
 </head>
 <body>
@@ -465,15 +478,16 @@ def _render_hub_page(
 
     code_badge = f'<span class="kicker">{html.escape(course_code)}</span>\n' if course_code else ""
     page_title = f"efestudy · {course_title}" if not course_code else f"efestudy · {course_code} · {course_title}"
+    math_head = math_head_assets(course_title + subtitle + primer_card_html + "".join(lecture_cards) + checklist_html)
     hub_style = (
         '  <link rel="stylesheet" href="assets/hub.css">'
         if (out_dir / "assets" / "hub.css").is_file() else ""
     )
     preview_head = ""
     preview_section = ""
-    if all((out_dir / "assets" / file).is_file() for file in ("deploy-preview.css", "deploy-preview.js")):
-        preview_head = """  <link rel="stylesheet" href="assets/deploy-preview.css">
-  <script defer src="assets/deploy-preview.js"></script>"""
+    if all((out_dir / "assets" / file).is_file()
+           for file in ("deploy-preview.css", "deploy-preview.js", "deploy-preview-loader.js")):
+        preview_head = '  <script defer src="assets/deploy-preview-loader.js"></script>'
         preview_section = """    <section class="deploy-preview" id="deploy-preview" aria-labelledby="deploy-title">
       <div>
         <h2 id="deploy-title">Deployment preview</h2>
@@ -488,6 +502,7 @@ def _render_hub_page(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html.escape(page_title)}</title>
+{math_head}
 {REPORT_HEAD_ASSETS}
 {hub_style}
 {preview_head}

@@ -471,6 +471,7 @@
 
     var activeIndex = -1;
     var currentMatches = [];
+    var loadingIndex = false;
 
     function getItems() {
       var idx = window.EFESTUDY_INDEX;
@@ -482,9 +483,10 @@
     function scoreItem(item, tokens) {
       var title = (item.title || '').toLowerCase();
       var snippet = (item.snippet || item.text || '').toLowerCase();
+      var fullText = (item.text || '').toLowerCase();
       var kind = (item.kind || item.type || '').toLowerCase();
       var tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
-      var haystack = title + ' ' + snippet + ' ' + kind + ' ' + tags;
+      var haystack = title + ' ' + snippet + ' ' + kind + ' ' + tags + ' ' + fullText;
       var score = 0;
       for (var i = 0; i < tokens.length; i++) {
         var tok = tokens[i];
@@ -504,7 +506,7 @@
       if (!items.length) {
         currentMatches = [];
         resultsEl.innerHTML =
-          '<li class="search-empty">Search index not loaded.</li>';
+          '<li class="search-empty">' + (loadingIndex ? 'Loading search…' : 'Search index unavailable.') + '</li>';
         if (countEl) countEl.textContent = '';
         return;
       }
@@ -590,6 +592,17 @@
     function open() {
       modal.hidden = false;
       modal.classList.add('open');
+      if (!window.EFESTUDY_INDEX && !loadingIndex) {
+        loadingIndex = true;
+        var indexScript = document.createElement('script');
+        indexScript.src = 'assets/search-index.js';
+        indexScript.onload = indexScript.onerror = function () {
+          loadingIndex = false;
+          indexScript.remove();
+          if (!modal.hidden) renderResults(input.value);
+        };
+        document.head.appendChild(indexScript);
+      }
       renderResults(input.value);
       input.focus();
       input.select();
@@ -844,7 +857,7 @@
     }
 
     function parseHashSlide() {
-      var m = window.location.hash.match(/^#slide-(\d+)$/);
+      var m = window.location.hash.match(/^#(?:slide-)?(\d+)$/);
       if (!m) return 0;
       var n = parseInt(m[1], 10) - 1;
       if (isNaN(n)) return 0;
@@ -852,10 +865,16 @@
     }
 
     function goTo(index, skipHash) {
+      var previous = current;
       current = Math.max(0, Math.min(slides.length - 1, index));
+      var slideChanged = !skipHash && current !== previous;
+      if (slideChanged) {
+        slides[current].style.setProperty('--slide-offset', current > previous ? '12px' : '-12px');
+      }
 
       for (var i = 0; i < slides.length; i++) {
         slides[i].classList.toggle('active', i === current);
+        slides[i].classList.toggle('slide-enter', slideChanged && i === current);
       }
       slides[current].scrollTop = 0;
 

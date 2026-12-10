@@ -84,6 +84,9 @@ class TestSlidesAndQAParsers(unittest.TestCase):
         self.assertIn('class="quiz-card"', html_out)
         self.assertIn("What is $|\\Delta p|$?", html_out)
         self.assertIn("It is dynamic pressure $q$.", html_out)
+        self.assertIn("What is", records[0]["text"])
+        self.assertNotIn("It is dynamic pressure", records[0]["text"])
+        self.assertNotIn("It is dynamic pressure", records[0]["snippet"])
         self.assertIn('class="grid-2"', html_out)
         self.assertIn('class="box-fund"', html_out)
 
@@ -144,15 +147,24 @@ class TestEndToEndBuilds(unittest.TestCase):
                 self.assertTrue((dist_dir / page).is_file(), f"Missing built page: {page}")
                 html = (dist_dir / page).read_text(encoding="utf-8")
                 self.assertIn('href="assets/fonts/fonts.css"', html)
-                self.assertIn('src="assets/katex/contrib/auto-render.min.js"', html)
+                self.assertNotIn('src="assets/search-index.js"', html)
                 self.assertNotRegex(html, r"fonts\.(?:googleapis|gstatic)\.com|cdn\.jsdelivr\.net")
 
+            hub_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn('src="assets/katex/katex.min.js"', hub_html)
+            self.assertNotIn('src="assets/deploy-preview.js"', hub_html)
+            self.assertIn('src="assets/deploy-preview-loader.js"', hub_html)
             self.assertFalse((dist_dir / "L3_Exam_Questions.html").exists())
             lesson_html = (dist_dir / "L3_Study_Report.html").read_text(encoding="utf-8")
             practice_html = (dist_dir / "L3_Slides.html").read_text(encoding="utf-8")
+            self.assertIn('src="assets/katex/contrib/auto-render.min.js"', lesson_html)
             self.assertIn('href="L3_Slides.html#slide-1"', lesson_html)
             self.assertIn('href="L3_Study_Report.html#no-notes-recall"', practice_html)
             self.assertIn('class="reveal-btn" aria-expanded="false"', practice_html)
+            self.assertIn('class="study-recall" aria-labelledby="no-notes-recall"', lesson_html)
+            self.assertIn('href="#study-notes"', lesson_html)
+            oral_html = (dist_dir / "L1_Exam_Questions.html").read_text(encoding="utf-8")
+            self.assertNotIn('class="study-recall"', oral_html)
 
             for name in ("fonts/fonts.css", "katex/katex.min.css"):
                 stylesheet = dist_dir / "assets" / name
