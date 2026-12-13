@@ -68,6 +68,30 @@ py -3 efestudy.py build my-course -o my-course/dist
 py -3 efestudy.py validate my-course/dist
 ```
 
+### Output boundaries and migration
+
+Only the bundled `examples/fluids-101` course with bundled templates builds as
+`public-demo`. The repository's top-level `dist/` is reserved for it. Other
+courses build as `private`. Keep them outside this checkout. The label does
+not restrict access on a host.
+
+- Use relative forward-slash paths within the course for Markdown and reviewed
+  HTML decks. Use plain `.html` filenames for generated pages. Links, junctions,
+  hidden asset names and duplicate destinations are rejected.
+- Keep only SVG, PNG, JPG/JPEG, GIF and WebP in `figures/`. Move PDFs, original
+  notes, metadata files and exports elsewhere. Template assets accept CSS, JS,
+  WOFF, WOFF2, TTF and license/legal notices. Review SVG, scripts and embedded
+  metadata yourself. File extensions do not guarantee safe content.
+- Public inputs are pinned in `efestudy/public-demo.sha256`. Review any change
+  for privacy before updating the affected path and SHA-256. Hash text with LF
+  endings and font binaries as-is. New demo pages or asset layouts may also
+  require a policy change in `efestudy/output.py`.
+- Each build stages a fresh pack and writes `manifest.json` with its audience
+  and sorted relative paths and SHA-256 hashes, excluding the manifest itself.
+  Rebuilding a verified pack removes obsolete generated files. For legacy,
+  modified or mixed output, preserve the old directory and build to a new empty
+  one. Validate that same directory. Never add files after validation.
+
 ### iPad Safari preview
 
 After building the demo into `dist`, run this from the repository folder in Windows PowerShell.
@@ -138,6 +162,12 @@ Embed built-in interactive browser simulations directly inside reports or slides
 ## 3. Writing Interactive Slide Decks (`*_Slides.md`)
 
 Separate slides with standalone `---` lines. The first `# Heading` on each slide sets its title and grid-overview label.
+
+Use relative links inside the pack, anchors, or explicit `https:`, `http:`, `mailto:` and `tel:` links. Unsupported destinations display as label text. For offline use, link to sibling pages by filename. Avoid rooted paths, parent traversal and explicit `file:` URLs. Use simple local filenames for lecture IDs and primer output.
+
+Markdown treats inline HTML and SVG as text. Move reviewed diagrams into `figures/` and reference them with `:::figure figures/plot.svg | Caption`. HTML files in that folder stop the build. Review other files, including SVGs, because the builder copies them verbatim.
+
+Prefer Markdown slide decks. To import reviewed HTML decks, run `py -3 efestudy.py build my-course -o dist --trust-html-slides` or pass `trust_html_slides=True` to `build_course`. This authorizes **every** selected HTML deck in that build, including automatically discovered `L*_Slides.html`. The generator copies those files verbatim, including scripts. Keep them inside the course folder. Use a fresh output directory when changing trust levels to avoid carrying over older files.
 
 Supported slide directives:
 - `:::kicker Label Text` — small uppercase kicker above the slide title.

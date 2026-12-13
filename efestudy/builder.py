@@ -20,9 +20,11 @@ from efestudy.markdown_engine import (
     render_markdown,
     strip_markdown_plain,
 )
+from efestudy import output
 from efestudy.qa_parser import render_qa_markdown
 from efestudy.search_indexer import write_search_index
 from efestudy.slides_compiler import SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS, compile_slides_markdown, math_head_assets
+from efestudy.urls import parse_link
 
 REPORT_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
   <link rel="stylesheet" href="assets/report.css">
@@ -66,22 +68,6 @@ class _SlideHtmlIndexer(HTMLParser):
             stripped = data.strip()
             if stripped:
                 self.slides[-1][1].append(stripped)
-
-
-def _copy_tree_files(src_dir: Path, dst_dir: Path) -> List[str]:
-    """Copy all files recursively from src_dir to dst_dir and return relative paths."""
-    copied: List[str] = []
-    if not src_dir.exists():
-        return copied
-    dst_dir.mkdir(parents=True, exist_ok=True)
-    for item in sorted(src_dir.rglob("*")):
-        if item.is_file():
-            rel = item.relative_to(src_dir)
-            target = dst_dir / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(item, target)
-            copied.append(str(rel).replace("\\", "/"))
-    return copied
 
 
 def _build_topbar(
@@ -540,35 +526,85 @@ def _render_hub_page(
     out_path.write_text(hub_html, encoding="utf-8")
 
 
+def _check_page_name(name: str) -> None:
+    """Navigation and the search index use the output filename as a relative URL."""
+    parts = parse_link(name)
+    if not parts or parts.scheme or parts.path != name or "/" in name or "%" in name:
+        raise ValueError(f"Expected a local page filename: {name!r}")
+    output.safe_name(name)
+    if not name.endswith(".html"):
+        raise ValueError("Expected a local page ending in .html")
+
+
+def _slide_source(course_dir: Path, lecture: Dict, trust_html: bool) -> Optional[Path]:
+    """Resolve both configured and implicit decks before writing any output."""
+    lecture_id = str(lecture.get("id", "L1"))
+    if lecture.get("slides"):
+        source = output.source(course_dir, str(lecture["slides"]), (".md", ".html", ".htm"))
+    else:
+        source = output.source(course_dir, f"{lecture_id}_Slides.md")
+        if not source.exists():
+            source = output.source(course_dir, f"{lecture_id}_Slides.html", (".html",))
+    if not source.exists():
+        return None
+    suffix = source.suffix.lower()
+    if suffix not in (".md", ".html", ".htm"):
+        raise ValueError(f"Unsupported slide format: {source.name}")
+    if suffix != ".md":
+        if not trust_html:
+            raise ValueError(f"HTML slides require --trust-html-slides after review: {source.name}")
+    return source
+
+
 def build_course(
     course_dir: Path,
     out_dir: Path,
     templates_dir: Optional[Path] = None,
+    *,
+    trust_html_slides: bool = False,
 ) -> Dict:
     """Build a complete static HTML5 study pack from a course directory."""
-    course_dir = Path(course_dir).resolve()
-    out_dir = Path(out_dir).resolve()
-    config_path = course_dir / "course.json"
+    course_dir = output.checked_path(course_dir)
+    out_dir = output.checked_path(out_dir)
+    templates_dir = output.checked_path(templates_dir or output.TEMPLATES)
+    if (course_dir.is_relative_to(out_dir) or templates_dir.is_relative_to(out_dir)
+            or out_dir.is_relative_to(templates_dir) or out_dir.is_relative_to(course_dir / "figures")):
+        raise ValueError("Output overlaps course or template sources")
+    audience = output.PUBLIC if course_dir == output.DEMO else output.PRIVATE
+    if audience == output.PRIVATE and out_dir.is_relative_to(output.ROOT / "dist"):
+        raise ValueError("The repository dist directory is reserved for the public demo")
+    if audience == output.PUBLIC:
+        output.check_demo(templates_dir)
+    with output.stage(out_dir, audience) as fresh:
+        result = _build_pack(course_dir, fresh, templates_dir, trust_html_slides)
+        expected = [*result["pages"], "assets/search-index.js"]
+        expected.extend("assets/" + name for name in result["assets"])
+        expected.extend("assets/img/" + name for name in result["figures"])
+        output.seal(fresh, audience, expected)
+    return {**result, "out_dir": str(out_dir), "audience": audience}
+
+
+def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
+    config_path = output.source(course_dir, "course.json", (".json",))
     if not config_path.exists():
         raise FileNotFoundError(f"Missing course.json in {course_dir}")
 
     course_meta = json.loads(config_path.read_text(encoding="utf-8"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    # 1. Copy template assets -> out_dir/assets/
-    if templates_dir is None:
-        templates_dir = Path(__file__).resolve().parent.parent / "templates"
-    else:
-        templates_dir = Path(templates_dir).resolve()
-    copied_assets = _copy_tree_files(templates_dir / "assets", out_dir / "assets")
-
-    # 2. Copy figures -> out_dir/assets/img/
-    copied_figures = _copy_tree_files(course_dir / "figures", out_dir / "assets" / "img")
+    lectures_cfg = course_meta.get("lectures") or []
+    for lecture in lectures_cfg:
+        _check_page_name(f"{lecture.get('id', 'L1')}_Study_Report.html")
+    primer_cfg = course_meta.get("primer")
+    if isinstance(primer_cfg, dict) and "output" in primer_cfg:
+        _check_page_name(str(primer_cfg["output"]))
+    slide_sources = [_slide_source(course_dir, lec, trust_html_slides) for lec in lectures_cfg]
+    copied_assets = output.copy_assets(templates_dir / "assets", out_dir / "assets")
+    if not copied_assets:
+        raise ValueError("Missing or empty template assets directory")
+    copied_figures = output.copy_assets(course_dir / "figures", out_dir / "assets/img", figures=True)
 
     search_records: List[Dict] = []
     built_pages: List[str] = []
 
-    lectures_cfg = course_meta.get("lectures") or []
     first_lecture_href = ""
     if lectures_cfg:
         first_id = str(lectures_cfg[0].get("id", "L1"))
@@ -576,11 +612,10 @@ def build_course(
 
     # 3. Build Primer (if defined)
     primer_info: Optional[Dict] = None
-    primer_cfg = course_meta.get("primer")
     if primer_cfg:
         if isinstance(primer_cfg, str):
             primer_cfg = {"file": primer_cfg}
-        p_file = course_dir / str(primer_cfg.get("file", "00_Fundamentals_Primer.md"))
+        p_file = output.source(course_dir, str(primer_cfg.get("file", "00_Fundamentals_Primer.md")))
         if p_file.exists():
             p_out_name = str(primer_cfg.get("output", "00_Fundamentals_Primer.html"))
             p_title = str(primer_cfg.get("title", "Fundamentals Primer"))
@@ -589,7 +624,7 @@ def build_course(
             p_tabs = {"first_lecture": first_lecture_href} if first_lecture_href else {}
             recs = _render_report_page(
                 p_file,
-                out_dir / p_out_name,
+                output.destination(out_dir, p_out_name),
                 None,
                 p_kicker,
                 p_short,
@@ -608,24 +643,16 @@ def build_course(
 
     # 4. Build Lectures (Report, Slides, Q&A)
     built_lectures: List[Dict] = []
-    for lec in lectures_cfg:
+    for lec, slides_src in zip(lectures_cfg, slide_sources):
         lec_id = str(lec.get("id", "L1"))
         lec_title = str(lec.get("title", lec_id))
         lec_short = str(lec.get("short_title", f"{lec_id} — {lec_title}"))
 
-        report_src = course_dir / str(lec.get("report", f"{lec_id}_Study_Report.md"))
-        qa_src = course_dir / str(lec.get("qa", f"{lec_id}_Exam_Questions.md"))
-
-        slides_cfg = lec.get("slides")
-        if slides_cfg:
-            slides_src = course_dir / str(slides_cfg)
-        else:
-            md_cand = course_dir / f"{lec_id}_Slides.md"
-            html_cand = course_dir / f"{lec_id}_Slides.html"
-            slides_src = md_cand if md_cand.exists() else html_cand
+        report_src = output.source(course_dir, str(lec.get("report", f"{lec_id}_Study_Report.md")))
+        qa_src = output.source(course_dir, str(lec.get("qa", f"{lec_id}_Exam_Questions.md")))
 
         report_out = f"{lec_id}_Study_Report.html" if report_src.exists() else ""
-        slides_out = f"{lec_id}_Slides.html" if slides_src.exists() else ""
+        slides_out = f"{lec_id}_Slides.html" if slides_src else ""
         qa_out = f"{lec_id}_Exam_Questions.html" if qa_src.exists() else ""
 
         available_tabs: Dict[str, str] = {}
@@ -640,7 +667,7 @@ def build_course(
             kicker = str(lec.get("kicker", f"{lec_id} · Study Report"))
             recs = _render_report_page(
                 report_src,
-                out_dir / report_out,
+                output.destination(out_dir, report_out),
                 lec_id,
                 kicker,
                 lec_short,
@@ -655,7 +682,7 @@ def build_course(
             qa_short = str(lec.get("qa_short_title", f"{lec_id} — Oral Exam Q&A"))
             recs = _render_qa_page(
                 qa_src,
-                out_dir / qa_out,
+                output.destination(out_dir, qa_out),
                 lec_id,
                 qa_kicker,
                 qa_short,
@@ -665,14 +692,14 @@ def build_course(
             search_records.extend(recs)
             built_pages.append(qa_out)
 
-        if slides_out:
+        if slides_src:
             if slides_src.suffix.lower() == ".md":
                 md_text = slides_src.read_text(encoding="utf-8")
                 slide_html, slide_recs = compile_slides_markdown(md_text, lec, course_meta)
-                (out_dir / slides_out).write_text(slide_html, encoding="utf-8")
+                output.destination(out_dir, slides_out).write_text(slide_html, encoding="utf-8")
                 search_records.extend(slide_recs)
             else:
-                shutil.copy2(slides_src, out_dir / slides_out)
+                shutil.copyfile(slides_src, output.destination(out_dir, slides_out))
                 raw_html = (out_dir / slides_out).read_text(encoding="utf-8")
                 indexer = _SlideHtmlIndexer()
                 indexer.feed(raw_html)
@@ -707,11 +734,11 @@ def build_course(
         )
 
     # 5. Build Hub index.html
-    _render_hub_page(out_dir / "index.html", course_meta, primer_info, built_lectures, out_dir)
+    _render_hub_page(output.destination(out_dir, "index.html"), course_meta, primer_info, built_lectures, out_dir)
     built_pages.insert(0, "index.html")
 
     # 6. Write client-side search index
-    write_search_index(search_records, out_dir / "assets" / "search-index.js")
+    write_search_index(search_records, output.destination(out_dir, "assets/search-index.js"))
 
     return {
         "out_dir": str(out_dir),

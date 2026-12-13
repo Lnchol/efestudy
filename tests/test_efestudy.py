@@ -19,6 +19,33 @@ DEMO_COURSE_DIR = REPO_ROOT / "examples" / "fluids-101"
 
 
 class TestMarkdownEngine(unittest.TestCase):
+    def test_links_keep_safe_destinations_and_inert_labels(self) -> None:
+        for url in ("#part", "./notes.html#part", "notes/week%201.html", "https://example.org",
+                    "HTTP://example.org:8080", "mailto:reader@example.org", "tel:123"):
+            with self.subTest(url=url):
+                self.assertEqual(render_inline(f"[Read]({url})"), f'<a href="{url}">Read</a>')
+        self.assertEqual(render_inline("[**Read**](page.html?a=1&b=2)"),
+                         '<a href="page.html?a=1&amp;b=2"><strong>Read</strong></a>')
+        for url in ("custom:chapter", "//example.org", "/root", "file:///notes", "https://[",
+                    "https://example.org:bad", "https:chapter", "bad%zz", "notes\tfile", "../outside"):
+            with self.subTest(url=url):
+                self.assertEqual(render_inline(f"[Read]({url})"), "Read")
+
+    def test_markup_is_text_in_notes_and_slides(self) -> None:
+        source = "<svg><title>Diagram</title></svg>\n\n[Read](custom:chapter) $x$"
+        for result in (render_markdown(source)[0], compile_slides_markdown(source, {}, {})[0]):
+            self.assertIn("&lt;svg&gt;", result)
+            self.assertNotIn("<svg>", result)
+            self.assertNotIn('href="custom:', result)
+            self.assertIn("$x$", result)
+
+    def test_figures_require_local_paths(self) -> None:
+        for src in ("figures/plot.svg", "assets/img/plot.svg", "plot.svg"):
+            result, _ = render_markdown(f":::figure {src} | Plot")
+            self.assertIn('src="assets/img/plot.svg"', result)
+        with self.assertRaisesRegex(ValueError, "local image"):
+            render_markdown(":::figure https://example.org/plot.svg | Plot")
+
     def test_math_safe_gfm_table_with_pipes_in_math(self) -> None:
         md = (
             "| Metric | Formula |\n"
@@ -109,6 +136,54 @@ class TestSlidesAndQAParsers(unittest.TestCase):
 
 
 class TestEndToEndBuilds(unittest.TestCase):
+    def test_slide_trust_does_not_authorize_html_in_figures(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            course = Path(tmp)
+            (course / "course.json").write_text("{}")
+            (course / "figures").mkdir()
+            (course / "figures" / "notes.HTML").write_text("<p>Notes</p>")
+            with self.assertRaisesRegex(ValueError, "HTML is not a figure"):
+                build_course(course, course / "out", trust_html_slides=True)
+            self.assertFalse((course / "out").exists())
+
+    def test_output_urls_and_final_html_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            course = Path(tmp)
+            out = course / "out"
+            for config in ({"lectures": [{"id": "custom:chapter"}]},
+                           {"primer": {"output": "//example.org"}}):
+                (course / "course.json").write_text(json.dumps(config))
+                with self.assertRaisesRegex(ValueError, "local page"):
+                    build_course(course, out)
+            build_course(DEMO_COURSE_DIR, out)
+            (out / "sample.html").write_text('<a href="https://[">Reference</a>')
+            ok, errors = validate_dist(out)
+            self.assertFalse(ok)
+            self.assertTrue(any("malformed reference" in error for error in errors))
+
+    def test_html_decks_require_build_time_trust(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            course = Path(tmp)
+            out = course / "out"
+            deck = '<section class="slide" data-title="Example">Sample text</section>'
+            for name in ("L1_Slides.html", "custom.htm", "other.txt"):
+                (course / name).write_text(deck, encoding="utf-8")
+            for name in (None, "custom.htm", "other.txt"):
+                lecture = {"id": "L1", "slides": name}
+                (course / "course.json").write_text(json.dumps({"lectures": [lecture]}))
+                with self.assertRaises(ValueError):
+                    build_course(course, out)
+                self.assertFalse(out.exists())
+            with self.assertRaises(ValueError):
+                build_course(course, out, trust_html_slides=True)
+            (course / "course.json").write_text(json.dumps({"lectures": [{"id": "L1"}]}))
+            build_course(course, out, trust_html_slides=True)
+            self.assertEqual((out / "L1_Slides.html").read_text(), deck)
+            self.assertIn("Sample text", (out / "assets/search-index.js").read_text(encoding="utf-8"))
+            (course / "L1_Slides.md").write_text("# Safe deck")
+            build_course(course, out)
+            self.assertIn("<h2>Safe deck</h2>", (out / "L1_Slides.html").read_text(encoding="utf-8"))
+
     def test_init_build_validate_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             course_dir = Path(tmp) / "starter-course"

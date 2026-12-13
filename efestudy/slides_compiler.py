@@ -125,21 +125,6 @@ def _render_slide_blocks(lines: List[str], is_top_level: bool = True) -> Tuple[s
         line = lines[i]
         st = line.strip()
 
-        # Raw <svg ...>...</svg> passthrough
-        if st.startswith("<svg"):
-            flush_md()
-            svg_lines = [line]
-            if "</svg>" not in st:
-                i += 1
-                while i < n:
-                    svg_lines.append(lines[i])
-                    if "</svg>" in lines[i]:
-                        break
-                    i += 1
-            i += 1
-            out.append("\n".join(svg_lines))
-            continue
-
         # First `# Heading` in a slide sets data-title and renders <h2>
         if is_top_level and not slide_title and re.match(r"^#\s+(.+)$", st):
             flush_md()

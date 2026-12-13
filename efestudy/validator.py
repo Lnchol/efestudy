@@ -12,6 +12,9 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 from urllib.parse import unquote
 
+from efestudy import output
+from efestudy.urls import parse_link
+
 REQUIRED_ASSETS: Tuple[str, ...] = (
     "assets/search-index.js",
     "assets/theme.css",
@@ -24,8 +27,6 @@ REQUIRED_ASSETS: Tuple[str, ...] = (
     "assets/katex/katex.min.js",
     "assets/katex/contrib/auto-render.min.js",
 )
-
-IGNORED_SCHEMES = ("http://", "https://", "//", "#", "mailto:", "tel:", "data:", "javascript:")
 
 
 class _DistAuditParser(HTMLParser):
@@ -86,11 +87,20 @@ def validate_dist(dist_dir: Path) -> Tuple[bool, List[str]]:
     Returns:
         (ok, errors) where ok is True iff errors is empty.
     """
-    dist_dir = Path(dist_dir).resolve()
+    try:
+        dist_dir = output.checked_path(dist_dir)
+        files = output.inventory(dist_dir)
+    except (OSError, ValueError) as exc:
+        return False, [str(exc)]
     errors: List[str] = []
 
     if not dist_dir.exists() or not dist_dir.is_dir():
         return False, [f"Distribution directory does not exist: {dist_dir}"]
+
+    try:
+        output.verify(files)
+    except (OSError, ValueError) as exc:
+        errors.append(str(exc))
 
     # 1. Verify required core assets exist
     for rel_asset in REQUIRED_ASSETS:
@@ -115,7 +125,7 @@ def validate_dist(dist_dir: Path) -> Tuple[bool, List[str]]:
                 errors.append(f"assets/search-index.js contains invalid JSON: {exc}")
 
     # 3. Audit all HTML files in dist_dir
-    html_files = sorted(dist_dir.rglob("*.html"))
+    html_files = [path for name, path in files.items() if name.endswith(".html")]
     if not html_files:
         errors.append(f"No .html files found in {dist_dir}")
 
@@ -129,15 +139,15 @@ def validate_dist(dist_dir: Path) -> Tuple[bool, List[str]]:
 
         # 3a. Local href/src resolution
         for ref in parser.refs:
-            ref_s = ref.strip()
-            if not ref_s or ref_s.startswith(IGNORED_SCHEMES):
+            parts = parse_link(ref)
+            if parts is None:
+                errors.append(f"{rel_name}: unsupported or malformed reference {ref!r}")
                 continue
-            path_part = ref_s.split("#", 1)[0].split("?", 1)[0]
-            if not path_part:
+            if parts.scheme or not parts.path:
                 continue
-            target = (html_file.parent / unquote(path_part)).resolve()
-            if not target.exists():
-                errors.append(f"{rel_name}: broken local reference '{ref_s}'")
+            target = html_file.parent / unquote(parts.path)
+            if not target.is_relative_to(dist_dir) or target.relative_to(dist_dir).as_posix() not in files:
+                errors.append(f"{rel_name}: broken local reference '{ref}'")
 
         # 3b. Balanced <svg> and <section> tags
         if parser.svg_underflow or parser.svg_depth != 0:

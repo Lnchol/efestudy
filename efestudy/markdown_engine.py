@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from efestudy.urls import parse_link
+
 
 # ---------------------------------------------------------------------------
 # Slug & Plain-Text Helpers
@@ -45,6 +47,7 @@ def make_slug(text: str, used: Dict[str, int]) -> str:
 
 def render_inline(text: str) -> str:
     """Render inline Markdown while protecting $...$, $$...$$, and `...` spans."""
+    text = text.replace("\x00", "\ufffd")
     placeholders: List[str] = []
 
     def stash(html_snip: str) -> str:
@@ -76,8 +79,12 @@ def render_inline(text: str) -> str:
     # 5. Markdown links [label](url)
     def repl_link(m: re.Match[str]) -> str:
         label = m.group(1)
-        url = m.group(2).strip()
-        return f'<a href="{html.escape(url, quote=True)}">{label}</a>'
+        # Undo step 4 once. Keep attributes out of subsequent emphasis parsing.
+        url = html.unescape(m.group(2))
+        if parse_link(url) is None:
+            return label
+        opening = stash(f'<a href="{html.escape(url, quote=True)}">')
+        return opening + label + "</a>"
 
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", repl_link, text)
 
@@ -221,6 +228,9 @@ def render_table(headers: List[str], rows: List[List[str]]) -> str:
 def map_figure_src(raw_path: str) -> str:
     """Map figures/<name>, assets/img/<name>, or <name> cleanly to assets/img/<basename>."""
     cleaned = raw_path.strip().replace("\\", "/")
+    parts = parse_link(cleaned)
+    if not parts or parts.scheme or not parts.path or parts.query or parts.fragment:
+        raise ValueError("Figures must use local image paths")
     basename = Path(cleaned).name
     return f"assets/img/{basename}"
 
@@ -289,20 +299,6 @@ class MarkdownRenderer:
 
             if not stripped:
                 i += 1
-                continue
-
-            # Raw <svg ...>...</svg> passthrough
-            if stripped.startswith("<svg"):
-                svg_lines = [line]
-                if "</svg>" not in stripped:
-                    i += 1
-                    while i < n:
-                        svg_lines.append(lines[i])
-                        if "</svg>" in lines[i]:
-                            break
-                        i += 1
-                i += 1
-                out.append("\n".join(svg_lines))
                 continue
 
             # Custom directive: :::figure <path> | <caption>
@@ -428,13 +424,16 @@ class MarkdownRenderer:
                     or st.startswith("$$")
                     or st.startswith("```")
                     or st.startswith(":::")
-                    or st.startswith("<svg")
                     or re.fullmatch(r"-{3,}|\*{3,}", st)
                     or re.match(r"^\s*(?:[-*]|\d+\.)\s+", cur)
                     or ("|" in st and i + 1 < n and is_table_sep(lines[i + 1]))
                 ):
                     break
                 para_lines.append(st)
+                i += 1
+            # An unrecognized block marker is literal text. Always advance.
+            if not para_lines:
+                para_lines.append(stripped)
                 i += 1
             para_text = " ".join(para_lines)
             out.append(f"<p>{render_inline(para_text)}</p>")

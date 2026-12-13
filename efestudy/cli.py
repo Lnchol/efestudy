@@ -36,10 +36,13 @@ def _cmd_build(args: argparse.Namespace) -> int:
     out_dir = Path(args.out) if args.out else course_dir / "dist"
     templates_dir = Path(args.templates) if args.templates else None
     try:
-        summary = build_course(course_dir, out_dir, templates_dir=templates_dir)
+        summary = build_course(
+            course_dir, out_dir, templates_dir=templates_dir, trust_html_slides=args.trust_html_slides
+        )
     except Exception as exc:
         print(f"Build failed: {exc}", file=sys.stderr)
         return 1
+    print(f"Output audience: {summary['audience']}")
     print(f"Built {len(summary['pages'])} HTML pages -> {summary['out_dir']}")
     for page in summary["pages"]:
         print(f"  - {page}")
@@ -98,6 +101,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("course_dir", help="Path to course directory containing course.json")
     p_build.add_argument("-o", "--out", help="Output dist directory (default: <course_dir>/dist)")
     p_build.add_argument("--templates", help="Optional custom templates directory")
+    p_build.add_argument(
+        "--trust-html-slides", action="store_true",
+        help="Copy reviewed .html/.htm slide decks verbatim, including active content",
+    )
     p_build.set_defaults(func=_cmd_build)
 
     p_val = subparsers.add_parser("validate", help="Validate links, tags, math parity, and assets in dist")
