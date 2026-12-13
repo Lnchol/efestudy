@@ -12,9 +12,8 @@
     "founderEnabled": false,
     "excludedComponents": [],
     "wiring": "codex-v1",
-    "graphifyEnabled": false,
+    "graphifyEnabled": true,
     "policyExcludedComponents": [
-      "skill:efes-code-map",
       "skill:founder"
     ]
   },
@@ -40,6 +39,20 @@
       "files": {
         ".agents/skills/ponytail/SKILL.md": "192AB2F5AE084564F48A3FAEF9E719AC80719CB4485CCC101E86D716D11BEE5A",
         ".claude/skills/ponytail/SKILL.md": "192AB2F5AE084564F48A3FAEF9E719AC80719CB4485CCC101E86D716D11BEE5A"
+      }
+    },
+    "skill:efes-code-map": {
+      "ownership": "managed",
+      "version": "1.2.0",
+      "files": {
+        ".agents/skills/efes-code-map/GraphifyCli.ps1": "91F46FF081547A7A76B8BD85B729CFDC2AA793A1B90D60BA06DE1C635E4F30E3",
+        ".claude/skills/efes-code-map/GraphifyCli.ps1": "91F46FF081547A7A76B8BD85B729CFDC2AA793A1B90D60BA06DE1C635E4F30E3",
+        ".agents/skills/efes-code-map/Query-CodeMap.ps1": "8DFDA8E494DA4F622D8C40EF108749A5945B4B7EC52EEFC1D24579274BE0F2C7",
+        ".claude/skills/efes-code-map/Query-CodeMap.ps1": "8DFDA8E494DA4F622D8C40EF108749A5945B4B7EC52EEFC1D24579274BE0F2C7",
+        ".agents/skills/efes-code-map/SKILL.md": "EF918BD29B58BC6379CB96A129577E145A53F4CF6005C9F6B5ED36CF737A977E",
+        ".claude/skills/efes-code-map/SKILL.md": "EF918BD29B58BC6379CB96A129577E145A53F4CF6005C9F6B5ED36CF737A977E",
+        ".agents/skills/efes-code-map/Update-CodeMap.ps1": "250CB951CF27D0980F3A69977B2BA918EE40A1B01C8E89869F2DDE9ED9DFBCD8",
+        ".claude/skills/efes-code-map/Update-CodeMap.ps1": "250CB951CF27D0980F3A69977B2BA918EE40A1B01C8E89869F2DDE9ED9DFBCD8"
       }
     },
     "skill:efficient-codebase-navigation": {

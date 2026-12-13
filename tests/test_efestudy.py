@@ -257,8 +257,15 @@ class TestEndToEndBuilds(unittest.TestCase):
             payload = json.loads(raw_idx[len(prefix) : -1])
             self.assertIsInstance(payload, list)
             self.assertGreater(len(payload), 10)
+            matches = [
+                item["url"] for item in payload if "fan-off reading has drifted" in item["text"].lower()
+            ]
+            self.assertEqual(matches, ["L3_Slides.html#1"])
             practice = next(item for item in payload if item["url"] == "L3_Slides.html#1")
             self.assertNotIn("corrected pressure", practice["snippet"])
+            self.assertIn("9.49", practice_html)
+            self.assertNotIn("9.49", raw_idx)
+            self.assertEqual(raw_idx.count("\n"), 0)
 
             ok, errors = validate_dist(dist_dir)
             self.assertTrue(ok, f"Demo validation failed with errors: {errors}")

@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 Thumbs.db
 /docs/memory/checkpoints/
+/graphify-out/
+/.efes-update-*/
