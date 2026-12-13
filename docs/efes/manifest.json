@@ -3,9 +3,9 @@
   "upstream": {
     "repository": "https://github.com/Lnchol/efes.git",
     "channel": "local",
-    "ref": "3ff7dde41b3e96113b505cc1654604cdf3488ac7",
+    "ref": "bdfefbe3f6fcee1ac22e7ecf6b88020bebb20951",
     "version": "1.2.0",
-    "commit": "3ff7dde41b3e96113b505cc1654604cdf3488ac7"
+    "commit": "bdfefbe3f6fcee1ac22e7ecf6b88020bebb20951"
   },
   "profile": {
     "projectIntent": "unknown",
@@ -58,8 +58,8 @@
         ".claude/skills/smart-routing/design-routes.json": "C52E6A5BD08A735B88074E0E9BAA69A9EA7379B7CDD55BD1E661C6A07D2B2607",
         ".agents/skills/smart-routing/founder-routes.json": "0F566FE254F6965381885E29CDBDA7E5AFB31D662B720B0F533E2CCF698252EC",
         ".claude/skills/smart-routing/founder-routes.json": "0F566FE254F6965381885E29CDBDA7E5AFB31D662B720B0F533E2CCF698252EC",
-        ".agents/skills/smart-routing/SKILL.md": "220B59B340B1758553C2BC03EAA55B4DF50170E5401A20B7BDBFED1614F82613",
-        ".claude/skills/smart-routing/SKILL.md": "220B59B340B1758553C2BC03EAA55B4DF50170E5401A20B7BDBFED1614F82613"
+        ".agents/skills/smart-routing/SKILL.md": "9E770582A35CF2D7604840706E1107FAFB597CDADBB47192DA2AC27DF0602C07",
+        ".claude/skills/smart-routing/SKILL.md": "9E770582A35CF2D7604840706E1107FAFB597CDADBB47192DA2AC27DF0602C07"
       }
     },
     "skill:design-chief": {
