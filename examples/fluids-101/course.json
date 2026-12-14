@@ -58,7 +58,7 @@
       },
       {
         "label": "L3 · From Pressure Difference to Airspeed",
-        "href": "L3_Study_Report.html#read-the-lesson-15-min",
+        "href": "L3_Study_Report.html#read-the-lesson",
         "note": "Weekly worked calculation built directly on Primer §§1, 3, and 4."
       }
     ]
@@ -111,7 +111,7 @@
       "related": [
         {
           "label": "L3 · Worked Airspeed Calculation",
-          "href": "L3_Study_Report.html#worked-example-and-exam-style-practice-15-min",
+          "href": "L3_Study_Report.html#worked-example-and-exam-style-practice",
           "note": "Step-by-step numerical application of tare subtraction and Bernoulli inversion."
         },
         {
@@ -222,7 +222,7 @@
           "label": "L1 Slides · Slides 1–4",
           "href": "L1_Slides.html#slide-1",
           "status": "verified",
-          "note": "Verified demo slides cited inline in this lesson"
+          "note": "Verified demo slides cited inline; pairs the reused Pitot-static probe schematic with an original demo calibration and drift-sensitivity graph"
         },
         {
           "label": "L3 Practice Slide · Slide 1",

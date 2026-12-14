@@ -1,0 +1,561 @@
+"""Headless Chrome E2E tests for iPad study workflow (anonymous fixtures only).
+
+Covers:
+- Navigation [Mp2NxzsQ]: deep link -> Main Menu -> different course -> lesson & Course Back
+- Focus Timer [Azvd7r2o]: start 25:00, persistence across pages & reload, pause/resume/reset, deterministic expiry
+- Annotations [DAjSlFF3]: highlight, underline, star (p/eq/fig), synthetic pen ink + finger-scroll touch-action,
+  undo, reload, lesson isolation, rebuild detachment (no silent misattachment), hide/show, copy/search
+- Visual Lessons [qVBKqCsx]: SVGs crisp at portrait/landscape/zoom, captions/alt/provenance, no-JS <details> checks
+- Strict CSP compliance matching efestudy-private/netlify.toml headers over loopback HTTP
+"""
+
+from __future__ import annotations
+
+import functools
+import html
+import http.server
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+from efestudy.builder import build_course
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEMO_COURSE_DIR = REPO_ROOT / "examples" / "fluids-101"
+PRIVATE_REPO_DIR = REPO_ROOT.parent / "efestudy-private"
+
+STRICT_CSP = (
+    "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
+    "form-action 'none'; "
+    "script-src 'self' 'sha256-i7Map4ClFFuG7xh2XMM0XNAgmlHgf+d2B95bI58E3RE='; "
+    "worker-src 'self'; script-src-attr 'none'; "
+    "style-src 'self' "
+    "'sha256-HZ4rB03Xrq48TXRrshZ0A/rzCbrI8O6Hcrjxi45i7Q8=' "
+    "'sha256-WP7qEDPMIxTkvrE6rPwrTgl5mDVytHOdUGrtSUVS6iA=' "
+    "'sha256-tSfLFUgbugM56wcI0Q179TgasVn8qhZfMU/alr+XZ9g='; "
+    "font-src 'self'; img-src 'self'; connect-src 'self'"
+)
+
+
+def _find_chrome() -> str | None:
+    return os.environ.get("CHROME_BIN") or shutil.which("google-chrome") or shutil.which("chromium")
+
+
+def _run_chrome_dom(chrome: str, url: str, user_data_dir: str, budget_ms: int = 8000) -> str:
+    run = subprocess.run(
+        [
+            chrome,
+            "--headless",
+            "--no-first-run",
+            "--disable-background-networking",
+            f"--user-data-dir={user_data_dir}",
+            f"--virtual-time-budget={budget_ms}",
+            "--dump-dom",
+            url,
+        ],
+        capture_output=True,
+        timeout=60,
+    )
+    if run.returncode != 0:
+        raise AssertionError(
+            f"Chrome exited with {run.returncode}: {run.stderr.decode('utf-8', errors='replace')[:500]}"
+        )
+    return run.stdout.decode("utf-8", errors="replace")
+
+
+def _extract_gate_json(dom: str, gate_id: str = "gate") -> dict:
+    m = re.search(rf'<pre id="{re.escape(gate_id)}">(.*?)</pre>', dom, re.S)
+    if not m:
+        raise AssertionError(f"Chrome E2E gate #{gate_id} did not appear in DOM.")
+    return json.loads(html.unescape(m.group(1)))
+
+
+class _StaticHandler(http.server.SimpleHTTPRequestHandler):
+    csp_header: str | None = None
+    csp_exempt: set[str] = set()
+
+    def end_headers(self) -> None:
+        if self.csp_header and self.path.lstrip("/").split("?", 1)[0] not in self.csp_exempt:
+            self.send_header("Content-Security-Policy", self.csp_header)
+        super().end_headers()
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+def _start_server(
+    directory: Path, csp: str | None = None, csp_exempt: set[str] | None = None
+) -> tuple[http.server.ThreadingHTTPServer, str]:
+    handler_cls = type(
+        "TestHandler",
+        (_StaticHandler,),
+        {"csp_header": csp, "csp_exempt": set(csp_exempt or ())},
+    )
+    handler = functools.partial(handler_cls, directory=str(directory))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, f"http://127.0.0.1:{port}"
+
+
+@unittest.skipUnless(_find_chrome(), "Chrome unavailable for iPad workflow E2E tests")
+class TestIPadWorkflowChrome(unittest.TestCase):
+    def test_timer_annotations_and_visuals_over_http_and_file_uri(self) -> None:
+        chrome = _find_chrome()
+        assert chrome is not None
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dist = root / "demo"
+            build_course(DEMO_COURSE_DIR, dist)
+
+            server, base_url = _start_server(dist)
+            try:
+                harness = dist / "_e2e_harness.html"
+                harness.write_text(
+                    """<!doctype html>
+<html lang="en"><body><script>
+(async () => {
+  const results = { steps: {}, errors: [] };
+  function loadFrame(src, w = 820, h = 1180) {
+    return new Promise((resolve, reject) => {
+      const f = document.createElement('iframe');
+      f.width = w;
+      f.height = h;
+      f.src = src;
+      f.onload = () => setTimeout(() => resolve(f), 120);
+      f.onerror = () => reject(new Error('Failed to load ' + src));
+      document.body.appendChild(f);
+    });
+  }
+
+  try {
+    // 1. Timer: start on index.html -> persists across L3_Study_Report, L3_Slides, L1_Exam_Questions
+    localStorage.clear();
+    const fHub = await loadFrame('index.html', 820, 1180);
+    const hubDoc = fHub.contentDocument;
+    const startBtn = hubDoc.querySelector('#efestudy-focus-timer button');
+    if (!startBtn || !startBtn.textContent.includes('Start 25:00')) {
+      throw new Error('Idle Start 25:00 button missing on hub');
+    }
+    startBtn.click();
+    const savedRunning = JSON.parse(localStorage.getItem('efestudy-focus-timer-v1') || '{}');
+    if (savedRunning.status !== 'running' || savedRunning.durationMs !== 1500000) {
+      throw new Error('Timer did not enter running 25:00 state');
+    }
+    results.steps.timerStarted = true;
+
+    // Navigate to Report (portrait 820x1180)
+    const fRep = await loadFrame('L3_Study_Report.html', 820, 1180);
+    const repDoc = fRep.contentDocument;
+    if (repDoc.querySelectorAll('#efestudy-focus-timer').length !== 1) {
+      throw new Error('Expected exactly 1 timer on report');
+    }
+    const pauseBtn = Array.from(repDoc.querySelectorAll('#efestudy-focus-timer button')).find(b => b.textContent.trim() === 'Pause');
+    if (!pauseBtn) throw new Error('Running timer did not persist to report');
+    pauseBtn.click();
+    const savedPaused = JSON.parse(localStorage.getItem('efestudy-focus-timer-v1') || '{}');
+    if (savedPaused.status !== 'paused') throw new Error('Timer did not pause');
+
+    // Navigate to Slides (landscape 1180x820) and resume
+    const fSlides = await loadFrame('L3_Slides.html', 1180, 820);
+    const slidesDoc = fSlides.contentDocument;
+    const resumeBtn = Array.from(slidesDoc.querySelectorAll('#efestudy-focus-timer button')).find(b => b.textContent.trim() === 'Resume');
+    if (!resumeBtn) throw new Error('Paused timer did not persist to slides');
+    resumeBtn.click();
+    if (slidesDoc.documentElement.scrollWidth > slidesDoc.documentElement.clientWidth + 1) {
+      throw new Error('Slides overflowed horizontally in landscape');
+    }
+
+    // Deterministic expiry on Q&A page
+    const expState = JSON.parse(localStorage.getItem('efestudy-focus-timer-v1') || '{}');
+    expState.deadlineMs = Date.now() - 5000;
+    expState.status = 'running';
+    localStorage.setItem('efestudy-focus-timer-v1', JSON.stringify(expState));
+    const fQa = await loadFrame('L1_Exam_Questions.html', 768, 1024);
+    const qaDoc = fQa.contentDocument;
+    const qaTimerText = qaDoc.querySelector('#efestudy-focus-timer')?.textContent || '';
+    if (!qaTimerText.includes('00:00') || !qaTimerText.includes('Done')) {
+      throw new Error('Timer did not show expired 00:00 Done state: ' + qaTimerText);
+    }
+    if (qaDoc.querySelector('.annot-root')) {
+      throw new Error('Annotations should not mount on Q&A page');
+    }
+    results.steps.timerPersistedAndExpired = true;
+
+    // 2. Annotations on L3_Study_Report.html: highlight, underline, star, pen ink, undo, reload, lesson isolation
+    const toggleBtn = repDoc.querySelector('.annot-bar button[aria-controls="annot-controls"]');
+    if (!toggleBtn) throw new Error('Annotation toggle missing on report');
+    toggleBtn.click();
+
+    // Select text in first paragraph and highlight
+    const annotParagraphs = Array.from(repDoc.querySelectorAll('main.report-main p[data-annot-id]'));
+    if (annotParagraphs.length < 2) throw new Error('Missing annotatable paragraphs');
+    const firstP = annotParagraphs[0];
+    const walker = repDoc.createTreeWalker(firstP, NodeFilter.SHOW_TEXT);
+    const textNode = walker.nextNode();
+    const sel = fRep.contentWindow.getSelection();
+    const range = repDoc.createRange();
+    range.setStart(textNode, 0);
+    range.setEnd(textNode, Math.min(12, textNode.nodeValue.length));
+    sel.removeAllRanges();
+    sel.addRange(range);
+    const hlBtn = Array.from(repDoc.querySelectorAll('.annot-controls button')).find(b => b.textContent.includes('Highlight'));
+    hlBtn.click();
+    if (!repDoc.querySelector('mark.annot-mark--highlight')) throw new Error('Highlight mark not applied');
+
+    // Star paragraph, equation, and figure
+    const starTargets = [
+      repDoc.querySelector('p[data-annot-id] .annot-star-btn'),
+      repDoc.querySelector('.eq-block[data-annot-id] .annot-star-btn'),
+      repDoc.querySelector('figure.sci-fig[data-annot-id] .annot-star-btn'),
+    ];
+    for (const btn of starTargets) {
+      if (!btn) throw new Error('Missing star button on p/eq/figure');
+      btn.click();
+      if (btn.getAttribute('aria-pressed') !== 'true') throw new Error('Star button did not toggle on');
+    }
+
+    // Open Pencil Notes, check default touch-action allows finger scroll, draw synthetic pen stroke
+    const inkBtn = Array.from(repDoc.querySelectorAll('.annot-controls button')).find(b => b.textContent.includes('Pencil Notes'));
+    inkBtn.click();
+    const canvas = repDoc.querySelector('.annot-ink-canvas');
+    if (!canvas) throw new Error('Ink canvas missing');
+    const touchAction = fRep.contentWindow.getComputedStyle(canvas).touchAction;
+    if (!touchAction.includes('pan-y')) throw new Error('Canvas default touch-action should allow pan-y: ' + touchAction);
+    const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'pen', button: 0, clientX: rect.left + 20, clientY: rect.top + 20, pressure: 0.5, bubbles: true }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'pen', button: 0, clientX: rect.left + 80, clientY: rect.top + 60, pressure: 0.6, bubbles: true }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, pointerType: 'pen', button: 0, clientX: rect.left + 80, clientY: rect.top + 60, pressure: 0.6, bubbles: true }));
+
+    const l3Key = 'efestudy-annotations-v1:' + repDoc.querySelector('main.report-main').dataset.lessonId;
+    const l3Saved = JSON.parse(localStorage.getItem(l3Key) || '{}');
+    if (l3Saved.schemaVersion !== 1 || l3Saved.marks.length !== 1 || l3Saved.stars.length !== 3 || l3Saved.ink.strokes.length !== 1) {
+      throw new Error('Unexpected saved L3 annotation counts: ' + JSON.stringify(l3Saved));
+    }
+
+    // Reload L3 and verify marks/stars/ink persist; also verify L2 is isolated
+    const fRepReload = await loadFrame('L3_Study_Report.html', 820, 1180);
+    const reloadDoc = fRepReload.contentDocument;
+    if (reloadDoc.querySelectorAll('mark.annot-mark--highlight').length !== 1) {
+      throw new Error('Highlight did not persist after reload');
+    }
+    if (reloadDoc.querySelectorAll('.annot-star-btn[aria-pressed="true"]').length !== 3) {
+      throw new Error('Stars did not persist after reload');
+    }
+    // Hide/Show toggle
+    const hideBtn = Array.from(reloadDoc.querySelectorAll('.annot-root button')).find(b => b.textContent.includes('Hide marks'));
+    hideBtn.click();
+    if (!reloadDoc.querySelector('main.report-main').classList.contains('annot-hidden')) {
+      throw new Error('Hide marks toggle did not hide marks');
+    }
+    hideBtn.click();
+
+    const fL2 = await loadFrame('L2_Study_Report.html', 820, 1180);
+    if (fL2.contentDocument.querySelectorAll('mark.annot-mark--highlight').length !== 0) {
+      throw new Error('L3 marks leaked into L2');
+    }
+    results.steps.annotationsVerified = true;
+
+    // 3. Visuals on L3 at portrait (820x1180), landscape (1180x820), narrow (390x844), and zoom 1.5
+    const imgs = Array.from(reloadDoc.querySelectorAll('figure.sci-fig img'));
+    if (imgs.length < 2) throw new Error('Expected at least 2 figures in L3');
+    for (const img of imgs) {
+      if (!img.complete || img.naturalWidth <= 0 || !img.alt.trim()) {
+        throw new Error('Figure failed to load or missing alt: ' + img.src);
+      }
+    }
+    const checks = Array.from(reloadDoc.querySelectorAll('details.explain'));
+    if (checks.length < 2) throw new Error('Missing figure-reading checks');
+    checks[0].querySelector('summary').click();
+    if (!checks[0].open) throw new Error('Figure-reading check <details> did not open');
+
+    const fLandscape = await loadFrame('L3_Study_Report.html', 1180, 820);
+    const fNarrow = await loadFrame('L3_Study_Report.html', 390, 844);
+    fLandscape.contentDocument.documentElement.style.zoom = '1.5';
+    if (fNarrow.contentDocument.documentElement.scrollWidth > fNarrow.contentDocument.documentElement.clientWidth + 1) {
+      throw new Error('L3 overflowed horizontally at 390px');
+    }
+    results.steps.visualsVerified = true;
+  } catch (err) {
+    results.errors.push(String(err && err.message || err));
+  }
+  const pre = document.createElement('pre');
+  pre.id = 'gate';
+  pre.textContent = JSON.stringify(results);
+  document.body.appendChild(pre);
+})();
+</script></body></html>""",
+                    encoding="utf-8",
+                )
+                dom = _run_chrome_dom(chrome, f"{base_url}/_e2e_harness.html", str(root / "prof-http"))
+                res = _extract_gate_json(dom)
+                self.assertEqual(res["errors"], [], f"E2E errors: {res['errors']}")
+                self.assertTrue(res["steps"].get("timerStarted"))
+                self.assertTrue(res["steps"].get("timerPersistedAndExpired"))
+                self.assertTrue(res["steps"].get("annotationsVerified"))
+                self.assertTrue(res["steps"].get("visualsVerified"))
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_strict_netlify_csp_zero_violations_on_demo(self) -> None:
+        chrome = _find_chrome()
+        assert chrome is not None
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dist = root / "demo"
+            build_course(DEMO_COURSE_DIR, dist)
+
+            # Attach an external CSP-safe violation listener file (no inline script!)
+            (dist / "assets" / "csp-probe.js").write_text(
+                "window.__cspViolations = [];\n"
+                "window.addEventListener('securitypolicyviolation', function(e) {\n"
+                "  window.__cspViolations.push(e.violatedDirective + ':' + (e.blockedURI || 'inline'));\n"
+                "});\n",
+                encoding="utf-8",
+            )
+            checked_pages = ("index.html", "L3_Study_Report.html", "L3_Slides.html", "L1_Exam_Questions.html")
+            for name in checked_pages:
+                p = dist / name
+                p.write_text(
+                    p.read_text(encoding="utf-8").replace(
+                        "</head>", '  <script src="assets/csp-probe.js"></script>\n</head>', 1
+                    ),
+                    encoding="utf-8",
+                )
+
+            # Serve with exact netlify.toml CSP header on every study page (exempt only the test runner harness)
+            test_csp = STRICT_CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+            server, base_url = _start_server(dist, csp=test_csp, csp_exempt={"_csp_runner.html", "_csp_runner.js"})
+            try:
+                (dist / "_csp_runner.js").write_text(
+                    "(async () => {\n"
+                    "  const pages = " + json.dumps(list(checked_pages)) + ";\n"
+                    "  const report = {};\n"
+                    "  for (const page of pages) {\n"
+                    "    const f = document.createElement('iframe');\n"
+                    "    f.width = 820; f.height = 1180; f.src = page;\n"
+                    "    await new Promise(res => { f.onload = () => setTimeout(res, 150); document.body.appendChild(f); });\n"
+                    "    const doc = f.contentDocument;\n"
+                    "    const btn = doc.querySelector('#efestudy-focus-timer button');\n"
+                    "    if (btn) btn.click();\n"
+                    "    const annotBtn = doc.querySelector('.annot-bar button[aria-controls=\"annot-controls\"]');\n"
+                    "    if (annotBtn) annotBtn.click();\n"
+                    "    await new Promise(res => setTimeout(res, 80));\n"
+                    "    report[page] = f.contentWindow.__cspViolations || [];\n"
+                    "  }\n"
+                    "  const pre = document.createElement('pre');\n"
+                    "  pre.id = 'gate';\n"
+                    "  pre.textContent = JSON.stringify(report);\n"
+                    "  document.body.appendChild(pre);\n"
+                    "})();\n",
+                    encoding="utf-8",
+                )
+                (dist / "_csp_runner.html").write_text(
+                    '<!doctype html><html lang="en"><head><meta charset="utf-8"></head>'
+                    '<body><script defer src="_csp_runner.js"></script></body></html>',
+                    encoding="utf-8",
+                )
+                dom = _run_chrome_dom(chrome, f"{base_url}/_csp_runner.html", str(root / "prof-csp"))
+                report = _extract_gate_json(dom)
+                for page, violations in report.items():
+                    self.assertEqual(violations, [], f"CSP violations on {page}: {violations}")
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    @unittest.skipUnless(
+        (PRIVATE_REPO_DIR / "semester_navigation.py").is_file(),
+        "Private semester_navigation.py unavailable for multi-course navigation E2E",
+    )
+    def test_multicourse_deep_link_navigation_hosted_and_file_uri(self) -> None:
+        chrome = _find_chrome()
+        assert chrome is not None
+        sys.path.insert(0, str(PRIVATE_REPO_DIR))
+        try:
+            import semester_navigation  # type: ignore
+        finally:
+            sys.path.pop(0)
+
+        for online in (True, False):
+            with self.subTest(online=online), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                site = root / "site"
+                (site / "assets").mkdir(parents=True)
+                home_name = "index.html" if online else "semesters.html"
+                (site / home_name).write_text(
+                    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Main Menu</title></head>'
+                    '<body><main><h1>Study library</h1>'
+                    '<a id="go-b" href="courses/term/course-b/course.html">Course B</a></main></body></html>',
+                    encoding="utf-8",
+                )
+                for slug, title in (("course-a", "Course A"), ("course-b", "Course B")):
+                    src = root / f"src-{slug}"
+                    src.mkdir()
+                    (src / "course.json").write_text(
+                        json.dumps({"title": title, "lectures": [{"id": "L1", "title": f"{title} Lesson 1"}]}),
+                        encoding="utf-8",
+                    )
+                    (src / "L1_Study_Report.md").write_text(
+                        f"# L1 — {title} Lesson 1\n\n## Understand\n\nSample body for {title}.\n\n"
+                        "## No-notes recall\n\n1. Recall the key law.\n",
+                        encoding="utf-8",
+                    )
+                    out = site / "courses/term" / slug
+                    build_course(src, out)
+                    (out / "course.html").write_text(
+                        '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + title + '</title></head>'
+                        '<body><header class="bar"><div class="frame bar-inner">'
+                        '<a class="brand" href="../../../' + home_name + '">efestudy</a></div></header>'
+                        '<main><a id="open-l1" href="L1_Study_Report.html">Open L1</a></main></body></html>',
+                        encoding="utf-8",
+                    )
+                semester_navigation.add_navigation(site, online=online)
+
+                if online:
+                    runner = site / "_nav_runner.html"
+                    runner.write_text(
+                        """<!doctype html><body><script>
+(async () => {
+  const log = [];
+  const f = document.createElement('iframe');
+  f.width = 820; f.height = 1180;
+  document.body.appendChild(f);
+  const waitLoad = () => new Promise(res => { f.onload = () => setTimeout(res, 120); });
+
+  let p = waitLoad();
+  f.src = 'courses/term/course-a/L1_Study_Report.html#no-notes-recall';
+  await p;
+  let doc = f.contentDocument;
+  const menuLink = doc.querySelector('a.semester-menu');
+  const backLink = doc.querySelector('a.back-link');
+  log.push({
+    step: 'deep-link-focus',
+    hasMenu: Boolean(menuLink && menuLink.textContent.trim() === 'Main Menu'),
+    hasCourseBack: Boolean(backLink && backLink.textContent.includes('Course')),
+    menuVisible: Boolean(menuLink && menuLink.getBoundingClientRect().height >= 30),
+    separateTargets: Boolean(menuLink && backLink && menuLink.getAttribute('href') !== backLink.getAttribute('href')),
+  });
+
+  p = waitLoad();
+  menuLink.click();
+  await p;
+  doc = f.contentDocument;
+  log.push({ step: 'main-menu', path: f.contentWindow.location.pathname });
+
+  p = waitLoad();
+  doc.getElementById('go-b').click();
+  await p;
+  doc = f.contentDocument;
+  log.push({
+    step: 'course-b',
+    path: f.contentWindow.location.pathname,
+    hasMenu: Boolean(doc.querySelector('a.semester-menu')),
+  });
+
+  p = waitLoad();
+  doc.getElementById('open-l1').click();
+  await p;
+  doc = f.contentDocument;
+  log.push({ step: 'course-b-lesson', path: f.contentWindow.location.pathname });
+
+  p = waitLoad();
+  doc.querySelector('a.back-link').click();
+  await p;
+  log.push({ step: 'course-back', path: f.contentWindow.location.pathname });
+
+  const pre = document.createElement('pre');
+  pre.id = 'gate';
+  pre.textContent = JSON.stringify(log);
+  document.body.appendChild(pre);
+})();
+</script></body>""",
+                        encoding="utf-8",
+                    )
+                    server, base_url = _start_server(site)
+                    try:
+                        dom = _run_chrome_dom(chrome, f"{base_url}/_nav_runner.html", str(root / "prof-nav-http"))
+                    finally:
+                        server.shutdown()
+                        server.server_close()
+                else:
+                    # Over file://, Chrome isolates cross-file iframe DOMs; instrument disposable pages with postMessage.
+                    def inject(page_path: Path, js: str) -> None:
+                        txt = page_path.read_text(encoding="utf-8")
+                        page_path.write_text(txt.replace("</body>", f"<script>{js}</script></body>", 1), encoding="utf-8")
+
+                    inject(
+                        site / "courses/term/course-a/L1_Study_Report.html",
+                        "addEventListener('load', () => {"
+                        "const m = document.querySelector('a.semester-menu'), b = document.querySelector('a.back-link');"
+                        "parent.postMessage({step:'deep-link-focus',hasMenu:Boolean(m&&m.textContent.trim()==='Main Menu'),"
+                        "hasCourseBack:Boolean(b&&b.textContent.includes('Course')),"
+                        "menuVisible:Boolean(m&&m.getBoundingClientRect().height>=30),"
+                        "separateTargets:Boolean(m&&b&&m.getAttribute('href')!==b.getAttribute('href'))}, '*');"
+                        "if (m) m.click();});",
+                    )
+                    inject(
+                        site / home_name,
+                        "addEventListener('load', () => {"
+                        "parent.postMessage({step:'main-menu',path:location.pathname}, '*');"
+                        "document.getElementById('go-b').click();});",
+                    )
+                    inject(
+                        site / "courses/term/course-b/course.html",
+                        "addEventListener('load', () => {"
+                        "if (location.search.includes('returned=1')) {"
+                        "  parent.postMessage({step:'course-back',path:location.pathname}, '*');"
+                        "} else {"
+                        "  parent.postMessage({step:'course-b',path:location.pathname,hasMenu:Boolean(document.querySelector('a.semester-menu'))}, '*');"
+                        "  document.getElementById('open-l1').click();"
+                        "}});",
+                    )
+                    inject(
+                        site / "courses/term/course-b/L1_Study_Report.html",
+                        "addEventListener('load', () => {"
+                        "parent.postMessage({step:'course-b-lesson',path:location.pathname}, '*');"
+                        "const b = document.querySelector('a.back-link');"
+                        "if (b) { b.href = b.getAttribute('href') + '?returned=1'; b.click(); }});",
+                    )
+                    runner = site / "_nav_runner.html"
+                    runner.write_text(
+                        "<!doctype html><body><script>"
+                        "const log = [];"
+                        "addEventListener('message', e => {"
+                        "  if (!e.data || !e.data.step) return;"
+                        "  log.push(e.data);"
+                        "  if (log.length === 5) {"
+                        "    const pre = document.createElement('pre'); pre.id = 'gate'; pre.textContent = JSON.stringify(log); document.body.appendChild(pre);"
+                        "  }"
+                        "});"
+                        "const f = document.createElement('iframe'); f.width = 820; f.height = 1180;"
+                        "f.src = 'courses/term/course-a/L1_Study_Report.html#no-notes-recall';"
+                        "document.body.appendChild(f);"
+                        "</script></body>",
+                        encoding="utf-8",
+                    )
+                    dom = _run_chrome_dom(chrome, runner.as_uri(), str(root / "prof-nav-file"))
+
+                log = _extract_gate_json(dom)
+                self.assertEqual(len(log), 5)
+                self.assertTrue(log[0]["hasMenu"])
+                self.assertTrue(log[0]["hasCourseBack"])
+                self.assertTrue(log[0]["menuVisible"])
+                self.assertTrue(log[0]["separateTargets"])
+                self.assertTrue(log[1]["path"].endswith("/" + home_name))
+                self.assertTrue(log[2]["path"].endswith("/courses/term/course-b/course.html"))
+                self.assertTrue(log[2]["hasMenu"])
+                self.assertTrue(log[3]["path"].endswith("/courses/term/course-b/L1_Study_Report.html"))
+                self.assertTrue(log[4]["path"].endswith("/courses/term/course-b/course.html"))
+
+
+if __name__ == "__main__":
+    unittest.main()

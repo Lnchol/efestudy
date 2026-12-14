@@ -88,6 +88,18 @@ class TestMarkdownEngine(unittest.TestCase):
         self.assertIn('<details class="explain"><summary>Why tare before runs?</summary>', html_out)
         self.assertIn("$q \\propto U^2$", html_out)
 
+    def test_figure_directive_supports_explicit_alt_and_async_decoding(self) -> None:
+        html_two, _ = render_markdown(":::figure figures/plot.svg | Short caption")
+        self.assertIn('alt="Short caption"', html_two)
+        self.assertIn('loading="lazy" decoding="async"', html_two)
+
+        html_three, _ = render_markdown(
+            ":::figure figures/plot.svg | Caption with $q = \\frac{1}{2}\\rho U^2$ | Accessible alt text for plot"
+        )
+        self.assertIn('alt="Accessible alt text for plot"', html_three)
+        self.assertIn("Caption with $q = \\frac{1}{2}\\rho U^2$", html_three)
+        self.assertIn('loading="lazy" decoding="async"', html_three)
+
     def test_source_directive_verified_missing_and_blocks_private_pdfs(self) -> None:
         md = (
             ":::source L1 Slides · Slide 3 | L1_Slides.html#slide-3 | Hysteresis $|V_{\\text{up}} - V_{\\text{down}}|$\n\n"
@@ -263,8 +275,29 @@ class TestEndToEndBuilds(unittest.TestCase):
             self.assertIn('class="reveal-btn" aria-expanded="false"', practice_html)
             self.assertIn('class="study-recall" aria-labelledby="no-notes-recall"', lesson_html)
             self.assertIn('href="#study-notes"', lesson_html)
+            # Focus timer assets on all pages; annotation assets & stable IDs on reports only
+            for page_html in (hub_html, lesson_html, practice_html):
+                self.assertIn('href="assets/focus-timer.css"', page_html)
+                self.assertIn('src="assets/focus-timer.js"', page_html)
+            self.assertIn('href="assets/annotations.css"', lesson_html)
+            self.assertIn('src="assets/annotations.js"', lesson_html)
+            self.assertIn('data-page-kind="report"', lesson_html)
+            self.assertIn('data-lesson-id="experimental-fluid-mechanics-101:L3:report"', lesson_html)
+            self.assertRegex(lesson_html, r'data-content-hash="[0-9a-f]{16}"')
+            self.assertNotIn('src="assets/annotations.js"', hub_html)
+            # No Pomodoro instructions or printed timing labels in L3
+            for banned in ("Pomodoro", "25 min", "15 min", "5 min", "10 min", "Break ("):
+                self.assertNotIn(banned, lesson_html)
+            # Visual-first pilot: reused schematic + original calibration graph + no-JS figure checks
+            self.assertIn('src="assets/img/diag_pressures.svg"', lesson_html)
+            self.assertIn('src="assets/img/diag_airspeed_calibration.svg"', lesson_html)
+            self.assertIn("Figure-reading check:", lesson_html)
+            self.assertGreaterEqual(lesson_html.count('<details class="explain"><summary>Figure-reading check:'), 2)
             oral_html = (dist_dir / "L1_Exam_Questions.html").read_text(encoding="utf-8")
             self.assertNotIn('class="study-recall"', oral_html)
+            self.assertIn('data-page-kind="qa"', oral_html)
+            self.assertNotIn('src="assets/annotations.js"', oral_html)
+            self.assertIn('src="assets/focus-timer.js"', oral_html)
 
             for name in ("fonts/fonts.css", "katex/katex.min.css"):
                 stylesheet = dist_dir / "assets" / name

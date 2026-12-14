@@ -20,6 +20,8 @@ from efestudy.markdown_engine import (
 
 STUDY_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/focus-timer.css">
+  <script defer src="assets/focus-timer.js"></script>
   <script>
     if (location.protocol === 'https:' || location.protocol === 'http:') {
       var tabMotion = document.createElement('style');

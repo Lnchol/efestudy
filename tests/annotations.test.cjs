@@ -1,0 +1,342 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const annot = require('../templates/assets/annotations.js');
+
+function createMockStorage(initial) {
+  const map = new Map(Object.entries(initial || {}));
+  return {
+    getItem(key) {
+      return map.has(key) ? map.get(key) : null;
+    },
+    setItem(key, value) {
+      map.set(key, String(value));
+    },
+    removeItem(key) {
+      map.delete(key);
+    },
+    keys() {
+      return Array.from(map.keys());
+    }
+  };
+}
+
+function createThrowingStorage() {
+  return {
+    getItem() {
+      throw new Error('SecurityError: storage blocked on file://');
+    },
+    setItem() {
+      throw new Error('SecurityError: storage blocked on file://');
+    }
+  };
+}
+
+test('schema v1 roundtrip and corrupted storage sanitization', () => {
+  const storage = createMockStorage();
+  const rec = annot.createEmptyRecord('week-01-bernoulli', 'hash-v1');
+  rec.hidden = true;
+  rec.marks.push({
+    id: 'm1',
+    kind: 'highlight',
+    blockId: 'intro:paragraph:0',
+    blockHash: annot.fnv1aHex('Pressure drops as velocity increases.'),
+    quote: 'velocity increases',
+    prefix: 'Pressure drops as ',
+    suffix: '.',
+    note: 'Key conservation idea',
+    createdAt: '2026-01-01T00:00:00.000Z'
+  });
+  rec.stars.push({
+    id: 's1',
+    blockId: 'intro:equation:0',
+    blockHash: annot.fnv1aHex('p + 1/2 rho v^2 = const'),
+    targetKind: 'equation',
+    excerpt: 'p + 1/2 rho v^2 = const',
+    createdAt: '2026-01-01T00:00:00.000Z'
+  });
+  rec.ink.strokes.push({
+    id: 'k1',
+    color: 'accent',
+    width: 2.5,
+    points: [[0.1, 0.2, 0.5], [0.4, 0.5, 0.7]]
+  });
+
+  assert.equal(annot.writeRecordToStorage(storage, rec), true);
+  const loaded = annot.readRecordFromStorage(storage, 'week-01-bernoulli', 'hash-v1');
+  assert.equal(loaded.schemaVersion, annot.SCHEMA_VERSION);
+  assert.equal(loaded.lessonId, 'week-01-bernoulli');
+  assert.equal(loaded.hidden, true);
+  assert.equal(loaded.marks.length, 1);
+  assert.equal(loaded.marks[0].note, 'Key conservation idea');
+  assert.equal(loaded.stars.length, 1);
+  assert.equal(loaded.stars[0].targetKind, 'equation');
+  assert.equal(loaded.ink.strokes.length, 1);
+  assert.deepEqual(loaded.ink.strokes[0].points[0], [0.1, 0.2, 0.5]);
+
+  // Corrupted JSON falls back cleanly to empty schema v1
+  storage.setItem(annot.storageKeyForLesson('corrupt-json'), '{not valid json');
+  const fromCorrupt = annot.readRecordFromStorage(storage, 'corrupt-json', 'h2');
+  assert.equal(fromCorrupt.schemaVersion, 1);
+  assert.deepEqual(fromCorrupt.marks, []);
+  assert.deepEqual(fromCorrupt.stars, []);
+  assert.deepEqual(fromCorrupt.ink.strokes, []);
+
+  // Wrong schemaVersion resets cleanly
+  const wrongVer = annot.sanitizeRecord({ schemaVersion: 99, marks: [{ id: 'x' }] }, 'l1', 'h1');
+  assert.equal(wrongVer.schemaVersion, 1);
+  assert.deepEqual(wrongVer.marks, []);
+
+  // Partially malformed entries are stripped while valid entries survive
+  const mixed = annot.sanitizeRecord({
+    schemaVersion: 1,
+    lessonId: 'l1',
+    contentHash: 'h1',
+    marks: [
+      { id: 'bad1', kind: 'rainbow', blockId: 'a', blockHash: 'b', quote: 'q' },
+      { id: 'good1', kind: 'underline', blockId: 'a', blockHash: 'b', quote: 'valid' }
+    ],
+    stars: [
+      { id: 'badstar', blockId: '', blockHash: '' },
+      { id: 'goodstar', blockId: 'a', blockHash: 'b', targetKind: 'figure', excerpt: 'Fig 1' }
+    ],
+    ink: {
+      contentHash: 'h1',
+      aspectRatio: -5,
+      strokes: [
+        { id: 'empty', color: 'ink', width: 2, points: [] },
+        { id: 'ok', color: 'unknown', width: 999, points: [[1.5, -0.2, 0.8]] }
+      ]
+    }
+  }, 'l1', 'h1');
+  assert.equal(mixed.marks.length, 1);
+  assert.equal(mixed.marks[0].id, 'good1');
+  assert.equal(mixed.stars.length, 1);
+  assert.equal(mixed.stars[0].targetKind, 'figure');
+  assert.equal(mixed.ink.aspectRatio, 1.6);
+  assert.equal(mixed.ink.strokes.length, 1);
+  assert.equal(mixed.ink.strokes[0].color, 'ink');
+  assert.equal(mixed.ink.strokes[0].width, 2.5);
+  assert.deepEqual(mixed.ink.strokes[0].points[0], [1, 0, 0.8]);
+
+  // Restricted storage that throws never crashes
+  const throwing = createThrowingStorage();
+  const safeLoad = annot.readRecordFromStorage(throwing, 'l1', 'h1');
+  assert.equal(safeLoad.schemaVersion, 1);
+  assert.equal(annot.writeRecordToStorage(throwing, safeLoad), false);
+});
+
+test('findQuoteRange disambiguates duplicate words using prefix and suffix', () => {
+  const text = 'In steady flow, the flow velocity rises when the flow area narrows.';
+  const firstIdx = text.indexOf('flow');
+  const secondIdx = text.indexOf('flow', firstIdx + 1);
+  const thirdIdx = text.indexOf('flow', secondIdx + 1);
+
+  const matchSecond = annot.findQuoteRange(text, 'flow', 'steady flow, the ', ' velocity rises');
+  assert.deepEqual(matchSecond, { start: secondIdx, end: secondIdx + 4 });
+
+  const matchThird = annot.findQuoteRange(text, 'flow', 'rises when the ', ' area narrows.');
+  assert.deepEqual(matchThird, { start: thirdIdx, end: thirdIdx + 4 });
+
+  const missing = annot.findQuoteRange(text, 'turbulence', '', '');
+  assert.equal(missing, null);
+});
+
+test('rebuild safety: changed block detaches marks & stars without misattachment while unchanged blocks anchor', () => {
+  const oldP0 = 'Reynolds number compares inertial forces to viscous forces.';
+  const oldP1 = 'Laminar pipe flow has a parabolic velocity profile.';
+  const oldHash0 = annot.fnv1aHex(annot.normalizeText(oldP0));
+  const oldHash1 = annot.fnv1aHex(annot.normalizeText(oldP1));
+
+  const record = annot.createEmptyRecord('fluids-02', 'build-v1');
+  record.marks.push(
+    {
+      id: 'm-changed',
+      kind: 'highlight',
+      blockId: 'sec1:paragraph:0',
+      blockHash: oldHash0,
+      quote: 'inertial forces',
+      prefix: 'compares ',
+      suffix: ' to viscous',
+      note: '',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    },
+    {
+      id: 'm-unchanged',
+      kind: 'underline',
+      blockId: 'sec1:paragraph:1',
+      blockHash: oldHash1,
+      quote: 'parabolic velocity profile',
+      prefix: 'flow has a ',
+      suffix: '.',
+      note: '',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    }
+  );
+  record.stars.push(
+    {
+      id: 's-changed',
+      blockId: 'sec1:paragraph:0',
+      blockHash: oldHash0,
+      targetKind: 'paragraph',
+      excerpt: oldP0,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    },
+    {
+      id: 's-unchanged',
+      blockId: 'sec1:paragraph:1',
+      blockHash: oldHash1,
+      targetKind: 'paragraph',
+      excerpt: oldP1,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    }
+  );
+
+  // Simulate rebuild: paragraph 0 was edited (even though it still contains "inertial forces"),
+  // and paragraph 1 shifted to index 2 without text changes.
+  const newP0 = 'The Reynolds number relates inertial forces to viscous drag in a duct.';
+  const newBlocks = [
+    {
+      id: 'sec1:paragraph:0',
+      hash: annot.fnv1aHex(annot.normalizeText(newP0)),
+      text: newP0,
+      kind: 'paragraph'
+    },
+    {
+      id: 'sec1:paragraph:2',
+      hash: oldHash1,
+      text: oldP1,
+      kind: 'paragraph'
+    }
+  ];
+
+  const result = annot.reconcileAnnotations(record, newBlocks, 'build-v2');
+
+  // Changed block's highlight & star MUST detach (never silently misattach!)
+  assert.equal(result.detachedMarks.length, 1);
+  assert.equal(result.detachedMarks[0].mark.id, 'm-changed');
+  assert.equal(result.detachedStars.length, 1);
+  assert.equal(result.detachedStars[0].star.id, 's-changed');
+
+  // Unchanged block anchors cleanly even after shifting blockId via unique blockHash fallback
+  assert.equal(result.anchoredMarks.length, 1);
+  assert.equal(result.anchoredMarks[0].mark.id, 'm-unchanged');
+  assert.equal(result.anchoredMarks[0].blockId, 'sec1:paragraph:2');
+  assert.equal(
+    oldP1.slice(result.anchoredMarks[0].start, result.anchoredMarks[0].end),
+    'parabolic velocity profile'
+  );
+  assert.equal(result.anchoredStars.length, 1);
+  assert.equal(result.anchoredStars[0].star.id, 's-unchanged');
+  assert.equal(result.anchoredStars[0].blockId, 'sec1:paragraph:2');
+});
+
+test('ink contentHash mismatch detection on rebuild', () => {
+  const recWithInk = annot.createEmptyRecord('fluids-03', 'hash-old');
+  recWithInk.ink.strokes.push({
+    id: 'k1',
+    color: 'ink',
+    width: 2.5,
+    points: [[0.2, 0.2, 0.5], [0.5, 0.5, 0.5]]
+  });
+
+  const mismatch = annot.reconcileAnnotations(recWithInk, [], 'hash-new');
+  assert.equal(mismatch.inkContentChanged, true);
+
+  const matching = annot.reconcileAnnotations(recWithInk, [], 'hash-old');
+  assert.equal(matching.inkContentChanged, false);
+
+  const emptyInk = annot.createEmptyRecord('fluids-03', 'hash-old');
+  const noStrokes = annot.reconcileAnnotations(emptyInk, [], 'hash-new');
+  assert.equal(noStrokes.inkContentChanged, false);
+});
+
+test('shouldCapturePointer distinguishes pen, mouse, and touch with fingerDraw flag', () => {
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 0 }, false), true);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 0 }, true), true);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'mouse', button: 0 }, false), true);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'mouse', button: 2 }, false), false);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'touch', button: 0 }, false), false);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'touch', button: 0 }, true), true);
+  assert.equal(annot.shouldCapturePointer(null, true), false);
+});
+
+test('hitTestStroke for eraser and createUndoStack push/pop/cap behavior', () => {
+  const stroke = {
+    id: 'k1',
+    color: 'ink',
+    width: 2.5,
+    points: [[0.1, 0.5, 0.5], [0.9, 0.5, 0.5]]
+  };
+
+  assert.equal(annot.hitTestStroke(stroke, 0.5, 0.51, 0.025), true);
+  assert.equal(annot.hitTestStroke(stroke, 0.5, 0.65, 0.025), false);
+
+  const dotStroke = { id: 'k2', color: 'trap', width: 2.5, points: [[0.3, 0.3, 0.5]] };
+  assert.equal(annot.hitTestStroke(dotStroke, 0.31, 0.31, 0.025), true);
+  assert.equal(annot.hitTestStroke(dotStroke, 0.5, 0.5, 0.025), false);
+
+  const stack = annot.createUndoStack(3);
+  assert.equal(stack.canUndo(), false);
+  stack.push({ type: 'a' });
+  stack.push({ type: 'b' });
+  stack.push({ type: 'c' });
+  stack.push({ type: 'd' }); // drops 'a'
+  assert.equal(stack.size(), 3);
+  assert.deepEqual(stack.pop(), { type: 'd' });
+  assert.deepEqual(stack.pop(), { type: 'c' });
+  assert.deepEqual(stack.pop(), { type: 'b' });
+  assert.equal(stack.pop(), null);
+  assert.equal(stack.canUndo(), false);
+});
+
+test('per-lesson storage key isolation between lessonA and lessonB', () => {
+  const storage = createMockStorage();
+  const recA = annot.createEmptyRecord('lessonA', 'hA');
+  recA.marks.push({
+    id: 'mA',
+    kind: 'highlight',
+    blockId: 'intro:paragraph:0',
+    blockHash: '11111111',
+    quote: 'alpha',
+    prefix: '',
+    suffix: '',
+    note: '',
+    createdAt: '2026-01-01T00:00:00.000Z'
+  });
+
+  const recB = annot.createEmptyRecord('lessonB', 'hB');
+  recB.stars.push({
+    id: 'sB',
+    blockId: 'intro:equation:0',
+    blockHash: '22222222',
+    targetKind: 'equation',
+    excerpt: 'E = mc^2',
+    createdAt: '2026-01-01T00:00:00.000Z'
+  });
+
+  annot.writeRecordToStorage(storage, recA);
+  annot.writeRecordToStorage(storage, recB);
+
+  assert.notEqual(annot.storageKeyForLesson('lessonA'), annot.storageKeyForLesson('lessonB'));
+  const loadedA = annot.readRecordFromStorage(storage, 'lessonA', 'hA');
+  const loadedB = annot.readRecordFromStorage(storage, 'lessonB', 'hB');
+
+  assert.equal(loadedA.marks.length, 1);
+  assert.equal(loadedA.stars.length, 0);
+  assert.equal(loadedB.marks.length, 0);
+  assert.equal(loadedB.stars.length, 1);
+});
+
+test('initAnnotations stays inactive on non-report pages (Q&A, Hub, Slides)', () => {
+  const mockDoc = {
+    querySelector(sel) {
+      assert.equal(sel, 'main.report-main[data-page-kind="report"]');
+      return null;
+    }
+  };
+  const result = annot.initAnnotations({ document: mockDoc, window: {} });
+  assert.equal(result, null);
+});

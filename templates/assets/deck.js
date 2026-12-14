@@ -1157,7 +1157,9 @@
             if (
               key &&
               key.indexOf('efestudy-') === 0 &&
-              key !== 'efestudy-theme'
+              key !== 'efestudy-theme' &&
+              key !== 'efestudy-focus-timer-v1' &&
+              key.indexOf('efestudy-annotations-v1:') !== 0
             ) {
               toRemove.push(key);
             }

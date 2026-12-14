@@ -5,6 +5,7 @@ Pure Python 3.10+ standard library — zero external dependencies.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -29,6 +30,19 @@ from efestudy.urls import parse_link, parse_sibling_course_link
 REPORT_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
   <link rel="stylesheet" href="assets/report.css">
   <script defer src="assets/report.js"></script>"""
+
+ANNOTATION_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/annotations.css">
+  <script defer src="assets/annotations.js"></script>"""
+
+
+def _slugify_id(value: str, fallback: str = "course") -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
+    return slug or fallback
+
+
+def _content_hash(text: str) -> str:
+    normalized = re.sub(r"\s+", " ", text).strip()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
 
 
 class _SlideHtmlIndexer(HTMLParser):
@@ -508,6 +522,7 @@ def _render_report_page(
     bundle_root: Optional[Path] = None,
     audience: str = output.PRIVATE,
     anchor_cache: Optional[Dict[Path, set[str]]] = None,
+    course_slug: str = "",
 ) -> List[Dict]:
     md_text = md_path.read_text(encoding="utf-8")
     doc_title, meta_lines, body_md = extract_document_header(md_text)
@@ -542,6 +557,11 @@ def _render_report_page(
     toc_html = _build_toc_html(toc_entries)
     page_title = _format_page_title(short_title, course_meta)
     math_head = math_head_assets(doc_title + meta_html + context_html + body_html + related_html)
+    resolved_course = _slugify_id(
+        course_slug or str(course_meta.get("id") or course_meta.get("title") or "course")
+    )
+    lesson_id = f"{resolved_course}:{lec_id or 'primer'}:report"
+    content_digest = _content_hash(body_md)
 
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -551,13 +571,14 @@ def _render_report_page(
   <title>{html.escape(page_title)}</title>
 {math_head}
 {REPORT_HEAD_ASSETS}
+{ANNOTATION_HEAD_ASSETS}
 </head>
 <body>
 {topbar}
 {SEARCH_MODAL_HTML}
   <div class="report-shell">
 {toc_html}
-    <main class="report-main">
+    <main class="report-main" data-page-kind="report" data-lesson-id="{html.escape(lesson_id, quote=True)}" data-content-hash="{content_digest}">
       <header class="report-header">
         <span class="kicker">{html.escape(kicker)}</span>
         <h1>{render_inline(doc_title)}</h1>
@@ -637,7 +658,7 @@ def _render_qa_page(
 {SEARCH_MODAL_HTML}
   <div class="report-shell">
 {toc_html}
-    <main class="report-main">
+    <main class="report-main" data-page-kind="qa">
       <header class="report-header">
         <span class="kicker">{html.escape(kicker)}</span>
         <h1>{render_inline(doc_title)}</h1>
@@ -948,6 +969,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
         raise FileNotFoundError(f"Missing course.json in {course_dir}")
 
     course_meta = json.loads(config_path.read_text(encoding="utf-8"))
+    course_slug = _slugify_id(str(course_meta.get("id") or course_meta.get("title") or course_dir.name))
     anchor_cache: Dict[Path, set[str]] = {}
     lectures_cfg = course_meta.get("lectures") or []
     for lecture in lectures_cfg:
@@ -994,6 +1016,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
                 bundle_root=bundle_root,
                 audience=audience,
                 anchor_cache=anchor_cache,
+                course_slug=course_slug,
             )
             if p_tags:
                 for rec in recs:
@@ -1046,6 +1069,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
                 bundle_root=bundle_root,
                 audience=audience,
                 anchor_cache=anchor_cache,
+                course_slug=course_slug,
             )
             if lec_tags:
                 for rec in recs:

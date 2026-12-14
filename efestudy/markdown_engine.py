@@ -236,16 +236,22 @@ def map_figure_src(raw_path: str) -> str:
 
 
 def render_figure_directive(arg: str, fig_class: str = "sci-fig") -> str:
-    """Render `:::figure figures/foo.svg | Caption text`."""
-    parts = split_outside_math(arg, maxsplit=1)
+    """Render `:::figure figures/foo.svg | Caption text [| Alt text]`."""
+    parts = split_outside_math(arg, maxsplit=2)
     src_raw = parts[0].strip() if parts else ""
     caption_raw = parts[1].strip() if len(parts) > 1 else ""
+    alt_raw = parts[2].strip() if len(parts) > 2 else ""
     src = map_figure_src(src_raw)
-    alt_text = strip_markdown_plain(caption_raw) if caption_raw else Path(src).stem.replace("_", " ")
+    if alt_raw:
+        alt_text = strip_markdown_plain(alt_raw)
+    elif caption_raw:
+        alt_text = strip_markdown_plain(caption_raw)
+    else:
+        alt_text = Path(src).stem.replace("_", " ")
     cap_html = render_inline(caption_raw) if caption_raw else html.escape(alt_text)
     return (
         f'<figure class="{html.escape(fig_class, quote=True)}">'
-        f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(alt_text, quote=True)}" loading="lazy">'
+        f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(alt_text, quote=True)}" loading="lazy" decoding="async">'
         f"<figcaption>{cap_html}</figcaption>"
         f"</figure>"
     )

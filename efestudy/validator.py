@@ -18,6 +18,10 @@ from efestudy.urls import parse_link, parse_sibling_course_link
 REQUIRED_ASSETS: Tuple[str, ...] = (
     "assets/search-index.js",
     "assets/theme.css",
+    "assets/focus-timer.css",
+    "assets/focus-timer.js",
+    "assets/annotations.css",
+    "assets/annotations.js",
     "assets/report.css",
     "assets/report.js",
     "assets/deck.css",

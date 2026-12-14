@@ -1,0 +1,575 @@
+/* ==========================================================================
+   efestudy — Optional Lesson Annotation Toolbar & Bounded Pencil Ink Layer
+   CSP-safe, offline-first, file:// safe, zero external dependencies.
+   Activates only on <main class="report-main" data-page-kind="report">.
+   ========================================================================== */
+
+:root {
+  --annot-hl-bg: rgba(246, 213, 92, 0.42);
+  --annot-hl-border: rgba(212, 160, 23, 0.55);
+  --annot-ul-color: var(--accent, #0F4C75);
+  --annot-star-active: #B7791F;
+  --annot-star-bg: rgba(183, 121, 31, 0.10);
+  --annot-canvas-bg: #FCFBF8;
+  --annot-canvas-grid: rgba(27, 31, 36, 0.06);
+}
+
+[data-theme="dark"] {
+  --annot-hl-bg: rgba(235, 193, 74, 0.28);
+  --annot-hl-border: rgba(235, 193, 74, 0.48);
+  --annot-ul-color: var(--accent, #5BA4D9);
+  --annot-star-active: #E8B85A;
+  --annot-star-bg: rgba(232, 184, 90, 0.14);
+  --annot-canvas-bg: #151B24;
+  --annot-canvas-grid: rgba(234, 236, 239, 0.07);
+}
+
+/* --- Root Container (mounted right after .report-header) --- */
+
+.annot-root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 0 1.5rem;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  color: var(--ink, #1B1F24);
+  box-sizing: border-box;
+}
+
+.annot-root *,
+.annot-root *::before,
+.annot-root *::after {
+  box-sizing: border-box;
+}
+
+.annot-root [hidden] {
+  display: none !important;
+}
+
+/* --- Compact Top Bar & Expandable Controls --- */
+
+.annot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.annot-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius-lg, 6px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(27, 31, 36, 0.06));
+  max-width: 100%;
+}
+
+.annot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 0.3rem 0.68rem;
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius, 4px);
+  background: var(--surface, #FFFFFF);
+  color: var(--ink-secondary, #3D4550);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: background var(--ease, 150ms ease), border-color var(--ease, 150ms ease), color var(--ease, 150ms ease);
+}
+
+.annot-btn:hover {
+  background: var(--surface-2, #F3F1EA);
+  border-color: var(--border-strong, #C9C3B4);
+  color: var(--ink, #1B1F24);
+}
+
+.annot-btn:focus-visible {
+  outline: 2px solid var(--accent, #0F4C75);
+  outline-offset: 2px;
+}
+
+.annot-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.annot-btn[aria-pressed="true"],
+.annot-btn[aria-expanded="true"] {
+  background: var(--accent-soft, rgba(15, 76, 117, 0.08));
+  border-color: var(--accent-border, rgba(15, 76, 117, 0.28));
+  color: var(--accent, #0F4C75);
+  font-weight: 600;
+}
+
+.annot-btn--subtle {
+  background: var(--surface-2, #F3F1EA);
+}
+
+.annot-btn--danger {
+  color: var(--trap, #A63A1F);
+}
+
+.annot-btn--danger:hover {
+  background: var(--trap-soft, rgba(166, 58, 31, 0.08));
+  border-color: var(--trap-border, rgba(166, 58, 31, 0.30));
+  color: var(--trap, #A63A1F);
+}
+
+.annot-status {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--ink-muted, #5A6472);
+  min-width: 0;
+}
+
+/* --- Inline Text Marks (Copy-Safe) --- */
+
+mark.annot-mark {
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 0.06em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+mark.annot-mark--highlight {
+  background: var(--annot-hl-bg);
+}
+
+mark.annot-mark--underline {
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--annot-ul-color);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* --- Annotatable Blocks & Star Control --- */
+
+.annot-block {
+  position: relative;
+}
+
+main.report-main.annot-open p.annot-block,
+main.report-main.annot-star-mode p.annot-block,
+p.annot-block.annot-starred {
+  padding-right: 2.35rem;
+}
+
+.annot-block.annot-starred {
+  border-left: 3px solid var(--annot-star-active);
+  padding-left: 0.65rem;
+}
+
+main.report-main.annot-star-mode .annot-block {
+  cursor: pointer;
+}
+
+.annot-star-btn {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 4px);
+  background: transparent;
+  color: var(--ink-muted, #5A6472);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity var(--ease, 150ms ease), background var(--ease, 150ms ease), color var(--ease, 150ms ease), border-color var(--ease, 150ms ease);
+}
+
+.annot-star-btn::before {
+  content: "\2606";
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.annot-star-btn[aria-pressed="true"]::before {
+  content: "\2605";
+}
+
+main.report-main.annot-open .annot-star-btn,
+main.report-main.annot-star-mode .annot-star-btn,
+.annot-block:hover .annot-star-btn,
+.annot-block:focus-within .annot-star-btn,
+.annot-star-btn:focus-visible,
+.annot-star-btn[aria-pressed="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.annot-star-btn:hover {
+  background: var(--surface-2, #F3F1EA);
+  border-color: var(--border, #E2DED3);
+  color: var(--annot-star-active);
+}
+
+.annot-star-btn[aria-pressed="true"] {
+  background: var(--annot-star-bg);
+  border-color: var(--annot-star-active);
+  color: var(--annot-star-active);
+}
+
+.annot-star-btn:focus-visible {
+  outline: 2px solid var(--accent, #0F4C75);
+  outline-offset: 2px;
+}
+
+/* --- Hide Marks Mode (Non-Destructive) --- */
+
+main.report-main.annot-hidden mark.annot-mark {
+  background: transparent;
+  text-decoration: none;
+  padding: 0;
+}
+
+main.report-main.annot-hidden .annot-block.annot-starred {
+  border-left: none;
+  padding-left: 0;
+}
+
+main.report-main.annot-hidden .annot-star-btn {
+  display: none;
+}
+
+main.report-main.annot-hidden .annot-ink-panel {
+  display: none !important;
+}
+
+/* --- Manage Drawer --- */
+
+.annot-drawer {
+  margin-top: 0.65rem;
+  padding: 0.85rem 0.95rem;
+  background: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius-lg, 6px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(27, 31, 36, 0.06));
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.annot-drawer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border, #E2DED3);
+}
+
+.annot-drawer-title {
+  margin: 0;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink, #1B1F24);
+}
+
+.annot-drawer-section {
+  margin-top: 0.8rem;
+}
+
+.annot-drawer-section:first-of-type {
+  margin-top: 0;
+}
+
+.annot-drawer-heading {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted, #5A6472);
+}
+
+.annot-drawer-empty {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted, #5A6472);
+}
+
+.annot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.annot-item {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius, 4px);
+  background: var(--surface-2, #F3F1EA);
+  min-width: 0;
+}
+
+.annot-item--detached {
+  border-color: var(--trap-border, rgba(166, 58, 31, 0.30));
+  background: var(--trap-soft, rgba(166, 58, 31, 0.08));
+}
+
+.annot-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.74rem;
+  color: var(--ink-muted, #5A6472);
+}
+
+.annot-badge {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  background: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #E2DED3);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary, #3D4550);
+}
+
+.annot-badge--warn {
+  color: var(--trap, #A63A1F);
+  border-color: var(--trap-border, rgba(166, 58, 31, 0.30));
+}
+
+.annot-item-quote {
+  margin: 0 0 0.45rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink, #1B1F24);
+  overflow-wrap: anywhere;
+}
+
+.annot-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.annot-note-input {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius, 4px);
+  background: var(--surface, #FFFFFF);
+  color: var(--ink, #1B1F24);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 0.84rem;
+}
+
+.annot-note-input:focus-visible {
+  outline: 2px solid var(--accent, #0F4C75);
+  outline-offset: 1px;
+}
+
+/* --- Bounded Pencil Ink Note Layer --- */
+
+.annot-ink-panel {
+  margin-top: 0.65rem;
+  padding: 0.65rem;
+  background: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius-lg, 6px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(27, 31, 36, 0.06));
+  max-width: 100%;
+}
+
+.annot-ink-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
+}
+
+.annot-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius, 4px);
+  background: var(--surface, #FFFFFF);
+  color: var(--ink-secondary, #3D4550);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.annot-swatch::before {
+  content: "";
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 9999px;
+  flex: 0 0 auto;
+}
+
+.annot-swatch--ink::before {
+  background: var(--ink, #1B1F24);
+}
+
+.annot-swatch--accent::before {
+  background: var(--accent, #0F4C75);
+}
+
+.annot-swatch--trap::before {
+  background: var(--trap, #A63A1F);
+}
+
+.annot-swatch[aria-pressed="true"] {
+  border-color: var(--accent, #0F4C75);
+  background: var(--accent-soft, rgba(15, 76, 117, 0.08));
+  color: var(--ink, #1B1F24);
+  font-weight: 600;
+}
+
+.annot-swatch:focus-visible {
+  outline: 2px solid var(--accent, #0F4C75);
+  outline-offset: 2px;
+}
+
+.annot-finger-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 0 0.4rem;
+  font-size: 0.8rem;
+  color: var(--ink-secondary, #3D4550);
+  cursor: pointer;
+  user-select: none;
+}
+
+.annot-ink-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--trap-border, rgba(166, 58, 31, 0.30));
+  border-radius: var(--radius, 4px);
+  background: var(--trap-soft, rgba(166, 58, 31, 0.08));
+  font-size: 0.82rem;
+  color: var(--ink, #1B1F24);
+}
+
+.annot-ink-notice-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.annot-canvas-wrap {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--border, #E2DED3);
+  border-radius: var(--radius, 4px);
+  background-color: var(--annot-canvas-bg);
+  background-image: radial-gradient(var(--annot-canvas-grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+  overflow: hidden;
+}
+
+.annot-ink-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 220px;
+  max-height: 460px;
+  touch-action: pan-y pinch-zoom;
+  cursor: crosshair;
+}
+
+.annot-ink-canvas.allow-touch-draw {
+  touch-action: none;
+}
+
+/* --- Coarse Pointer / Mobile Touch Targets --- */
+
+@media (pointer: coarse), (max-width: 640px) {
+  .annot-btn,
+  .annot-swatch,
+  .annot-finger-label,
+  .annot-note-input {
+    min-height: 44px;
+  }
+
+  .annot-star-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  main.report-main.annot-open p.annot-block,
+  main.report-main.annot-star-mode p.annot-block,
+  p.annot-block.annot-starred {
+    padding-right: 2.75rem;
+  }
+}
+
+/* --- Print Styles --- */
+
+@media print {
+  .annot-bar,
+  .annot-controls,
+  .annot-drawer,
+  .annot-ink-toolbar,
+  .annot-ink-notice,
+  .annot-star-btn[aria-pressed="false"],
+  .annot-ink-panel[data-empty="true"],
+  .annot-ink-panel[hidden] {
+    display: none !important;
+  }
+
+  mark.annot-mark--highlight,
+  mark.annot-mark--underline {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .annot-ink-panel:not([hidden]):not([data-empty="true"]) {
+    display: block !important;
+    border: 1px solid #999;
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
