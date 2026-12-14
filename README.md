@@ -80,6 +80,24 @@ To read from iPad Safari, see the [local preview](HOW-TO-USE.md#ipad-safari-prev
 }
 ```
 
+## Public release checks
+
+After building and validating the demo, run `python -m checks.public_release dist`
+from the repository root. This CI check requires local Chrome or Chromium.
+Set `CHROME_BIN` to its executable if it is outside PATH. No browser driver,
+server or package installation is needed for the check.
+
+The gate requires a verified `public-demo` [output manifest](HOW-TO-USE.md#output-boundaries-and-migration)
+before starting Chrome. It checks local assets, page and search links, and
+slide fragments. External navigation links follow the Markdown URL policy
+and are never visited. Headless Chrome opens a disposable copy over `file://`
+at 390 and 820 CSS pixels to check layout, basic labels, search, math,
+answer reveal and mastery. These checks do not measure performance or replace
+physical Safari and accessibility testing.
+
+The CI job has read-only permissions. The separate Pages workflow runs
+independently and does not wait for this check.
+
 ## Deploy to GitHub Pages
 
 This repository includes [`.github/workflows/pages.yml`](.github/workflows/pages.yml) out of the box:

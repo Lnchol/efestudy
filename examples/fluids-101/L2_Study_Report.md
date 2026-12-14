@@ -8,6 +8,8 @@
 
 ## 1. Boundary Layers and Laminar–Turbulent Transition
 
+:::source missing | Flat-plate $\mathrm{Re}_x$ transition table source slide or PDF page not supplied
+
 Whenever a real viscous fluid flows past a solid wall, the **no-slip condition** forces the fluid velocity right at the surface to zero ($u(y=0) = 0$). Velocity recovers to $99\%$ of the freestream value $U$ across a thin **boundary layer** of thickness $\delta(x)$.
 
 The local Reynolds number governs whether the boundary layer is laminar or turbulent:
@@ -21,6 +23,8 @@ $$\mathrm{Re}_x = \frac{\rho U x}{\mu} = \frac{U x}{\nu}$$
 
 ## 2. Adverse Pressure Gradient & Flow Separation
 
+:::source L2 Slides · Slide 2 | L2_Slides.html#slide-2 | Separation criterion & drag crisis
+
 When flow moves into a region where static pressure increases in the downstream direction ($\mathrm{d}p/\mathrm{d}x > 0$, an **adverse pressure gradient**), slow fluid near the wall loses momentum until the wall shear stress vanishes:
 
 $$\left.\frac{\partial u}{\partial y}\right|_{y=0} = 0$$
@@ -28,6 +32,8 @@ $$\left.\frac{\partial u}{\partial y}\right|_{y=0} = 0$$
 Downstream of this separation point, near-wall flow reverses direction and the boundary layer detaches from the surface into a wide, recirculating wake. Because turbulent boundary layers continuously transport high-momentum fluid from the outer flow toward the wall, they withstand stronger adverse pressure gradients before separating — explaining the classic **drag crisis** of a circular cylinder or dimpled golf ball.
 
 ## 3. Cylinder vs. Airfoil Wakes
+
+:::source L2 Slides · Slide 3 | L2_Slides.html#slide-3 | Bluff vs. streamlined wake topology
 
 A bluff body (such as a circular cylinder) and a streamlined airfoil of equal frontal thickness produce drastically different wakes:
 
@@ -38,6 +44,8 @@ A bluff body (such as a circular cylinder) and a streamlined airfoil of equal fr
 
 ## 4. Strouhal Number & Vortex Shedding
 
+:::source L2 Slides · Slide 4 | L2_Slides.html#slide-4 | Strouhal scaling & wake probe placement
+
 The alternating shedding frequency $f$ of a von Kármán vortex street collapses onto a dimensionless constant — the **Strouhal number**:
 
 $$\mathrm{St} = \frac{f D}{U}$$
@@ -47,6 +55,8 @@ For a smooth circular cylinder across the broad subcritical range ($300 \lesssim
 :::widget karman-shedding
 
 ## 5. Spectral Measurement: Nyquist Criterion & Welch PSD
+
+:::source L2 Slides · Slide 5 | L2_Slides.html#slide-5 | Nyquist sampling & Welch PSD averaging
 
 To measure the shedding frequency $f$ cleanly with a hot-wire or unsteady pressure sensor, two signal-processing rules are essential:
 

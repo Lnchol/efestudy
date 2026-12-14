@@ -157,6 +157,16 @@ Embed built-in interactive browser simulations directly inside reports or slides
 :::widget karman-shedding
 ```
 
+### Source Provenance, Topic Tags & Cross-Course Links
+Cite verified slide or section locations inline with `:::source`, and explicitly mark missing page provenance instead of inventing numbers:
+
+```markdown
+:::source L1 Slides · Slide 3 | L1_Slides.html#slide-3 | Linear calibration & hysteresis
+:::source missing | Original lecture PDF page numbers not supplied
+```
+
+In `course.json`, `primer` and each entry in `lectures` optionally accept `tags` (indexed in `assets/search-index.js`), `prerequisites`, `sources`, `related` (same-course section links), and `cross_course` (manually confirmed sibling-course connections). In a multi-course bundle built side-by-side (`../<course-slug>/<page>.html#section`), verified sibling links render as clickable relative links that work over both `file://` and static HTTPS. In standalone packs (including the public demo), unbundled companion courses render cleanly as non-link references with zero broken links. Never link to private source PDFs in public packs.
+
 ---
 
 ## 3. Writing Interactive Slide Decks (`*_Slides.md`)

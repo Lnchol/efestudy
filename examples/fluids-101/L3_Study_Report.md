@@ -50,15 +50,23 @@ At fixed density, the same positive pressure bias raises the estimated speed by 
 
 ### Worked example and exam-style practice (15 min)
 
-Suppose a low-speed tunnel has $\rho = 1.20\,\text{kg/m}^3$. Its transducer has $S = 100\,\text{Pa/V}$ and a measured zero-flow voltage of $V_0 = 0.20\,\text{V}$. With the fan running, $V = 0.44\,\text{V}$.
+**Worked example.** A ventilation fan drives air through a test tunnel. What speed does the probe measure when the transducer reads $V = 0.44\,\text{V}$? The fan-off reading is $V_0 = 0.20\,\text{V}$ and the calibration factor is $S = 100\,\text{Pa/V}$.
+
+**Assumptions.** The flow is steady and aligned with the probe. Treat the air as incompressible with $\rho = 1.20\,\text{kg/m}^3$. The calibration is linear over the measured range, and the zero stays fixed during this run.
 
 1. Subtract the measured zero to get $V - V_0 = 0.24\,\text{V}$.
 2. Convert voltage to pressure, $q = (100\,\text{Pa/V})(0.24\,\text{V}) = 24\,\text{Pa}$.
-3. Use the incompressible model. The pressure-to-density ratio has units of $\text{m}^2/\text{s}^2$, so the square root gives $\text{m/s}$.
+3. Solve $q = \tfrac12 \rho U^2$ for the speed. Take the positive square root.
 
 $$U = \sqrt{\frac{2(24\,\text{Pa})}{1.20\,\text{kg/m}^3}} \approx 6.32\,\text{m/s}$$
 
-[Try the airspeed practice problem](L3_Slides.html#slide-1). Write down your pressure and airspeed with units before revealing the solution. Compare the two solutions and correct the first step where they differ.
+**Dimensional check.** Multiplying $\text{Pa/V}$ by $\text{V}$ gives $\text{Pa}$. Now expand the pascal in base units.
+
+$$\frac{\text{Pa}}{\text{kg}/\text{m}^3} = \frac{\text{kg}/(\text{m}\,\text{s}^2)}{\text{kg}/\text{m}^3} = \frac{\text{m}^2}{\text{s}^2}$$
+
+The square root gives $\text{m/s}$. To check the calibration in reverse, a target speed $U_*$ requires a voltage $V_* = V_0 + \rho U_*^2/(2S)$. The second term has units of volts.
+
+[Try the airspeed practice problem](L3_Slides.html#slide-1). Decide whether a second run meets the speed target. Record your decision and calculations on paper before opening the solution.
 
 ## No-notes recall
 

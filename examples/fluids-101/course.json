@@ -4,6 +4,22 @@
   "badge": "Demo Course · efestudy",
   "subtitle": "Regular lecture study, lab reports, slides and oral exam drills",
   "exam_date": "2026-12-20T14:00:00",
+  "cross_course": [
+    {
+      "course": "Thermodynamics 101",
+      "course_slug": "thermo-101",
+      "target": "L1_Study_Report.html#ideal-gas-state",
+      "title": "Ideal-Gas State Equation & Air Density",
+      "relation": "Supplies the ideal-gas state equation connecting barometric pressure, temperature, and air density used in L1 and L3."
+    },
+    {
+      "course": "Signal Processing & Instrumentation 101",
+      "course_slug": "signals-101",
+      "target": "L2_Study_Report.html#welch-psd-and-aliasing",
+      "title": "Nyquist Sampling, Anti-Aliasing & Welch PSD",
+      "relation": "Extends the L2 wake-spectrum sampling and windowing variance trade-offs."
+    }
+  ],
   "primer": {
     "file": "00_Fundamentals_Primer.md",
     "output": "00_Fundamentals_Primer.html",
@@ -11,7 +27,41 @@
     "short_title": "00 — Fundamentals Primer",
     "kicker": "Module 00 · Ground-Zero Primer",
     "summary": "Ambient, absolute, gauge, static, dynamic, and total pressure from first principles, plus speed of sound and the Ma = 0.3 compressibility rule.",
-    "thumb": "figures/diag_pressures.svg"
+    "thumb": "figures/diag_pressures.svg",
+    "tags": [
+      "pressure-scales",
+      "bernoulli",
+      "mach-number",
+      "fundamentals"
+    ],
+    "prerequisites": [
+      "Basic algebra and Newtonian mechanics"
+    ],
+    "sources": [
+      {
+        "label": "L1 Slides · Slide 2 (Probe Physics)",
+        "href": "L1_Slides.html#slide-2",
+        "status": "verified",
+        "note": "Shared pressure-reference schematic for §3"
+      },
+      {
+        "label": "Original textbook or lecture PDF page numbers",
+        "status": "missing",
+        "note": "Not supplied in this anonymized demo pack"
+      }
+    ],
+    "related": [
+      {
+        "label": "L1 · Measurement Architecture",
+        "href": "L1_Study_Report.html#1-measurement-architecture",
+        "note": "Applies static, dynamic, and total pressure to Pitot-static probes."
+      },
+      {
+        "label": "L3 · From Pressure Difference to Airspeed",
+        "href": "L3_Study_Report.html#read-the-lesson-15-min",
+        "note": "Weekly worked calculation built directly on Primer §§1, 3, and 4."
+      }
+    ]
   },
   "lectures": [
     {
@@ -23,7 +73,62 @@
       "thumbnail": "figures/diag_pressures.svg",
       "report": "L1_Study_Report.md",
       "slides": "L1_Slides.md",
-      "qa": "L1_Exam_Questions.md"
+      "qa": "L1_Exam_Questions.md",
+      "tags": [
+        "pitot-static",
+        "calibration",
+        "tare-drift",
+        "uncertainty",
+        "bernoulli"
+      ],
+      "prerequisites": [
+        {
+          "label": "Primer §2 · Ambient, absolute, and gauge pressure",
+          "href": "00_Fundamentals_Primer.html#2-ambient-absolute-and-gauge-pressure"
+        },
+        {
+          "label": "Primer §3 · Static, dynamic, and total pressure",
+          "href": "00_Fundamentals_Primer.html#3-static-dynamic-and-total-pressure"
+        },
+        {
+          "label": "Primer §4 · Speed of sound and the Ma < 0.3 rule",
+          "href": "00_Fundamentals_Primer.html#4-speed-of-sound-and-the-mach-number"
+        }
+      ],
+      "sources": [
+        {
+          "label": "L1 Slides · Slides 1–6",
+          "href": "L1_Slides.html#slide-1",
+          "status": "verified",
+          "note": "Verified slide alignment for §§1–4 and §5 (wall-tap burr bias only)"
+        },
+        {
+          "label": "Original lecture PDF page numbers",
+          "status": "missing",
+          "note": "Not supplied in this anonymized demo pack"
+        }
+      ],
+      "related": [
+        {
+          "label": "L3 · Worked Airspeed Calculation",
+          "href": "L3_Study_Report.html#worked-example-and-exam-style-practice-15-min",
+          "note": "Step-by-step numerical application of tare subtraction and Bernoulli inversion."
+        },
+        {
+          "label": "L2 · Adverse Pressure Gradient & Separation",
+          "href": "L2_Study_Report.html#2-adverse-pressure-gradient-flow-separation",
+          "note": "Connects static pressure gradients along walls to boundary-layer separation."
+        }
+      ],
+      "cross_course": [
+        {
+          "course": "Thermodynamics 101",
+          "course_slug": "thermo-101",
+          "target": "L1_Study_Report.html#ideal-gas-state",
+          "title": "Ideal-Gas State Equation & Air Density",
+          "relation": "Derives $\\rho = p_{\\text{atm}}/(RT)$ used to convert dynamic pressure into airspeed."
+        }
+      ]
     },
     {
       "id": "L2",
@@ -34,7 +139,53 @@
       "thumbnail": "figures/diag_wake_flow.svg",
       "report": "L2_Study_Report.md",
       "slides": "L2_Slides.md",
-      "qa": "L2_Exam_Questions.md"
+      "qa": "L2_Exam_Questions.md",
+      "tags": [
+        "boundary-layer",
+        "separation",
+        "vortex-shedding",
+        "strouhal",
+        "welch-psd"
+      ],
+      "prerequisites": [
+        {
+          "label": "Primer §1 · Pressure gradients and flow acceleration",
+          "href": "00_Fundamentals_Primer.html#1-what-makes-air-flow"
+        },
+        {
+          "label": "L1 §1 · Wind-tunnel freestream velocity measurement",
+          "href": "L1_Study_Report.html#1-measurement-architecture"
+        }
+      ],
+      "sources": [
+        {
+          "label": "L2 Slides · Slides 1–6",
+          "href": "L2_Slides.html#slide-1",
+          "status": "verified",
+          "note": "Verified slide alignment for §§2–5"
+        },
+        {
+          "label": "Original lecture PDF page numbers",
+          "status": "missing",
+          "note": "Not supplied in this anonymized demo pack"
+        }
+      ],
+      "related": [
+        {
+          "label": "L1 §5 · Practical Probe Alignment Rules",
+          "href": "L1_Study_Report.html#5-practical-probe-alignment-rules",
+          "note": "Relates local separation around wall-tap burrs to static pressure bias."
+        }
+      ],
+      "cross_course": [
+        {
+          "course": "Signal Processing & Instrumentation 101",
+          "course_slug": "signals-101",
+          "target": "L2_Study_Report.html#welch-psd-and-aliasing",
+          "title": "Nyquist Sampling, Anti-Aliasing & Welch PSD",
+          "relation": "Covers hardware anti-aliasing filters and windowing variance trade-offs."
+        }
+      ]
     },
     {
       "id": "L3",
@@ -44,7 +195,63 @@
       "summary": "Review pressure, work through a Pitot-static airspeed calculation, then solve a related problem and check your recall.",
       "thumbnail": "figures/diag_pressures.svg",
       "report": "L3_Study_Report.md",
-      "slides": "L3_Slides.md"
+      "slides": "L3_Slides.md",
+      "tags": [
+        "airspeed",
+        "pitot-static",
+        "tare-drift",
+        "worked-example",
+        "recall"
+      ],
+      "prerequisites": [
+        {
+          "label": "Primer §1 · Air density",
+          "href": "00_Fundamentals_Primer.html#1-what-makes-air-flow"
+        },
+        {
+          "label": "Primer §3 · Static, dynamic, and total pressure",
+          "href": "00_Fundamentals_Primer.html#3-static-dynamic-and-total-pressure"
+        },
+        {
+          "label": "Primer §4 · Mach number compressibility rule",
+          "href": "00_Fundamentals_Primer.html#4-speed-of-sound-and-the-mach-number"
+        }
+      ],
+      "sources": [
+        {
+          "label": "L1 Slides · Slides 1–4",
+          "href": "L1_Slides.html#slide-1",
+          "status": "verified",
+          "note": "Verified demo slides cited inline in this lesson"
+        },
+        {
+          "label": "L3 Practice Slide · Slide 1",
+          "href": "L3_Slides.html#slide-1",
+          "status": "verified",
+          "note": "Companion drift-target practice check"
+        },
+        {
+          "label": "Original lecture PDF page numbers",
+          "status": "missing",
+          "note": "Not supplied in this anonymized demo pack"
+        }
+      ],
+      "related": [
+        {
+          "label": "L1 §3 · Zero-Offset Drift and Tare Strategy",
+          "href": "L1_Study_Report.html#3-zero-offset-drift-and-tare-strategy",
+          "note": "Full metrology report on tare drift and uncertainty propagation."
+        }
+      ],
+      "cross_course": [
+        {
+          "course": "Thermodynamics 101",
+          "course_slug": "thermo-101",
+          "target": "L1_Study_Report.html#ideal-gas-state",
+          "title": "Ideal-Gas State Equation & Air Density",
+          "relation": "Background for the constant-density assumption $\\rho = 1.20\\,\\text{kg/m}^3$."
+        }
+      ]
     }
   ]
 }

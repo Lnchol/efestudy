@@ -24,7 +24,7 @@ from efestudy import output
 from efestudy.qa_parser import render_qa_markdown
 from efestudy.search_indexer import write_search_index
 from efestudy.slides_compiler import SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS, compile_slides_markdown, math_head_assets
-from efestudy.urls import parse_link
+from efestudy.urls import parse_link, parse_sibling_course_link
 
 REPORT_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
   <link rel="stylesheet" href="assets/report.css">
@@ -68,6 +68,310 @@ class _SlideHtmlIndexer(HTMLParser):
             stripped = data.strip()
             if stripped:
                 self.slides[-1][1].append(stripped)
+
+
+class _AnchorExtractor(HTMLParser):
+    """Extract element ids and slide anchors from a sibling HTML file."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.anchors: set[str] = set()
+        self._slides = 0
+
+    def _inspect(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        d = dict(attrs)
+        if d.get("id"):
+            self.anchors.add(d["id"])
+        if tag == "section" and "slide" in (d.get("class") or "").split():
+            self._slides += 1
+            self.anchors.update((str(self._slides), f"slide-{self._slides}"))
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        self._inspect(tag.lower(), attrs)
+
+    def handle_startendtag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        self._inspect(tag.lower(), attrs)
+
+
+def _normalize_tags(raw: object) -> List[str]:
+    if not isinstance(raw, list):
+        return []
+    seen: set[str] = set()
+    tags: List[str] = []
+    for item in raw:
+        text = str(item).strip()
+        key = text.casefold()
+        if text and key not in seen:
+            seen.add(key)
+            tags.append(text)
+    return tags
+
+
+def _safe_study_href(href: str) -> Optional[str]:
+    """Allow safe local/web study links while blocking private PDFs and unsafe URLs."""
+    cleaned = href.strip()
+    if not cleaned:
+        return None
+    parts = parse_link(cleaned)
+    if parts is None or parts.path.lower().endswith(".pdf"):
+        return None
+    return cleaned
+
+
+def _render_study_context(item_meta: Optional[Dict]) -> str:
+    """Render compact topic tags, prerequisites, and source provenance in the report header."""
+    if not isinstance(item_meta, dict):
+        return ""
+    tags = _normalize_tags(item_meta.get("tags"))
+    raw_prereqs = item_meta.get("prerequisites")
+    prereqs = raw_prereqs if isinstance(raw_prereqs, list) else []
+    raw_sources = item_meta.get("sources")
+    sources = raw_sources if isinstance(raw_sources, list) else []
+
+    if not tags and not prereqs and not sources:
+        return ""
+
+    blocks: List[str] = []
+    if tags:
+        tag_items = "".join(f'<li class="topic-tag">{html.escape(t)}</li>' for t in tags)
+        blocks.append(f'          <ul class="topic-tags" aria-label="Topic tags">{tag_items}</ul>')
+
+    rows: List[str] = []
+    if prereqs:
+        p_items: List[str] = []
+        for entry in prereqs:
+            if isinstance(entry, str):
+                text = entry.strip()
+                if text:
+                    p_items.append(f'<li><span>{render_inline(text)}</span></li>')
+            elif isinstance(entry, dict):
+                label = str(entry.get("label") or "").strip()
+                if not label:
+                    continue
+                href = _safe_study_href(str(entry.get("href") or ""))
+                note = str(entry.get("note") or "").strip()
+                note_html = f' <span class="context-note">&mdash; {render_inline(note)}</span>' if note else ""
+                if href:
+                    p_items.append(f'<li><a href="{html.escape(href, quote=True)}">{render_inline(label)}</a>{note_html}</li>')
+                else:
+                    p_items.append(f'<li><span>{render_inline(label)}</span>{note_html}</li>')
+        if p_items:
+            rows.append(
+                '            <div class="context-row">\n'
+                '              <dt>Prerequisites</dt>\n'
+                f'              <dd><ul class="context-items">{"".join(p_items)}</ul></dd>\n'
+                '            </div>'
+            )
+
+    if sources:
+        s_items: List[str] = []
+        for entry in sources:
+            if isinstance(entry, str):
+                text = entry.strip()
+                if text:
+                    s_items.append(
+                        '<li><span class="provenance-chip">Source</span> '
+                        f'<span>{render_inline(text)}</span></li>'
+                    )
+            elif isinstance(entry, dict):
+                label = str(entry.get("label") or "").strip()
+                status = str(entry.get("status") or "").strip().lower()
+                href = _safe_study_href(str(entry.get("href") or ""))
+                note = str(entry.get("note") or "").strip()
+                if not label and not note:
+                    continue
+                note_html = f' <span class="context-note">&mdash; {render_inline(note)}</span>' if note else ""
+                if status in ("missing", "none", "not-supplied", "not supplied", "unavailable", "unverified") or (
+                    not href and status != "verified"
+                ):
+                    text_part = f'<span>{render_inline(label)}</span>' if label else ""
+                    s_items.append(
+                        '<li class="provenance-is-missing">'
+                        '<span class="provenance-chip provenance-missing">Not supplied</span> '
+                        f"{text_part}{note_html}</li>"
+                    )
+                elif href:
+                    s_items.append(
+                        '<li><span class="provenance-chip provenance-verified">Verified</span> '
+                        f'<a href="{html.escape(href, quote=True)}">{render_inline(label or href)}</a>'
+                        f"{note_html}</li>"
+                    )
+                else:
+                    s_items.append(
+                        '<li><span class="provenance-chip provenance-verified">Verified</span> '
+                        f'<span>{render_inline(label)}</span>{note_html}</li>'
+                    )
+        if s_items:
+            rows.append(
+                '            <div class="context-row">\n'
+                '              <dt>Sources</dt>\n'
+                f'              <dd><ul class="context-items">{"".join(s_items)}</ul></dd>\n'
+                '            </div>'
+            )
+
+    if rows:
+        blocks.append(
+            '          <dl class="context-list">\n'
+            + "\n".join(rows)
+            + "\n          </dl>"
+        )
+
+    if not blocks:
+        return ""
+    return (
+        '        <div class="study-context" aria-label="Study context">\n'
+        + "\n".join(blocks)
+        + "\n        </div>"
+    )
+
+
+def _resolve_cross_course_entries(
+    raw_entries: object,
+    bundle_root: Optional[Path],
+    audience: str,
+    anchor_cache: Dict[Path, set[str]],
+) -> List[Dict]:
+    if not isinstance(raw_entries, list):
+        return []
+    resolved: List[Dict] = []
+    for entry in raw_entries:
+        if not isinstance(entry, dict):
+            continue
+        course = str(entry.get("course") or "").strip()
+        title = str(entry.get("title") or "").strip()
+        relation = str(entry.get("relation") or "").strip()
+        if not course and not title:
+            continue
+
+        raw_href = str(entry.get("href") or "").strip()
+        if not raw_href:
+            slug_raw = str(entry.get("course_slug") or "").strip()
+            target_raw = str(entry.get("target") or entry.get("page") or "").strip()
+            if slug_raw and target_raw:
+                raw_href = f"../{slug_raw}/{target_raw}"
+
+        parsed = parse_sibling_course_link(raw_href) if raw_href else None
+        live_href: Optional[str] = None
+        if parsed is not None and audience == output.PRIVATE and bundle_root is not None:
+            slug, page, frag = parsed
+            try:
+                sibling_dir = output.checked_path(bundle_root / slug)
+                target_file = output.checked_path(sibling_dir / page)
+                if target_file.is_relative_to(sibling_dir) and target_file.is_file():
+                    frag_ok = True
+                    if frag:
+                        if target_file not in anchor_cache:
+                            ext = _AnchorExtractor()
+                            ext.feed(target_file.read_text(encoding="utf-8"))
+                            ext.close()
+                            anchor_cache[target_file] = ext.anchors
+                        frag_ok = frag in anchor_cache[target_file]
+                    if frag_ok:
+                        live_href = f"../{slug}/{page}" + (f"#{frag}" if frag else "")
+            except (OSError, ValueError):
+                live_href = None
+
+        resolved.append(
+            {
+                "course": course or "Companion course",
+                "title": title or course,
+                "relation": relation,
+                "href": live_href,
+            }
+        )
+    return resolved
+
+
+def _render_cross_course_cards(resolved: List[Dict]) -> str:
+    cards: List[str] = []
+    for item in resolved:
+        course_html = f'<span class="xref-course">{html.escape(item["course"])}</span>'
+        title_html = f'<span class="xref-title">{render_inline(item["title"])}</span>'
+        rel_html = (
+            f'<span class="xref-relation">{render_inline(item["relation"])}</span>'
+            if item["relation"] else ""
+        )
+        if item["href"]:
+            cards.append(
+                f'          <a class="xref-card xref-live" href="{html.escape(item["href"], quote=True)}">'
+                f"{course_html}{title_html}{rel_html}"
+                '<span class="xref-status">Open companion course &rarr;</span>'
+                "</a>"
+            )
+        else:
+            cards.append(
+                '          <div class="xref-card xref-standalone">'
+                f"{course_html}{title_html}{rel_html}"
+                '<span class="xref-status">Companion course &middot; Not bundled in this standalone pack</span>'
+                "</div>"
+            )
+    return "\n".join(cards)
+
+
+def _render_related_nav(
+    item_meta: Optional[Dict],
+    bundle_root: Optional[Path],
+    audience: str,
+    anchor_cache: Dict[Path, set[str]],
+) -> str:
+    """Render related within-course links and cross-course connections without duplicating topbar/TOC."""
+    if not isinstance(item_meta, dict):
+        return ""
+    raw_related = item_meta.get("related")
+    related_list = raw_related if isinstance(raw_related, list) else []
+    cross_resolved = _resolve_cross_course_entries(
+        item_meta.get("cross_course"), bundle_root, audience, anchor_cache
+    )
+
+    sections: List[str] = []
+    if related_list:
+        rel_items: List[str] = []
+        for entry in related_list:
+            if not isinstance(entry, dict):
+                continue
+            label = str(entry.get("label") or "").strip()
+            if not label:
+                continue
+            href = _safe_study_href(str(entry.get("href") or ""))
+            note = str(entry.get("note") or "").strip()
+            note_html = f'<span class="related-note">{render_inline(note)}</span>' if note else ""
+            if href:
+                rel_items.append(
+                    f'          <li><a class="related-link" href="{html.escape(href, quote=True)}">'
+                    f'<span class="related-label">{render_inline(label)}</span>{note_html}</a></li>'
+                )
+            else:
+                rel_items.append(
+                    '          <li><div class="related-link related-inert">'
+                    f'<span class="related-label">{render_inline(label)}</span>{note_html}</div></li>'
+                )
+        if rel_items:
+            sections.append(
+                '        <div class="related-group">\n'
+                '          <div class="related-heading">Related in This Course</div>\n'
+                '          <ul class="related-list">\n'
+                + "\n".join(rel_items)
+                + "\n          </ul>\n"
+                "        </div>"
+            )
+
+    if cross_resolved:
+        sections.append(
+            '        <div class="related-group">\n'
+            '          <div class="related-heading">Cross-Course Connections</div>\n'
+            '          <div class="xref-grid">\n'
+            + _render_cross_course_cards(cross_resolved)
+            + "\n          </div>\n"
+            "        </div>"
+        )
+
+    if not sections:
+        return ""
+    return (
+        '      <nav class="related-nav" aria-label="Related topics and cross-course links">\n'
+        + "\n".join(sections)
+        + "\n      </nav>"
+    )
 
 
 def _build_topbar(
@@ -130,6 +434,12 @@ def _format_page_title(short_title: str, course_meta: Dict) -> str:
     return f"{short_title} — {suffix}" if suffix else short_title
 
 
+def _strip_source_directives(md_chunk: str) -> str:
+    return "\n".join(
+        line for line in md_chunk.splitlines() if not re.match(r"^\s*:::source\b", line)
+    )
+
+
 def _extract_section_search_records(
     md_body: str,
     toc_entries: List[Tuple[int, str, str]],
@@ -141,7 +451,7 @@ def _extract_section_search_records(
     """Build granular search records for each h2/h3 section in a report/primer."""
     records: List[Dict] = []
     # Split body by headings to associate text snippets with each TOC entry
-    plain_full = strip_markdown_plain(md_body)
+    plain_full = strip_markdown_plain(_strip_source_directives(md_body))
     if not toc_entries:
         snippet = (plain_full[:180] + "…") if len(plain_full) > 180 else plain_full
         records.append(
@@ -168,7 +478,7 @@ def _extract_section_search_records(
         if i < len(heading_positions):
             start_line = heading_positions[i][0] + 1
             end_line = heading_positions[i + 1][0] if i + 1 < len(heading_positions) else len(lines)
-            chunk = "\n".join(lines[start_line:end_line])
+            chunk = _strip_source_directives("\n".join(lines[start_line:end_line]))
             plain_chunk = strip_markdown_plain(chunk)
             if plain_chunk:
                 section_text = f"{plain_heading} — {plain_chunk}"
@@ -194,6 +504,10 @@ def _render_report_page(
     short_title: str,
     course_meta: Dict,
     available_tabs: Dict[str, str],
+    item_meta: Optional[Dict] = None,
+    bundle_root: Optional[Path] = None,
+    audience: str = output.PRIVATE,
+    anchor_cache: Optional[Dict[Path, set[str]]] = None,
 ) -> List[Dict]:
     md_text = md_path.read_text(encoding="utf-8")
     doc_title, meta_lines, body_md = extract_document_header(md_text)
@@ -220,10 +534,14 @@ def _render_report_page(
             + "\n        </div>"
         )
 
+    context_html = _render_study_context(item_meta)
+    related_html = _render_related_nav(
+        item_meta, bundle_root, audience, anchor_cache if anchor_cache is not None else {}
+    )
     topbar = _build_topbar("report", short_title, lec_id, available_tabs)
     toc_html = _build_toc_html(toc_entries)
     page_title = _format_page_title(short_title, course_meta)
-    math_head = math_head_assets(doc_title + meta_html + body_html)
+    math_head = math_head_assets(doc_title + meta_html + context_html + body_html + related_html)
 
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -244,8 +562,10 @@ def _render_report_page(
         <span class="kicker">{html.escape(kicker)}</span>
         <h1>{render_inline(doc_title)}</h1>
 {meta_html}
+{context_html}
       </header>
 {body_html}
+{related_html}
     </main>
   </div>
 </body>
@@ -354,6 +674,9 @@ def _render_hub_page(
     primer_info: Optional[Dict],
     built_lectures: List[Dict],
     out_dir: Path,
+    bundle_root: Optional[Path] = None,
+    audience: str = output.PRIVATE,
+    anchor_cache: Optional[Dict[Path, set[str]]] = None,
 ) -> None:
     course_title = str(course_meta.get("title") or "Course Study Hub")
     course_code = str(course_meta.get("code") or "").strip()
@@ -407,13 +730,20 @@ def _render_hub_page(
         p_out = html.escape(primer_info["output"], quote=True)
         p_title = html.escape(primer_info["title"])
         p_summary = html.escape(primer_info.get("summary") or "Ground-zero fundamentals, definitions, and core equations.")
+        p_tags = primer_info.get("tags") or []
+        p_tags_html = (
+            '\n          <ul class="card-tags" aria-label="Topic tags">'
+            + "".join(f'<li>{html.escape(t)}</li>' for t in p_tags[:4])
+            + "</ul>"
+            if p_tags else ""
+        )
         primer_card_html = f"""    <section class="hub-section" aria-label="Fundamentals primer">
       <h2>Start Here · Fundamentals Primer</h2>
       <article class="hub-card primer-card">
         <div class="card-body">
           <span class="kicker">{html.escape(primer_info.get("kicker") or "Module 00 · Primer")}</span>
           <h3>{p_title}</h3>
-          <p>{p_summary}</p>
+          <p>{p_summary}</p>{p_tags_html}
           <div class="card-links">
             <a href="{p_out}" class="card-btn primary">Open Primer &rarr;</a>
           </div>
@@ -427,6 +757,13 @@ def _render_hub_page(
         lid = lec["id"]
         ltitle = lec["title"]
         lsummary = lec.get("summary") or ""
+        ltags = lec.get("tags") or []
+        ltags_html = (
+            '\n          <ul class="card-tags" aria-label="Topic tags">'
+            + "".join(f'<li>{html.escape(t)}</li>' for t in ltags[:4])
+            + "</ul>"
+            if ltags else ""
+        )
         thumb_raw = lec.get("thumbnail") or ""
         thumb_html = ""
         if thumb_raw:
@@ -454,7 +791,7 @@ def _render_hub_page(
         <div class="card-body">
           <span class="kicker">{html.escape(lid)}</span>
           <h3>{html.escape(ltitle)}</h3>
-          <p>{html.escape(lsummary)}</p>
+          <p>{html.escape(lsummary)}</p>{ltags_html}
           <div class="card-links">
             {' '.join(links)}
           </div>
@@ -462,9 +799,28 @@ def _render_hub_page(
       </article>"""
         )
 
+    cross_course_section = ""
+    course_xrefs = _resolve_cross_course_entries(
+        course_meta.get("cross_course"),
+        bundle_root,
+        audience,
+        anchor_cache if anchor_cache is not None else {},
+    )
+    if course_xrefs:
+        cross_course_section = (
+            '    <section class="hub-section hub-cross-course" aria-label="Cross-course connections">\n'
+            '      <h2>Cross-Course Connections</h2>\n'
+            '      <div class="xref-grid">\n'
+            + _render_cross_course_cards(course_xrefs)
+            + "\n      </div>\n"
+            "    </section>"
+        )
+
     code_badge = f'<span class="kicker">{html.escape(course_code)}</span>\n' if course_code else ""
     page_title = f"efestudy · {course_title}" if not course_code else f"efestudy · {course_code} · {course_title}"
-    math_head = math_head_assets(course_title + subtitle + primer_card_html + "".join(lecture_cards) + checklist_html)
+    math_head = math_head_assets(
+        course_title + subtitle + primer_card_html + "".join(lecture_cards) + cross_course_section + checklist_html
+    )
     hub_style = (
         '  <link rel="stylesheet" href="assets/hub.css">'
         if (out_dir / "assets" / "hub.css").is_file() else ""
@@ -517,6 +873,7 @@ def _render_hub_page(
 {chr(10).join(lecture_cards)}
       </div>
     </section>
+{cross_course_section}
 {checklist_html}
 {preview_section}
   </main>
@@ -575,8 +932,9 @@ def build_course(
         raise ValueError("The repository dist directory is reserved for the public demo")
     if audience == output.PUBLIC:
         output.check_demo(templates_dir)
+    bundle_root = out_dir.parent if audience == output.PRIVATE else None
     with output.stage(out_dir, audience) as fresh:
-        result = _build_pack(course_dir, fresh, templates_dir, trust_html_slides)
+        result = _build_pack(course_dir, fresh, templates_dir, trust_html_slides, bundle_root, audience)
         expected = [*result["pages"], "assets/search-index.js"]
         expected.extend("assets/" + name for name in result["assets"])
         expected.extend("assets/img/" + name for name in result["figures"])
@@ -584,12 +942,13 @@ def build_course(
     return {**result, "out_dir": str(out_dir), "audience": audience}
 
 
-def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
+def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_root=None, audience=output.PRIVATE):
     config_path = output.source(course_dir, "course.json", (".json",))
     if not config_path.exists():
         raise FileNotFoundError(f"Missing course.json in {course_dir}")
 
     course_meta = json.loads(config_path.read_text(encoding="utf-8"))
+    anchor_cache: Dict[Path, set[str]] = {}
     lectures_cfg = course_meta.get("lectures") or []
     for lecture in lectures_cfg:
         _check_page_name(f"{lecture.get('id', 'L1')}_Study_Report.html")
@@ -622,6 +981,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
             p_short = str(primer_cfg.get("short_title", f"00 — {p_title}"))
             p_kicker = str(primer_cfg.get("kicker", "Module 00 · Ground-Zero Primer"))
             p_tabs = {"first_lecture": first_lecture_href} if first_lecture_href else {}
+            p_tags = _normalize_tags(primer_cfg.get("tags"))
             recs = _render_report_page(
                 p_file,
                 output.destination(out_dir, p_out_name),
@@ -630,7 +990,14 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
                 p_short,
                 course_meta,
                 p_tabs,
+                item_meta=primer_cfg,
+                bundle_root=bundle_root,
+                audience=audience,
+                anchor_cache=anchor_cache,
             )
+            if p_tags:
+                for rec in recs:
+                    rec["tags"] = p_tags
             search_records.extend(recs)
             built_pages.append(p_out_name)
             primer_info = {
@@ -639,6 +1006,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
                 "kicker": p_kicker,
                 "summary": str(primer_cfg.get("summary", "")),
                 "output": p_out_name,
+                "tags": p_tags,
             }
 
     # 4. Build Lectures (Report, Slides, Q&A)
@@ -647,6 +1015,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
         lec_id = str(lec.get("id", "L1"))
         lec_title = str(lec.get("title", lec_id))
         lec_short = str(lec.get("short_title", f"{lec_id} — {lec_title}"))
+        lec_tags = _normalize_tags(lec.get("tags"))
 
         report_src = output.source(course_dir, str(lec.get("report", f"{lec_id}_Study_Report.md")))
         qa_src = output.source(course_dir, str(lec.get("qa", f"{lec_id}_Exam_Questions.md")))
@@ -673,7 +1042,14 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
                 lec_short,
                 course_meta,
                 available_tabs,
+                item_meta=lec,
+                bundle_root=bundle_root,
+                audience=audience,
+                anchor_cache=anchor_cache,
             )
+            if lec_tags:
+                for rec in recs:
+                    rec["tags"] = lec_tags
             search_records.extend(recs)
             built_pages.append(report_out)
 
@@ -689,6 +1065,9 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
                 course_meta,
                 available_tabs,
             )
+            if lec_tags:
+                for rec in recs:
+                    rec["tags"] = lec_tags
             search_records.extend(recs)
             built_pages.append(qa_out)
 
@@ -697,6 +1076,9 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
                 md_text = slides_src.read_text(encoding="utf-8")
                 slide_html, slide_recs = compile_slides_markdown(md_text, lec, course_meta)
                 output.destination(out_dir, slides_out).write_text(slide_html, encoding="utf-8")
+                if lec_tags:
+                    for rec in slide_recs:
+                        rec["tags"] = lec_tags
                 search_records.extend(slide_recs)
             else:
                 shutil.copyfile(slides_src, output.destination(out_dir, slides_out))
@@ -707,17 +1089,18 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
                 for idx, (stitle, chunks) in enumerate(indexer.slides, start=1):
                     plain = " ".join(chunks)
                     snippet = (plain[:180] + "…") if len(plain) > 180 else plain
-                    search_records.append(
-                        {
-                            "type": "slide",
-                            "lecture_id": lec_id,
-                            "slide_index": idx,
-                            "title": f"{lec_id} Slide {idx}: {stitle}",
-                            "url": f"{slides_out}#{idx}",
-                            "snippet": snippet,
-                            "text": plain,
-                        }
-                    )
+                    rec = {
+                        "type": "slide",
+                        "lecture_id": lec_id,
+                        "slide_index": idx,
+                        "title": f"{lec_id} Slide {idx}: {stitle}",
+                        "url": f"{slides_out}#{idx}",
+                        "snippet": snippet,
+                        "text": plain,
+                    }
+                    if lec_tags:
+                        rec["tags"] = lec_tags
+                    search_records.append(rec)
             built_pages.append(slides_out)
 
         built_lectures.append(
@@ -730,11 +1113,21 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides):
                 "report_out": report_out,
                 "slides_out": slides_out,
                 "qa_out": qa_out,
+                "tags": lec_tags,
             }
         )
 
     # 5. Build Hub index.html
-    _render_hub_page(output.destination(out_dir, "index.html"), course_meta, primer_info, built_lectures, out_dir)
+    _render_hub_page(
+        output.destination(out_dir, "index.html"),
+        course_meta,
+        primer_info,
+        built_lectures,
+        out_dir,
+        bundle_root=bundle_root,
+        audience=audience,
+        anchor_cache=anchor_cache,
+    )
     built_pages.insert(0, "index.html")
 
     # 6. Write client-side search index

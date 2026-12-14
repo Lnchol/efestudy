@@ -30,6 +30,8 @@ At $U = 15\,\text{m/s}$, the dynamic pressure of air is only $q = \tfrac{1}{2}\r
 
 ## 3. Static, Dynamic, and Total Pressure
 
+:::source L1 Slides · Slide 2 (Probe Physics) | L1_Slides.html#slide-2 | Shared pressure-reference schematic
+
 Along a steady, inviscid, incompressible streamline, Bernoulli's equation expresses conservation of mechanical energy per unit volume:
 
 $$p_t = p + \frac{1}{2}\rho U^2 = p + q$$
@@ -41,6 +43,8 @@ $$p_t = p + \frac{1}{2}\rho U^2 = p + q$$
 :::figure figures/diag_pressures.svg | Static wall tap vs. Pitot stagnation nose and the pressure reference ladder connecting vacuum, ambient, gauge, static, and total pressure.
 
 ## 4. Speed of Sound and the Mach Number
+
+:::source missing | Original textbook or lecture PDF page numbers not supplied in this demo pack
 
 Pressure disturbances propagate through an ideal gas at the **speed of sound**:
 

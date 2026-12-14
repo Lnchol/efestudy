@@ -13,6 +13,7 @@ from efestudy.markdown_engine import (
     MarkdownRenderer,
     render_figure_directive,
     render_inline,
+    render_source_directive,
     split_outside_math,
     strip_markdown_plain,
 )
@@ -95,7 +96,7 @@ def _collect_directive_block(lines: List[str], start: int) -> Tuple[List[str], i
             if depth == 0:
                 return inner, i + 1
             inner.append(lines[i])
-        elif st.startswith(":::") and not re.match(r"^:::(?:figure|widget|kicker|quiz)\b", st):
+        elif st.startswith(":::") and not re.match(r"^:::(?:figure|widget|kicker|quiz|source)\b", st):
             depth += 1
             inner.append(lines[i])
         else:
@@ -147,6 +148,14 @@ def _render_slide_blocks(lines: List[str], is_top_level: bool = True) -> Tuple[s
         if fm:
             flush_md()
             out.append(render_figure_directive(fm.group(1), fig_class="slide-fig"))
+            i += 1
+            continue
+
+        # :::source <label> | <href> [| <note>] or :::source missing | <note>
+        sm = re.match(r"^:::source\s+(.+)$", st)
+        if sm:
+            flush_md()
+            out.append(render_source_directive(sm.group(1)))
             i += 1
             continue
 

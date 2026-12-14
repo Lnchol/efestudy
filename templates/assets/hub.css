@@ -77,6 +77,33 @@
 }
 
 .card-links { margin-top: auto; }
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0 0 0.85rem;
+  padding: 0;
+}
+.card-tags li {
+  margin: 0;
+  padding: 0.14rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+.hub-cross-course .xref-card {
+  border-radius: 1.15rem;
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-glow);
+}
+.hub-cross-course .xref-card.xref-standalone {
+  box-shadow: none;
+}
 :is(.card-btn, .progress-actions .tool-btn) {
   display: inline-flex;
   align-items: center;

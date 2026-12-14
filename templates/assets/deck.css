@@ -829,6 +829,7 @@ details.explain > :not(summary) {
 
 @media print {
   .topbar,
+  .quiz-card .reveal-btn,
   .progress-track,
   #toc-drawer,
   .controls,

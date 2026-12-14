@@ -6,12 +6,17 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test-and-validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -26,3 +31,6 @@ jobs:
 
       - name: Validate built static site
         run: python efestudy.py validate dist
+
+      - name: Check public inventory, links and offline mobile pages
+        run: python -m checks.public_release dist

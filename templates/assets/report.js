@@ -613,6 +613,7 @@
         if (haystack.indexOf(tok) === -1) return -1;
         if (title.indexOf(tok) !== -1) score += 10;
         if (kind.indexOf(tok) !== -1) score += 5;
+        if (tags.indexOf(tok) !== -1) score += 4;
         if (snippet.indexOf(tok) !== -1) score += 2;
       }
       return score;

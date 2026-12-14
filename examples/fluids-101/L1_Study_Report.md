@@ -8,6 +8,8 @@
 
 ## 1. Measurement Architecture
 
+:::source L1 Slides · Slides 1–2 | L1_Slides.html#slide-1 | Pitot-static architecture & probe physics
+
 In a low-speed wind tunnel ($\mathrm{Ma} < 0.3$), freestream velocity $U$ is rarely measured directly. Instead, a **Pitot-static probe** senses total pressure $p_t$ at its stagnation nose and static pressure $p$ through a ring of side ports (or a flush wall static tap). Connecting both lines to a single differential pressure transducer yields the dynamic pressure:
 
 $$q = p_t - p = \frac{1}{2}\rho U^2 \quad \Longrightarrow \quad U = \sqrt{\frac{2q}{\rho}}$$
@@ -19,6 +21,8 @@ $$\rho = \frac{p_{\text{atm}}}{R T}, \qquad R = 287.05\,\text{J/(kg}\cdot\text{K
 :::figure figures/diag_pressures.svg | Pitot-static probe geometry, flush wall static tap, and pressure reference scales used in wind-tunnel velocity calibration.
 
 ## 2. Static Transducer Calibration
+
+:::source L1 Slides · Slide 3 | L1_Slides.html#slide-3 | Linear calibration & hysteresis check
 
 A piezoelectric or piezoresistive differential pressure transducer outputs a voltage $V$ that is approximately linear with applied pressure $\Delta p$:
 
@@ -35,6 +39,8 @@ where $S$ is the calibration sensitivity ($\text{Pa/V}$) and $V_0$ is the zero-f
 
 ## 3. Zero-Offset Drift and Tare Strategy
 
+:::source L1 Slides · Slide 4 | L1_Slides.html#slide-4 | Baseline drift & tare rule
+
 Even a high-grade laboratory transducer drifts slightly as room temperature or bridge excitation warms up. Because the dynamic pressure scales with $U^2$, a tiny zero-offset error $\delta q_0$ causes a disproportionately large velocity error at low tunnel speeds!
 
 :::explain Numerical example: why zero-offset drift destroys low-speed accuracy
@@ -46,6 +52,8 @@ Recording a **zero-flow tare** immediately before and after each tunnel run remo
 :::
 
 ## 4. Uncertainty Propagation & SNR Scaling
+
+:::source L1 Slides · Slide 5 | L1_Slides.html#slide-5 | Error propagation & $1/U^2$ collapse
 
 Applying first-order Gaussian error propagation to $U = \sqrt{2q/\rho}$ (assuming independent uncertainties in $q$ and $\rho$):
 
@@ -62,6 +70,9 @@ Notice two crucial consequences:
 :::widget pressure-mach
 
 ## 5. Practical Probe Alignment Rules
+
+:::source L1 Slides · Slide 6 | L1_Slides.html#slide-6 | Wall-tap burr bias checkpoint
+:::source missing | Source slide or PDF page numbers for yaw/pitch ($\pm 10^\circ$) and tubing-length rules not supplied
 
 - **Yaw/pitch alignment:** Standard hemispherical-nose Pitot-static probes stay within $1\%$ accuracy for yaw angles up to roughly $\pm 10^\circ$; beyond that, static ports experience asymmetric flow acceleration and under-read $p$.
 - **Wall static taps:** Keep the orifice diameter small ($0.5\text{–}1.0\,\text{mm}$), sharp-edged, and completely free of burrs. A protruding burr creates local separation and biases $p$ downward.

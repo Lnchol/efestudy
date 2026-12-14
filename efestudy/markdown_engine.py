@@ -251,6 +251,58 @@ def render_figure_directive(arg: str, fig_class: str = "sci-fig") -> str:
     )
 
 
+_MISSING_SOURCE_TOKENS = frozenset({"missing", "none", "not-supplied", "not supplied", "unavailable", "unverified"})
+
+
+def render_source_directive(arg: str) -> str:
+    """Render `:::source Label | href [| note]` or `:::source missing | note`."""
+    parts = split_outside_math(arg, maxsplit=2)
+    first = parts[0].strip() if parts else ""
+    if not first or first.lower() in _MISSING_SOURCE_TOKENS:
+        note = " — ".join(p.strip() for p in parts[1:] if p.strip()) or "Source slide or PDF page not supplied."
+        return (
+            '<p class="source-provenance provenance-is-missing">'
+            '<span class="provenance-badge provenance-missing">Source not supplied</span> '
+            f'<span class="provenance-note">{render_inline(note)}</span>'
+            "</p>"
+        )
+    if len(parts) >= 2:
+        second = parts[1].strip()
+        note = parts[2].strip() if len(parts) > 2 else ""
+        if second.lower() in _MISSING_SOURCE_TOKENS:
+            note_text = note or "Source slide or PDF page not supplied."
+            return (
+                '<p class="source-provenance provenance-is-missing">'
+                '<span class="provenance-badge provenance-missing">Source not supplied</span> '
+                f'<span class="provenance-label">{render_inline(first)}</span> '
+                f'<span class="provenance-note">&mdash; {render_inline(note_text)}</span>'
+                "</p>"
+            )
+        parsed = parse_link(second)
+        note_html = f' <span class="provenance-note">&mdash; {render_inline(note)}</span>' if note else ""
+        if parsed is not None and not parsed.path.lower().endswith(".pdf"):
+            return (
+                '<p class="source-provenance">'
+                '<span class="provenance-badge provenance-verified">Source</span> '
+                f'<a href="{html.escape(second, quote=True)}">{render_inline(first)}</a>'
+                f"{note_html}"
+                "</p>"
+            )
+        return (
+            '<p class="source-provenance provenance-is-missing">'
+            '<span class="provenance-badge provenance-missing">Source link omitted</span> '
+            f'<span class="provenance-label">{render_inline(first)}</span>'
+            f"{note_html}"
+            "</p>"
+        )
+    return (
+        '<p class="source-provenance">'
+        '<span class="provenance-badge">Source</span> '
+        f'<span class="provenance-note">{render_inline(first)}</span>'
+        "</p>"
+    )
+
+
 def extract_document_header(md_text: str) -> Tuple[str, List[str], str]:
     """Extract leading H1 title, metadata lines before first --- or ##, and remaining body."""
     lines = md_text.splitlines()
@@ -305,6 +357,13 @@ class MarkdownRenderer:
             fig_m = re.match(r"^:::figure\s+(.+)$", stripped)
             if fig_m:
                 out.append(render_figure_directive(fig_m.group(1), fig_class="sci-fig"))
+                i += 1
+                continue
+
+            # Custom directive: :::source <label> | <href> [| <note>] or :::source missing | <note>
+            src_m = re.match(r"^:::source\s+(.+)$", stripped)
+            if src_m:
+                out.append(render_source_directive(src_m.group(1)))
                 i += 1
                 continue
 
@@ -453,7 +512,7 @@ class MarkdownRenderer:
                 if depth == 0:
                     return inner, i + 1
                 inner.append(lines[i])
-            elif st.startswith(":::") and not re.match(r"^:::(?:figure|widget|kicker|quiz)\b", st):
+            elif st.startswith(":::") and not re.match(r"^:::(?:figure|widget|kicker|quiz|source)\b", st):
                 depth += 1
                 inner.append(lines[i])
             else:
