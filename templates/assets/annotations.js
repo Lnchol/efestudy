@@ -1,7 +1,8 @@
 /* ==========================================================================
    efestudy — Optional Lesson Annotation Toolbar & Bounded Pencil Ink Layer
    CSP-safe, offline-first, file:// safe, zero external dependencies.
-   Activates ONLY on <main class="report-main" data-page-kind="report">.
+   Activates ONLY on <main class="report-main" data-page-kind="report">
+   or <main class="deck" data-page-kind="slides">.
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -19,6 +20,7 @@
     '.recall-return',
     '.study-grade',
     '.source-provenance',
+    '.quiz-answer',
     '.annot-root',
     'header.report-header',
     '.related-nav'
@@ -595,6 +597,282 @@
     };
   }
 
+  function clampDockPosition(x, y, dockW, dockH, viewW, viewH, margin) {
+    const m = Number.isFinite(Number(margin)) ? Math.max(0, Number(margin)) : 12;
+    const dw = Number.isFinite(Number(dockW)) && dockW > 0 ? Number(dockW) : 160;
+    const dh = Number.isFinite(Number(dockH)) && dockH > 0 ? Number(dockH) : 44;
+    const vw = Number.isFinite(Number(viewW)) && viewW > 0 ? Number(viewW) : 820;
+    const vh = Number.isFinite(Number(viewH)) && viewH > 0 ? Number(viewH) : 1024;
+    const maxX = Math.max(m, vw - dw - m);
+    const maxY = Math.max(m, vh - dh - m);
+    const nx = Number.isFinite(Number(x)) ? Number(x) : m;
+    const ny = Number.isFinite(Number(y)) ? Number(y) : maxY;
+    return {
+      x: Math.round(Math.max(m, Math.min(maxX, nx))),
+      y: Math.round(Math.max(m, Math.min(maxY, ny)))
+    };
+  }
+
+  function cloneStrokeWithPoints(stroke, points) {
+    return {
+      id: stroke.id,
+      color: stroke.color,
+      mode: stroke.mode || 'pen',
+      width: stroke.width,
+      points: points
+    };
+  }
+
+  function beautifyStroke(stroke, opts) {
+    if (!stroke || !Array.isArray(stroke.points) || stroke.points.length === 0) {
+      return stroke;
+    }
+    const mode = stroke.mode || 'pen';
+    if (mode !== 'pen' || stroke.points.length < 3) {
+      return cloneStrokeWithPoints(stroke, stroke.points.map(function (p) { return p.slice(); }));
+    }
+
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const pts = stroke.points;
+    let pathLen = 0;
+    let minY = pts[0][1];
+    let maxY = pts[0][1];
+    let sumP = pts[0][2] !== undefined ? pts[0][2] : 0.5;
+    for (let i = 1; i < pts.length; i += 1) {
+      pathLen += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (pts[i][1] < minY) minY = pts[i][1];
+      if (pts[i][1] > maxY) maxY = pts[i][1];
+      sumP += pts[i][2] !== undefined ? pts[i][2] : 0.5;
+    }
+
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    const chordLen = Math.hypot(last[0] - first[0], last[1] - first[1]);
+
+    // 1. Smart straight-line / axis snap for underlines, fraction bars & axes
+    if (options.snapLines !== false && pts.length >= 4 && pathLen >= 0.04 && chordLen / pathLen >= 0.965) {
+      let sx = first[0];
+      let sy = first[1];
+      let ex = last[0];
+      let ey = last[1];
+      const dx = ex - sx;
+      const dy = ey - sy;
+      if (Math.abs(dy) <= chordLen * 0.07) {
+        const avgY = clamp01((sy + ey) * 0.5);
+        sy = avgY;
+        ey = avgY;
+      } else if (Math.abs(dx) <= chordLen * 0.07) {
+        const avgX = clamp01((sx + ex) * 0.5);
+        sx = avgX;
+        ex = avgX;
+      }
+      const avgP = clamp01(sumP / pts.length);
+      const snapped = [];
+      for (let k = 0; k <= 4; k += 1) {
+        const t = k / 4;
+        snapped.push([clamp01(sx + (ex - sx) * t), clamp01(sy + (ey - sy) * t), avgP]);
+      }
+      return cloneStrokeWithPoints(stroke, snapped);
+    }
+
+    // 2. Identify sharp vertices (> ~70 deg turn over non-trivial span) so corners stay crisp
+    const corners = new Set();
+    for (let i = 2; i < pts.length - 2; i += 1) {
+      const ux = pts[i][0] - pts[i - 2][0];
+      const uy = pts[i][1] - pts[i - 2][1];
+      const vx = pts[i + 2][0] - pts[i][0];
+      const vy = pts[i + 2][1] - pts[i][1];
+      const lu = Math.hypot(ux, uy);
+      const lv = Math.hypot(vx, vy);
+      if (lu >= 0.005 && lv >= 0.005) {
+        const cos = (ux * vx + uy * vy) / (lu * lv);
+        if (cos < 0.35) {
+          corners.add(i);
+        }
+      }
+    }
+
+    // Corner-preserving Chaikin corner-cutting (2 passes)
+    let curr = pts.map(function (p, idx) {
+      return [p[0], p[1], p.length >= 3 ? p[2] : 0.5, corners.has(idx)];
+    });
+    for (let pass = 0; pass < 2; pass += 1) {
+      if (curr.length < 3) break;
+      const next = [[curr[0][0], curr[0][1], curr[0][2], true]];
+      for (let i = 0; i < curr.length - 1; i += 1) {
+        const a = curr[i];
+        const b = curr[i + 1];
+        if (a[3] && i > 0) {
+          next.push([a[0], a[1], a[2], true]);
+        }
+        next.push([
+          0.75 * a[0] + 0.25 * b[0],
+          0.75 * a[1] + 0.25 * b[1],
+          0.75 * a[2] + 0.25 * b[2],
+          false
+        ]);
+        next.push([
+          0.25 * a[0] + 0.75 * b[0],
+          0.25 * a[1] + 0.75 * b[1],
+          0.25 * a[2] + 0.75 * b[2],
+          false
+        ]);
+      }
+      const tail = curr[curr.length - 1];
+      next.push([tail[0], tail[1], tail[2], true]);
+      curr = next;
+    }
+
+    // Compact closely packed samples while keeping pinned corners
+    const compact = [curr[0]];
+    for (let i = 1; i < curr.length - 1; i += 1) {
+      const prev = compact[compact.length - 1];
+      const dist = Math.hypot(curr[i][0] - prev[0], curr[i][1] - prev[1]);
+      if (curr[i][3] || dist >= 0.0025) {
+        compact.push(curr[i]);
+      }
+    }
+    compact.push(curr[curr.length - 1]);
+
+    // Smooth pressure ripples along stroke
+    const smoothOut = [];
+    for (let i = 0; i < compact.length; i += 1) {
+      let pVal = compact[i][2];
+      if (i > 0 && i < compact.length - 1) {
+        pVal = 0.25 * compact[i - 1][2] + 0.5 * compact[i][2] + 0.25 * compact[i + 1][2];
+      }
+      smoothOut.push([clamp01(compact[i][0]), clamp01(compact[i][1]), clamp01(pVal)]);
+    }
+
+    // 3. Gentle slant regularization on tall letter/word strokes
+    const height = maxY - minY;
+    if (options.normalizeSlant !== false && height >= 0.025 && smoothOut.length >= 6) {
+      let cx = 0;
+      let cy = 0;
+      for (let i = 0; i < smoothOut.length; i += 1) {
+        cx += smoothOut[i][0];
+        cy += smoothOut[i][1];
+      }
+      cx /= smoothOut.length;
+      cy /= smoothOut.length;
+      let covXY = 0;
+      let varY = 0;
+      for (let i = 0; i < smoothOut.length; i += 1) {
+        const dx = smoothOut[i][0] - cx;
+        const dy = smoothOut[i][1] - cy;
+        covXY += dx * dy;
+        varY += dy * dy;
+      }
+      if (varY > 1e-6) {
+        const rawShear = -(covXY / varY) * 0.28;
+        const shear = Math.max(-0.16, Math.min(0.16, rawShear));
+        if (Math.abs(shear) >= 0.015) {
+          for (let i = 0; i < smoothOut.length; i += 1) {
+            const dy = smoothOut[i][1] - cy;
+            smoothOut[i][0] = clamp01(smoothOut[i][0] + dy * shear);
+          }
+        }
+      }
+    }
+
+    return cloneStrokeWithPoints(stroke, smoothOut);
+  }
+
+  function beautifyAllStrokes(strokes) {
+    if (!Array.isArray(strokes) || strokes.length === 0) return [];
+    const refined = strokes.map(function (st) {
+      return beautifyStroke(st);
+    });
+
+    const stats = refined.map(function (st, idx) {
+      const pts = st.points || [];
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let sumX = 0;
+      for (let i = 0; i < pts.length; i += 1) {
+        if (pts[i][0] < minX) minX = pts[i][0];
+        if (pts[i][0] > maxX) maxX = pts[i][0];
+        if (pts[i][1] < minY) minY = pts[i][1];
+        if (pts[i][1] > maxY) maxY = pts[i][1];
+        sumX += pts[i][0];
+      }
+      return {
+        idx: idx,
+        mode: st.mode || 'pen',
+        avgX: pts.length > 0 ? sumX / pts.length : 0,
+        minY: minY,
+        maxY: maxY,
+        minX: minX,
+        maxX: maxX,
+        height: maxY - minY
+      };
+    });
+
+    // Group pen strokes into horizontal writing lines & gently level baseline drift
+    const candidates = stats
+      .filter(function (s) { return s.mode === 'pen' && s.height >= 0.012 && s.height <= 0.16; })
+      .sort(function (a, b) { return a.maxY - b.maxY; });
+
+    const lines = [];
+    for (let i = 0; i < candidates.length; i += 1) {
+      const item = candidates[i];
+      if (lines.length === 0) {
+        lines.push([item]);
+        continue;
+      }
+      const curLine = lines[lines.length - 1];
+      const lineMeanY = curLine.reduce(function (acc, c) { return acc + c.maxY; }, 0) / curLine.length;
+      if (Math.abs(item.maxY - lineMeanY) <= 0.055) {
+        curLine.push(item);
+      } else {
+        lines.push([item]);
+      }
+    }
+
+    for (let l = 0; l < lines.length; l += 1) {
+      const grp = lines[l];
+      if (grp.length < 3) continue;
+      let minGx = Infinity;
+      let maxGx = -Infinity;
+      let sumX = 0;
+      let sumY = 0;
+      let sumXY = 0;
+      let sumXX = 0;
+      for (let i = 0; i < grp.length; i += 1) {
+        if (grp[i].minX < minGx) minGx = grp[i].minX;
+        if (grp[i].maxX > maxGx) maxGx = grp[i].maxX;
+        sumX += grp[i].avgX;
+        sumY += grp[i].maxY;
+        sumXY += grp[i].avgX * grp[i].maxY;
+        sumXX += grp[i].avgX * grp[i].avgX;
+      }
+      if (maxGx - minGx < 0.12) continue;
+      const n = grp.length;
+      const denom = n * sumXX - sumX * sumX;
+      if (Math.abs(denom) < 1e-8) continue;
+      const slope = (n * sumXY - sumX * sumY) / denom;
+      if (Math.abs(slope) > 0.16) continue;
+      const intercept = (sumY - slope * sumX) / n;
+      const targetY = sumY / n;
+
+      for (let i = 0; i < grp.length; i += 1) {
+        const item = grp[i];
+        const expectedY = slope * item.avgX + intercept;
+        let deltaY = (targetY - expectedY) * 0.55;
+        if (item.minY + deltaY < 0.01) deltaY = 0.01 - item.minY;
+        if (item.maxY + deltaY > 0.99) deltaY = 0.99 - item.maxY;
+        const targetStroke = refined[item.idx];
+        targetStroke.points = targetStroke.points.map(function (pt) {
+          return [pt[0], clamp01(pt[1] + deltaY), pt[2]];
+        });
+      }
+    }
+
+    return refined;
+  }
+
   function createUndoStack(maxSize) {
     const limit = Number.isInteger(maxSize) && maxSize > 0 ? maxSize : 50;
     const items = [];
@@ -833,7 +1111,7 @@
   }
 
   function discoverBlocks(mainEl) {
-    const candidates = mainEl.querySelectorAll('p, .eq-block, figure.sci-fig');
+    const candidates = mainEl.querySelectorAll('p, .eq-block, .callout-math, .callout-fund, figure.sci-fig, figure.slide-fig');
     const blocks = [];
     const counters = new Map();
 
@@ -842,13 +1120,13 @@
       if (el.closest(EXCLUDED_ANCESTOR_SELECTOR)) continue;
 
       const isParagraph = el.tagName === 'P';
-      if (isParagraph && (el.closest('.eq-block') || el.closest('figure.sci-fig'))) {
+      if (isParagraph && el.closest('.eq-block, .callout-math, .callout-fund, figure.sci-fig, figure.slide-fig')) {
         continue;
       }
 
-      const kind = el.matches('figure.sci-fig')
+      const kind = el.matches('figure.sci-fig, figure.slide-fig')
         ? 'figure'
-        : (el.matches('.eq-block') ? 'equation' : 'paragraph');
+        : (el.matches('.eq-block, .callout-math') ? 'equation' : 'paragraph');
 
       const sectionSlug = findSectionSlug(el, mainEl);
       const countKey = sectionSlug + ':' + kind;
@@ -953,10 +1231,12 @@
     const win = opts.window || (typeof window !== 'undefined' ? window : null);
     if (!doc || !win) return null;
 
-    const main = doc.querySelector('main.report-main[data-page-kind="report"]');
+    const main = doc.querySelector('main.report-main[data-page-kind="report"]') ||
+      doc.querySelector('main.deck[data-page-kind="slides"]');
     if (!main) return null;
     if (main.getAttribute('data-annot-initialized') === '1') return null;
     main.setAttribute('data-annot-initialized', '1');
+    const isSlides = main.getAttribute('data-page-kind') === 'slides';
 
     const storage = opts.storage || (function () {
       try {
@@ -989,32 +1269,54 @@
       redoStack.clear();
     }
 
-    function loadSavedPaper() {
+    function loadPrefs() {
+      const defaults = { paper: 'dot', autoBeautify: true, dockRx: null, dockRy: null };
       try {
         if (storage && typeof storage.getItem === 'function') {
           const rawPrefs = storage.getItem(PREFS_STORAGE_KEY);
           if (rawPrefs) {
             const parsed = JSON.parse(rawPrefs);
-            if (parsed && VALID_PAPERS.indexOf(parsed.paper) !== -1) {
-              return parsed.paper;
+            if (parsed && typeof parsed === 'object') {
+              if (VALID_PAPERS.indexOf(parsed.paper) !== -1) defaults.paper = parsed.paper;
+              if (typeof parsed.autoBeautify === 'boolean') defaults.autoBeautify = parsed.autoBeautify;
+              if (typeof parsed.dockRx === 'number' && Number.isFinite(parsed.dockRx)) {
+                defaults.dockRx = clamp01(parsed.dockRx);
+              }
+              if (typeof parsed.dockRy === 'number' && Number.isFinite(parsed.dockRy)) {
+                defaults.dockRy = clamp01(parsed.dockRy);
+              }
             }
           }
         }
       } catch (_e) {
         // Ignore storage errors
       }
-      return 'dot';
+      return defaults;
     }
 
-    function savePaperPref(paperVal) {
+    function savePrefs(partial) {
       try {
-        if (storage && typeof storage.setItem === 'function') {
-          storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ paper: paperVal }));
+        if (!storage || typeof storage.setItem !== 'function') return;
+        const current = loadPrefs();
+        const merged = {
+          paper: state ? state.inkPaper : current.paper,
+          autoBeautify: state ? state.autoBeautify : current.autoBeautify,
+          dockRx: state ? state.dockRx : current.dockRx,
+          dockRy: state ? state.dockRy : current.dockRy
+        };
+        if (partial && typeof partial === 'object') {
+          const keys = Object.keys(partial);
+          for (let i = 0; i < keys.length; i += 1) {
+            merged[keys[i]] = partial[keys[i]];
+          }
         }
+        storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(merged));
       } catch (_e) {
         // Ignore storage errors
       }
     }
+
+    const prefs = loadPrefs();
 
     const state = {
       toolbarOpen: false,
@@ -1025,19 +1327,41 @@
       inkTool: 'pen',
       inkColor: 'ink',
       inkWidth: 2.8,
-      inkPaper: loadSavedPaper(),
+      inkPaper: prefs.paper,
+      autoBeautify: prefs.autoBeautify,
+      dockRx: prefs.dockRx,
+      dockRy: prefs.dockRy,
       fingerDraw: false,
       reconciled: null
     };
 
-    /* --- Build Toolbar, Drawer, and Ink Panel DOM --- */
+    /* --- Build Floating Liquid Glass Dock, Drawer, and Ink Panel DOM --- */
 
     const annotRoot = createEl(doc, 'section', {
-      'class': 'annot-root',
-      'aria-label': 'Lesson annotations'
+      'class': isSlides ? 'annot-root annot-root--slides' : 'annot-root',
+      'aria-label': isSlides ? 'Slide annotations' : 'Lesson annotations'
+    });
+
+    const dockEl = createEl(doc, 'div', {
+      'class': 'annot-dock',
+      'aria-label': 'Floating annotation toolbar'
     });
 
     const bar = createEl(doc, 'div', { 'class': 'annot-bar' });
+    const dragHandle = createEl(doc, 'button', {
+      'type': 'button',
+      'class': 'annot-drag-handle',
+      'aria-label': 'Drag annotation toolbar',
+      'title': 'Drag toolbar'
+    });
+    const quickInkBtn = isSlides
+      ? createEl(doc, 'button', {
+          'type': 'button',
+          'class': 'annot-btn annot-btn--primary',
+          'aria-pressed': 'false',
+          'aria-controls': 'annot-ink-panel'
+        }, 'Take Notes')
+      : null;
     const toggleBtn = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-btn',
@@ -1058,10 +1382,12 @@
       'aria-live': 'polite'
     });
 
+    bar.appendChild(dragHandle);
+    if (quickInkBtn) bar.appendChild(quickInkBtn);
     bar.appendChild(toggleBtn);
     bar.appendChild(quickHideBtn);
     bar.appendChild(statusEl);
-    annotRoot.appendChild(bar);
+    dockEl.appendChild(bar);
 
     const controls = createEl(doc, 'div', {
       'id': 'annot-controls',
@@ -1127,7 +1453,8 @@
     controls.appendChild(redoBtn);
     controls.appendChild(hideBtn);
     controls.appendChild(manageBtn);
-    annotRoot.appendChild(controls);
+    dockEl.appendChild(controls);
+    annotRoot.appendChild(dockEl);
 
     /* --- Manage Drawer --- */
 
@@ -1176,21 +1503,21 @@
     const swatchAccent = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-swatch annot-swatch--accent',
-      'aria-label': 'Accent color',
+      'aria-label': 'Green emphasis color',
       'aria-pressed': 'false',
       'data-ink-color': 'accent'
-    }, 'Accent');
+    }, 'Green');
     const swatchTrap = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-swatch annot-swatch--trap',
-      'aria-label': 'Alert color',
+      'aria-label': 'Slate color',
       'aria-pressed': 'false',
       'data-ink-color': 'trap'
-    }, 'Alert');
+    }, 'Slate');
     const swatchHl = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-swatch annot-swatch--hl',
-      'aria-label': 'Highlighter color',
+      'aria-label': 'Green marker color',
       'aria-pressed': 'false',
       'data-ink-color': 'hl'
     }, 'Highlight');
@@ -1216,6 +1543,19 @@
       'class': 'annot-btn annot-btn--subtle',
       'aria-label': 'Cycle background paper style'
     }, 'Paper: ' + (paperLabelMap[state.inkPaper] || 'Dot'));
+
+    const autoBeautifyBtn = createEl(doc, 'button', {
+      'type': 'button',
+      'class': 'annot-btn annot-btn--subtle',
+      'aria-pressed': state.autoBeautify ? 'true' : 'false',
+      'aria-label': 'Auto-beautify handwriting strokes'
+    }, 'Auto-Beautify');
+
+    const beautifyAllBtn = createEl(doc, 'button', {
+      'type': 'button',
+      'class': 'annot-btn annot-btn--subtle',
+      'aria-label': 'Beautify all handwriting on page'
+    }, 'Beautify');
 
     const exportBtn = createEl(doc, 'button', {
       'type': 'button',
@@ -1268,6 +1608,14 @@
     fingerLabel.appendChild(fingerCheckbox);
     fingerLabel.appendChild(doc.createTextNode(' Finger draw'));
 
+    const inkDoneBtn = isSlides
+      ? createEl(doc, 'button', {
+          'type': 'button',
+          'class': 'annot-btn annot-btn--primary',
+          'aria-label': 'Close notes sheet'
+        }, 'Done')
+      : null;
+
     inkToolbar.appendChild(penBtn);
     inkToolbar.appendChild(markerBtn);
     inkToolbar.appendChild(eraserBtn);
@@ -1279,12 +1627,15 @@
     inkToolbar.appendChild(swatchHl);
     inkToolbar.appendChild(createEl(doc, 'span', { 'class': 'annot-divider', 'aria-hidden': 'true' }));
     inkToolbar.appendChild(paperBtn);
+    inkToolbar.appendChild(autoBeautifyBtn);
+    inkToolbar.appendChild(beautifyAllBtn);
     inkToolbar.appendChild(inkUndoBtn);
     inkToolbar.appendChild(inkRedoBtn);
     inkToolbar.appendChild(inkClearBtn);
     inkToolbar.appendChild(exportBtn);
     inkToolbar.appendChild(expandBtn);
     inkToolbar.appendChild(fingerLabel);
+    if (inkDoneBtn) inkToolbar.appendChild(inkDoneBtn);
     inkPanel.appendChild(inkToolbar);
 
     const inkNotice = createEl(doc, 'div', {
@@ -1325,14 +1676,19 @@
     inkPanel.appendChild(canvasWrap);
     annotRoot.appendChild(inkPanel);
 
-    // Mount right after .report-header inside main.report-main
-    const reportHeader = main.querySelector('header.report-header');
-    if (reportHeader && reportHeader.parentNode === main) {
-      reportHeader.insertAdjacentElement('afterend', annotRoot);
-    } else if (main.firstChild) {
-      main.insertBefore(annotRoot, main.firstChild);
+    // Mount onto doc.body on slides (because deck-page clips main.deck with overflow: hidden),
+    // or right after .report-header inside main.report-main.
+    if (isSlides && doc.body) {
+      doc.body.appendChild(annotRoot);
     } else {
-      main.appendChild(annotRoot);
+      const reportHeader = main.querySelector('header.report-header');
+      if (reportHeader && reportHeader.parentNode === main) {
+        reportHeader.insertAdjacentElement('afterend', annotRoot);
+      } else if (main.firstChild) {
+        main.insertBefore(annotRoot, main.firstChild);
+      } else {
+        main.appendChild(annotRoot);
+      }
     }
 
     /* --- Block Star Buttons --- */
@@ -1752,19 +2108,27 @@
     const backingCanvas = rawBacking && typeof rawBacking.getContext === 'function' ? rawBacking : null;
     let backingDirty = true;
 
-    function resolveInkStrokeColor(colorKey) {
+    let cachedInkColors = null;
+
+    function refreshInkColorCache() {
       const style = win.getComputedStyle ? win.getComputedStyle(doc.documentElement) : null;
-      if (colorKey === 'accent') {
-        return (style && style.getPropertyValue('--accent').trim()) || '#0F4C75';
-      }
-      if (colorKey === 'trap') {
-        return (style && style.getPropertyValue('--trap').trim()) || '#A63A1F';
-      }
-      if (colorKey === 'hl') {
-        return (style && style.getPropertyValue('--annot-hl-ink').trim()) || '#E6B800';
-      }
-      return (style && style.getPropertyValue('--ink').trim()) || '#1B1F24';
+      cachedInkColors = {
+        ink: (style && style.getPropertyValue('--ink').trim()) || '#171A1C',
+        accent: (style && style.getPropertyValue('--accent').trim()) || '#157A55',
+        trap: (style && style.getPropertyValue('--ink-muted').trim()) || '#4B5258',
+        hl: (style && style.getPropertyValue('--annot-hl-ink').trim()) || '#157A55'
+      };
     }
+
+    function resolveInkStrokeColor(colorKey) {
+      if (!cachedInkColors) refreshInkColorCache();
+      if (colorKey === 'accent') return cachedInkColors.accent;
+      if (colorKey === 'trap') return cachedInkColors.trap;
+      if (colorKey === 'hl') return cachedInkColors.hl;
+      return cachedInkColors.ink;
+    }
+
+    refreshInkColorCache();
 
     function traceSmoothEdge(ctx, arr, moveFirst) {
       if (arr.length === 0) return;
@@ -2137,7 +2501,9 @@
             activeStroke.points.push(smoothPoint(tail, lastRawPoint, 0.25));
           }
         }
-        const committed = activeStroke;
+        const committed = state.autoBeautify && activeStroke.mode === 'pen'
+          ? beautifyStroke(activeStroke)
+          : activeStroke;
         activeStroke = null;
         lastRawPoint = null;
         activeRect = null;
@@ -2239,6 +2605,11 @@
         record.ink.strokes = action.strokes.slice();
         record.ink.contentHash = action.contentHash;
         renderCanvas();
+      } else if (action.type === 'ink-beautify') {
+        record.ink.strokes = action.prevStrokes.map(function (st) {
+          return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
+        });
+        renderCanvas();
       }
 
       redoStack.push(action);
@@ -2269,6 +2640,11 @@
       } else if (action.type === 'ink-clear') {
         record.ink.strokes = [];
         record.ink.contentHash = contentHash;
+        renderCanvas();
+      } else if (action.type === 'ink-beautify') {
+        record.ink.strokes = action.nextStrokes.map(function (st) {
+          return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
+        });
         renderCanvas();
       }
 
@@ -2308,8 +2684,14 @@
       state.inkOpen = Boolean(open);
       inkPanel.hidden = !state.inkOpen;
       inkToggleBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
+      if (quickInkBtn) {
+        quickInkBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
+        quickInkBtn.textContent = state.inkOpen ? 'Close Notes' : 'Take Notes';
+      }
       if (!state.inkOpen && state.inkExpanded) {
         setInkExpanded(false);
+      } else if (isSlides) {
+        expandBtn.textContent = state.inkExpanded ? 'Compact' : 'Full Screen';
       }
       if (state.inkOpen) {
         if (record.hidden) {
@@ -2325,7 +2707,7 @@
       state.inkExpanded = Boolean(expanded);
       inkPanel.classList.toggle('annot-ink-panel--expanded', state.inkExpanded);
       expandBtn.setAttribute('aria-pressed', state.inkExpanded ? 'true' : 'false');
-      expandBtn.textContent = state.inkExpanded ? 'Done' : 'Expand';
+      expandBtn.textContent = state.inkExpanded ? (isSlides ? 'Compact' : 'Done') : (isSlides ? 'Full Screen' : 'Expand');
       if (doc.body && doc.body.classList) {
         doc.body.classList.toggle('annot-expanded-lock', state.inkExpanded);
       }
@@ -2373,7 +2755,35 @@
       }
       canvasWrap.classList.add('annot-paper--' + next);
       paperBtn.textContent = 'Paper: ' + (paperLabelMap[next] || 'Dot');
-      savePaperPref(next);
+      savePrefs({ paper: next });
+    }
+
+    function toggleAutoBeautify() {
+      state.autoBeautify = !state.autoBeautify;
+      autoBeautifyBtn.setAttribute('aria-pressed', state.autoBeautify ? 'true' : 'false');
+      savePrefs({ autoBeautify: state.autoBeautify });
+      setStatus(state.autoBeautify ? 'Auto-beautify on.' : 'Auto-beautify off.');
+    }
+
+    function applyBeautifyAll() {
+      if (record.ink.strokes.length === 0) {
+        setStatus('Write some notes first.');
+        return;
+      }
+      const prevStrokes = record.ink.strokes.map(function (st) {
+        return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
+      });
+      const nextStrokes = beautifyAllStrokes(record.ink.strokes);
+      record.ink.strokes = nextStrokes;
+      pushUndo({
+        type: 'ink-beautify',
+        prevStrokes: prevStrokes,
+        nextStrokes: nextStrokes.map(function (st) {
+          return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
+        })
+      });
+      renderCanvas();
+      persistAndRender('Handwriting refined.');
     }
 
     function cycleInkPaper() {
@@ -2396,9 +2806,9 @@
       if (!ectx) return;
 
       const rootStyle = win.getComputedStyle ? win.getComputedStyle(doc.documentElement) : null;
-      const bg = (rootStyle && rootStyle.getPropertyValue('--annot-canvas-bg').trim()) || '#FCFBF8';
-      const dotColor = (rootStyle && rootStyle.getPropertyValue('--annot-canvas-grid').trim()) || 'rgba(27, 31, 36, 0.08)';
-      const lineColor = (rootStyle && rootStyle.getPropertyValue('--annot-paper-line').trim()) || 'rgba(15, 76, 117, 0.09)';
+      const bg = (rootStyle && rootStyle.getPropertyValue('--annot-canvas-bg').trim()) || '#FAF9F6';
+      const dotColor = (rootStyle && rootStyle.getPropertyValue('--annot-canvas-grid').trim()) || 'rgba(23, 26, 28, 0.08)';
+      const lineColor = (rootStyle && rootStyle.getPropertyValue('--annot-paper-line').trim()) || 'rgba(23, 26, 28, 0.09)';
 
       ectx.setTransform(scale, 0, 0, scale, 0, 0);
       ectx.fillStyle = bg;
@@ -2489,6 +2899,16 @@
       persistAndRender('Pencil notes cleared.');
     }
 
+    if (quickInkBtn) {
+      quickInkBtn.addEventListener('click', function () {
+        setInkOpen(!state.inkOpen);
+      });
+    }
+    if (inkDoneBtn) {
+      inkDoneBtn.addEventListener('click', function () {
+        setInkOpen(false);
+      });
+    }
     toggleBtn.addEventListener('click', function () {
       setToolbarOpen(!state.toolbarOpen);
     });
@@ -2525,14 +2945,22 @@
     sizeMedBtn.addEventListener('click', function () { setInkWidth(2.8); });
     sizeLargeBtn.addEventListener('click', function () { setInkWidth(4.4); });
     paperBtn.addEventListener('click', cycleInkPaper);
+    autoBeautifyBtn.addEventListener('click', toggleAutoBeautify);
+    beautifyAllBtn.addEventListener('click', applyBeautifyAll);
     exportBtn.addEventListener('click', exportNotesPng);
     expandBtn.addEventListener('click', function () { setInkExpanded(!state.inkExpanded); });
     inkClearBtn.addEventListener('click', clearInkStrokes);
     inkNoticeClearBtn.addEventListener('click', clearInkStrokes);
 
     doc.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && state.inkExpanded) {
-        setInkExpanded(false);
+      if (ev.key === 'Escape') {
+        if (state.inkExpanded) {
+          setInkExpanded(false);
+        } else if (isSlides && state.inkOpen) {
+          setInkOpen(false);
+        } else if (isSlides && state.drawerOpen) {
+          setDrawerOpen(false);
+        }
       }
     });
 
@@ -2564,8 +2992,109 @@
       }
     });
 
+    /* --- Floating ("Swimming") Dock Position & Drag Physics --- */
+
+    let dockPos = { x: 16, y: 16 };
+    let dragState = null;
+
+    function applyDockPosition(nextX, nextY, skipSave) {
+      const viewW = win.innerWidth || 820;
+      const viewH = win.innerHeight || 1024;
+      const rect = dockEl.getBoundingClientRect ? dockEl.getBoundingClientRect() : null;
+      const dockW = rect && rect.width > 0 ? rect.width : 185;
+      const dockH = rect && rect.height > 0 ? rect.height : 46;
+      const fallbackX = 16;
+      const fallbackY = isSlides ? Math.max(12, viewH - dockH - 76) : (viewH - dockH - 16);
+      const targetX = typeof nextX === 'number'
+        ? nextX
+        : (typeof state.dockRx === 'number' ? state.dockRx * Math.max(0, viewW - dockW - 24) + 12 : fallbackX);
+      const targetY = typeof nextY === 'number'
+        ? nextY
+        : (typeof state.dockRy === 'number' ? state.dockRy * Math.max(0, viewH - dockH - 24) + 12 : fallbackY);
+
+      const clamped = clampDockPosition(targetX, targetY, dockW, dockH, viewW, viewH, 10);
+      dockPos = clamped;
+      if (dockEl.style && typeof dockEl.style.setProperty === 'function') {
+        dockEl.style.setProperty('--annot-x', clamped.x + 'px');
+        dockEl.style.setProperty('--annot-y', clamped.y + 'px');
+      }
+      dockEl.classList.toggle('annot-dock--top', clamped.y < viewH * 0.48);
+      dockEl.classList.toggle('annot-dock--right', clamped.x + dockW * 0.5 > viewW * 0.55);
+
+      if (!skipSave) {
+        const spanX = Math.max(1, viewW - dockW - 20);
+        const spanY = Math.max(1, viewH - dockH - 20);
+        state.dockRx = clamp01((clamped.x - 10) / spanX);
+        state.dockRy = clamp01((clamped.y - 10) / spanY);
+        savePrefs({ dockRx: state.dockRx, dockRy: state.dockRy });
+      }
+    }
+
+    dragHandle.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      ev.preventDefault();
+      try {
+        if (typeof dragHandle.setPointerCapture === 'function') {
+          dragHandle.setPointerCapture(ev.pointerId);
+        }
+      } catch (_e) {
+        // Ignore capture failure in synthetic events
+      }
+      dragState = {
+        pointerId: ev.pointerId,
+        startClientX: ev.clientX,
+        startClientY: ev.clientY,
+        origX: dockPos.x,
+        origY: dockPos.y
+      };
+      dockEl.classList.add('is-dragging');
+    });
+
+    dragHandle.addEventListener('pointermove', function (ev) {
+      if (!dragState || ev.pointerId !== dragState.pointerId) return;
+      ev.preventDefault();
+      applyDockPosition(
+        dragState.origX + (ev.clientX - dragState.startClientX),
+        dragState.origY + (ev.clientY - dragState.startClientY),
+        true
+      );
+    });
+
+    function finishDockDrag(ev) {
+      if (!dragState || (ev && ev.pointerId !== dragState.pointerId)) return;
+      const pid = dragState.pointerId;
+      dragState = null;
+      dockEl.classList.remove('is-dragging');
+      try {
+        if (typeof dragHandle.hasPointerCapture === 'function' &&
+            typeof dragHandle.releasePointerCapture === 'function' &&
+            dragHandle.hasPointerCapture(pid)) {
+          dragHandle.releasePointerCapture(pid);
+        }
+      } catch (_e) {
+        // Ignore release errors
+      }
+      applyDockPosition(dockPos.x, dockPos.y, false);
+    }
+
+    dragHandle.addEventListener('pointerup', finishDockDrag);
+    dragHandle.addEventListener('pointercancel', finishDockDrag);
+    dragHandle.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
+    dragHandle.addEventListener('touchmove', function (ev) { ev.preventDefault(); }, { passive: false });
+
     // Re-render canvas cleanly on resize / orientationchange / theme toggle
+    let viewportRaf = null;
     function handleViewportChange() {
+      if (typeof win.requestAnimationFrame === 'function') {
+        if (viewportRaf) return;
+        viewportRaf = win.requestAnimationFrame(function () {
+          viewportRaf = null;
+          applyDockPosition(undefined, undefined, true);
+          if (state.inkOpen) renderCanvas();
+        });
+        return;
+      }
+      applyDockPosition(undefined, undefined, true);
       if (state.inkOpen) renderCanvas();
     }
     if (typeof win.addEventListener === 'function') {
@@ -2575,6 +3104,7 @@
 
     if (typeof MutationObserver === 'function' && doc.documentElement) {
       const themeObserver = new MutationObserver(function () {
+        refreshInkColorCache();
         if (state.inkOpen) renderCanvas();
       });
       themeObserver.observe(doc.documentElement, {
@@ -2586,6 +3116,7 @@
     // Initial render
     updateHiddenUI();
     renderAllMarksAndStars();
+    applyDockPosition(undefined, undefined, true);
 
     return {
       lessonId: lessonId,
@@ -2615,6 +3146,9 @@
     computeDynamicPressure: computeDynamicPressure,
     smoothPoint: smoothPoint,
     buildStrokeOutline: buildStrokeOutline,
+    clampDockPosition: clampDockPosition,
+    beautifyStroke: beautifyStroke,
+    beautifyAllStrokes: beautifyAllStrokes,
     createUndoStack: createUndoStack,
     readRecordFromStorage: readRecordFromStorage,
     writeRecordToStorage: writeRecordToStorage,

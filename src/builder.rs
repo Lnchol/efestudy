@@ -14,15 +14,11 @@ use crate::markdown_engine::{
 use crate::output;
 use crate::qa_parser::render_qa_markdown;
 use crate::search_indexer::write_search_index;
-use crate::sha256::sha256_hex;
 use crate::slides_compiler::{
-    compile_slides_markdown, math_head_assets, SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS,
+    compile_slides_markdown, content_hash, math_head_assets, slugify_id, ANNOTATION_HEAD_ASSETS,
+    SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS,
 };
 use crate::urls::{parse_link, parse_sibling_course_link};
-
-const ANNOTATION_HEAD_ASSETS: &str = "\
-  <link rel=\"stylesheet\" href=\"assets/annotations.css\">\n\
-  <script defer src=\"assets/annotations.js\"></script>";
 
 fn report_head_assets() -> String {
     format!(
@@ -38,32 +34,6 @@ pub struct BuildSummary {
     pub search_records: usize,
     pub figures: Vec<String>,
     pub assets: Vec<String>,
-}
-
-fn slugify_id(value: &str, fallback: &str) -> String {
-    let mut out = String::new();
-    let mut prev_dash = false;
-    for ch in value.trim().to_ascii_lowercase().chars() {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch);
-            prev_dash = false;
-        } else if !prev_dash && !out.is_empty() {
-            out.push('-');
-            prev_dash = true;
-        }
-    }
-    let trimmed = out.trim_matches('-');
-    if trimmed.is_empty() {
-        fallback.to_string()
-    } else {
-        trimmed.to_string()
-    }
-}
-
-fn content_hash(text: &str) -> String {
-    let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let digest = sha256_hex(normalized.as_bytes());
-    digest.chars().take(16).collect()
 }
 
 fn truncate_chars(s: &str, max_chars: usize) -> String {

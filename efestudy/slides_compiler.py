@@ -5,6 +5,7 @@ Pure Python 3.10+ standard library — zero external dependencies.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import re
 from typing import Dict, List, Tuple
@@ -39,7 +40,17 @@ def math_head_assets(content: str) -> str:
     return MATH_HEAD_ASSETS if any(marker in content for marker in ("$", r"\[", r"\(")) else ""
 
 DECK_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/deck.css">
-  <script defer src="assets/deck.js"></script>"""
+  <script defer src="assets/deck.js"></script>
+  <link rel="stylesheet" href="assets/annotations.css">
+  <script defer src="assets/annotations.js"></script>"""
+
+def _slugify_id(value: str, fallback: str = "course") -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
+    return slug or fallback
+
+def _content_hash(text: str) -> str:
+    normalized = re.sub(r"\s+", " ", text).strip()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
 
 SEARCH_MODAL_HTML = """  <div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
     <div class="search-dialog">
@@ -313,6 +324,9 @@ def compile_slides_markdown(
     report_href = f"{lec_id}_Study_Report.html"
     slides_html = "\n".join(section_chunks)
     math_head = math_head_assets(lec_title + slides_html)
+    course_seed = course_title or course_code or "course"
+    lesson_id = f"{_slugify_id(course_seed)}:{lec_id}:slides"
+    slide_digest = _content_hash(md_text)
 
     full_html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -344,7 +358,7 @@ def compile_slides_markdown(
   <aside id="toc-drawer" class="toc-drawer" aria-label="Slide contents" hidden></aside>
 {SEARCH_MODAL_HTML}
 
-  <main class="deck">
+  <main class="deck" data-page-kind="slides" data-lesson-id="{html.escape(lesson_id, quote=True)}" data-content-hash="{slide_digest}">
 {slides_html}
   </main>
 

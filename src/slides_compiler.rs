@@ -10,6 +10,37 @@ use crate::markdown_engine::{
     render_source_directive, split_outside_math, strip_html_tags, strip_markdown_plain,
     MarkdownRenderer,
 };
+use crate::sha256::sha256_hex;
+
+pub const ANNOTATION_HEAD_ASSETS: &str = "\
+  <link rel=\"stylesheet\" href=\"assets/annotations.css\">\n\
+  <script defer src=\"assets/annotations.js\"></script>";
+
+pub fn slugify_id(value: &str, fallback: &str) -> String {
+    let mut out = String::new();
+    let mut prev_dash = false;
+    for ch in value.trim().to_ascii_lowercase().chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch);
+            prev_dash = false;
+        } else if !prev_dash && !out.is_empty() {
+            out.push('-');
+            prev_dash = true;
+        }
+    }
+    let trimmed = out.trim_matches('-');
+    if trimmed.is_empty() {
+        fallback.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+pub fn content_hash(text: &str) -> String {
+    let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let digest = sha256_hex(normalized.as_bytes());
+    digest.chars().take(16).collect()
+}
 
 pub const STUDY_HEAD_ASSETS: &str = "\
   <link rel=\"stylesheet\" href=\"assets/fonts/fonts.css\">\n\
@@ -489,6 +520,16 @@ pub fn compile_slides_markdown(
     let slides_html = section_chunks.join("\n");
     let math_check_src = format!("{lec_title}{slides_html}");
     let math_head = math_head_assets(&math_check_src);
+    let course_seed = if !course_title.is_empty() {
+        course_title
+    } else if !code_trim.is_empty() {
+        code_trim
+    } else {
+        "course"
+    };
+    let resolved_course = slugify_id(course_seed, "course");
+    let lesson_id = format!("{resolved_course}:{lec_id}:slides");
+    let slide_digest = content_hash(md_text);
 
     let full_html = format!(
         "<!DOCTYPE html>\n\
@@ -500,6 +541,7 @@ pub fn compile_slides_markdown(
 {STUDY_HEAD_ASSETS}\n\
 {math_head}\n\
 {DECK_HEAD_ASSETS}\n\
+{ANNOTATION_HEAD_ASSETS}\n\
 </head>\n\
 <body class=\"deck-page\">\n\
   <header class=\"topbar\">\n\
@@ -521,7 +563,7 @@ pub fn compile_slides_markdown(
   <aside id=\"toc-drawer\" class=\"toc-drawer\" aria-label=\"Slide contents\" hidden></aside>\n\
 {SEARCH_MODAL_HTML}\n\
 \n\
-  <main class=\"deck\">\n\
+  <main class=\"deck\" data-page-kind=\"slides\" data-lesson-id=\"{}\" data-content-hash=\"{slide_digest}\">\n\
 {slides_html}\n\
   </main>\n\
 \n\
@@ -535,6 +577,7 @@ pub fn compile_slides_markdown(
         html_escape(&page_title),
         html_escape(&report_href),
         html_escape(lec_title),
+        html_escape(&lesson_id),
     );
 
     (full_html, slide_records)

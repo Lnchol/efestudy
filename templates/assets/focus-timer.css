@@ -37,9 +37,9 @@ body.deck-page .focus-timer {
   max-width: 100%;
   padding: 0.375rem 0.5rem;
   border-radius: 9999px;
-  background: var(--glass-surface, var(--glass, rgba(248, 251, 255, 0.89)));
-  border: 1px solid var(--glass-edge, var(--rule, #d3dded));
-  box-shadow: var(--glass-glow, var(--shine, inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 26px rgba(34, 57, 91, 0.10)));
+  background: var(--glass-surface, rgba(252, 252, 250, 0.86));
+  border: 1px solid var(--glass-edge, rgba(23, 26, 28, 0.13));
+  box-shadow: var(--glass-glow, inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 24px rgba(17, 21, 24, 0.08));
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
@@ -62,7 +62,7 @@ body.deck-page .focus-timer {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 9999px;
-  background: var(--accent, #0F4C75);
+  background: var(--accent, #157A55);
   flex: 0 0 auto;
 }
 
@@ -71,7 +71,7 @@ body.deck-page .focus-timer {
 }
 
 .focus-timer[data-state="expired"] .focus-timer__dot {
-  background: var(--teal, var(--accent, #146C63));
+  background: var(--accent, #157A55);
 }
 
 .focus-timer__time {
@@ -81,7 +81,7 @@ body.deck-page .focus-timer {
   line-height: 1;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--ink, #1B1F24);
+  color: var(--ink, #171A1C);
   white-space: nowrap;
 }
 
@@ -94,9 +94,9 @@ body.deck-page .focus-timer {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.01em;
-  color: var(--accent, #0F4C75);
-  background: var(--accent-soft, rgba(15, 76, 117, 0.10));
-  border: 1px solid var(--accent-border, var(--glass-edge, var(--rule, rgba(15, 76, 117, 0.28))));
+  color: var(--accent, #157A55);
+  background: var(--accent-soft, rgba(21, 122, 85, 0.10));
+  border: 1px solid var(--accent-border, rgba(21, 122, 85, 0.28));
   white-space: nowrap;
 }
 
@@ -115,44 +115,49 @@ body.deck-page .focus-timer {
   justify-content: center;
   gap: 0.375rem;
   min-height: 34px;
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem 0.8rem;
   border-radius: 9999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink, #1B1F24);
+  border: 1px solid var(--lg-border, rgba(23, 26, 28, 0.14));
+  background: var(--lg-bg, transparent);
+  box-shadow: var(--lg-shadow, none);
+  color: var(--ink, #171A1C);
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 110ms ease;
+}
+
+.focus-timer__btn:active {
+  transform: scale(0.97);
 }
 
 .focus-timer__btn--primary {
-  background: var(--accent-soft, rgba(15, 76, 117, 0.10));
-  border-color: var(--accent-border, var(--glass-edge, var(--rule, rgba(15, 76, 117, 0.28))));
-  color: var(--accent, #0F4C75);
+  background: var(--lg-green-bg, rgba(21, 122, 85, 0.12));
+  border-color: var(--accent-border, rgba(21, 122, 85, 0.30));
+  color: var(--accent, #157A55);
 }
 
 .focus-timer__btn--primary:hover {
-  background: var(--accent, #0F4C75);
-  border-color: var(--accent, #0F4C75);
-  color: var(--surface, #FFFFFF);
+  background: var(--lg-green-solid, #157A55);
+  border-color: var(--accent, #157A55);
+  color: var(--lg-solid-ink, #FFFFFF);
 }
 
 .focus-timer__btn--secondary {
-  border-color: var(--glass-edge, var(--rule, #d3dded));
-  color: var(--ink, #1B1F24);
+  border-color: var(--lg-border, rgba(23, 26, 28, 0.14));
+  color: var(--ink, #171A1C);
 }
 
 .focus-timer__btn--secondary:hover {
-  background: var(--accent-soft, rgba(15, 76, 117, 0.08));
-  border-color: var(--accent-border, var(--glass-edge, var(--rule, #d3dded)));
+  background: var(--lg-bg-hover, rgba(23, 26, 28, 0.06));
+  border-color: var(--lg-border-hover, rgba(23, 26, 28, 0.28));
 }
 
 .focus-timer__btn:focus-visible {
-  outline: 2px solid var(--focus, var(--accent, #0F4C75));
+  outline: 2px solid var(--focus, var(--accent, #157A55));
   outline-offset: 2px;
 }
 

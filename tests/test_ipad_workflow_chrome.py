@@ -164,7 +164,7 @@ class TestIPadWorkflowChrome(unittest.TestCase):
     const savedPaused = JSON.parse(localStorage.getItem('efestudy-focus-timer-v1') || '{}');
     if (savedPaused.status !== 'paused') throw new Error('Timer did not pause');
 
-    // Navigate to Slides (landscape 1180x820) and resume
+    // Navigate to Slides (landscape 1180x820) and resume timer + test Take Notes on Slides
     const fSlides = await loadFrame('L3_Slides.html', 1180, 820);
     const slidesDoc = fSlides.contentDocument;
     const resumeBtn = Array.from(slidesDoc.querySelectorAll('#efestudy-focus-timer button')).find(b => b.textContent.trim() === 'Resume');
@@ -172,6 +172,28 @@ class TestIPadWorkflowChrome(unittest.TestCase):
     resumeBtn.click();
     if (slidesDoc.documentElement.scrollWidth > slidesDoc.documentElement.clientWidth + 1) {
       throw new Error('Slides overflowed horizontally in landscape');
+    }
+    const slideRoot = slidesDoc.querySelector('.annot-root--slides');
+    const takeNotesBtn = Array.from(slidesDoc.querySelectorAll('.annot-root--slides .annot-bar button')).find(b => b.textContent.includes('Take Notes'));
+    if (!slideRoot || !takeNotesBtn) throw new Error('Take Notes toolbar missing on L3_Slides.html');
+    takeNotesBtn.click();
+    const slideCanvas = slidesDoc.querySelector('.annot-root--slides .annot-ink-canvas');
+    if (!slideCanvas) throw new Error('Slide Pencil Notes canvas missing');
+    const sRect = slideCanvas.getBoundingClientRect();
+    if (sRect.width <= 0 || sRect.height <= 0) throw new Error('Slide ink sheet failed to open with visible canvas');
+    slideCanvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, pointerType: 'pen', button: 0, clientX: sRect.left + 20, clientY: sRect.top + 20, pressure: 0.5, bubbles: true }));
+    slideCanvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 11, pointerType: 'pen', button: 0, clientX: sRect.left + 80, clientY: sRect.top + 60, pressure: 0.6, bubbles: true }));
+    slideCanvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, pointerType: 'pen', button: 0, clientX: sRect.left + 80, clientY: sRect.top + 60, pressure: 0.6, bubbles: true }));
+    const slideKey = 'efestudy-annotations-v1:' + slidesDoc.querySelector('main.deck').dataset.lessonId;
+    const slideSaved = JSON.parse(localStorage.getItem(slideKey) || '{}');
+    if (!slideSaved.ink || slideSaved.ink.strokes.length !== 1) {
+      throw new Error('Slide pen note did not save cleanly: ' + JSON.stringify(slideSaved));
+    }
+    const slideDoneBtn = Array.from(slidesDoc.querySelectorAll('.annot-root--slides .annot-ink-toolbar button')).find(b => b.textContent.trim() === 'Done');
+    if (!slideDoneBtn) throw new Error('Slide Done button missing');
+    slideDoneBtn.click();
+    if (!slidesDoc.querySelector('.annot-root--slides #annot-ink-panel').hidden) {
+      throw new Error('Slide notes sheet did not close on Done');
     }
 
     // Deterministic expiry on Q&A page

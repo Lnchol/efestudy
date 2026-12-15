@@ -330,6 +330,55 @@ test('computeTiltMultiplier and highlighter ink sanitization work safely', () =>
   assert.equal(sanitized.ink.strokes[0].mode, 'highlighter');
 });
 
+test('beautifyStroke, beautifyAllStrokes, and clampDockPosition behave deterministically', () => {
+  // Straight line snap: slightly wobbly horizontal line snaps to straight flat line
+  const wobblyLine = {
+    id: 'line1',
+    color: 'ink',
+    mode: 'pen',
+    width: 2.8,
+    points: [
+      [0.10, 0.50, 0.4],
+      [0.25, 0.506, 0.6],
+      [0.45, 0.495, 0.5],
+      [0.65, 0.504, 0.7],
+      [0.85, 0.501, 0.5]
+    ]
+  };
+  const snapped = annot.beautifyStroke(wobblyLine);
+  assert.equal(snapped.points.length, 5);
+  const ySpread = Math.max(...snapped.points.map(p => p[1])) - Math.min(...snapped.points.map(p => p[1]));
+  assert.ok(ySpread < 0.002, 'nearly horizontal stroke should snap flat');
+
+  // Highlighter stroke passes through unmodified in shape
+  const hl = { id: 'hl1', color: 'hl', mode: 'highlighter', width: 2.8, points: [[0.1, 0.2, 0.5], [0.4, 0.22, 0.5], [0.7, 0.2, 0.5]] };
+  assert.deepEqual(annot.beautifyStroke(hl).points, hl.points);
+
+  // Baseline alignment levels slanted multi-stroke writing row without clipping
+  const slantedRow = [0, 1, 2, 3].map(idx => ({
+    id: 'w' + idx,
+    color: 'ink',
+    mode: 'pen',
+    width: 2.8,
+    points: [
+      [0.1 + idx * 0.2, 0.30 + idx * 0.025, 0.5],
+      [0.14 + idx * 0.2, 0.34 + idx * 0.025, 0.6],
+      [0.18 + idx * 0.2, 0.31 + idx * 0.025, 0.55]
+    ]
+  }));
+  const leveled = annot.beautifyAllStrokes(slantedRow);
+  assert.equal(leveled.length, 4);
+  const ys = leveled.map(st => Math.max(...st.points.map(p => p[1])));
+  const beforeSpread = 0.075;
+  const afterSpread = Math.max(...ys) - Math.min(...ys);
+  assert.ok(afterSpread < beforeSpread, 'baseline leveling should reduce drift across writing line');
+
+  // clampDockPosition bounds floating toolbar inside viewport safely
+  const clamped = annot.clampDockPosition(-50, 2000, 180, 48, 390, 844, 12);
+  assert.equal(clamped.x, 12);
+  assert.equal(clamped.y, 844 - 48 - 12);
+});
+
 test('hitTestStroke for eraser and createUndoStack push/pop/cap behavior', () => {
   const stroke = {
     id: 'k1',
@@ -397,13 +446,97 @@ test('per-lesson storage key isolation between lessonA and lessonB', () => {
   assert.equal(loadedB.stars.length, 1);
 });
 
-test('initAnnotations stays inactive on non-report pages (Q&A, Hub, Slides)', () => {
+test('initAnnotations stays inactive on non-report/non-slide pages (Q&A, Hub)', () => {
+  const seen = [];
   const mockDoc = {
     querySelector(sel) {
-      assert.equal(sel, 'main.report-main[data-page-kind="report"]');
+      seen.push(sel);
       return null;
     }
   };
   const result = annot.initAnnotations({ document: mockDoc, window: {} });
   assert.equal(result, null);
+  assert.deepEqual(seen, [
+    'main.report-main[data-page-kind="report"]',
+    'main.deck[data-page-kind="slides"]'
+  ]);
+});
+
+test('initAnnotations activates on slide decks (main.deck[data-page-kind="slides"]) cleanly', () => {
+  const appendedToBody = [];
+  const attrs = new Map([
+    ['data-page-kind', 'slides'],
+    ['data-lesson-id', 'fl101:L1:slides'],
+    ['data-content-hash', 'abc123']
+  ]);
+  const mainEl = {
+    tagName: 'MAIN',
+    classList: {
+      set: new Set(['deck']),
+      add(c) { this.set.add(c); },
+      remove(c) { this.set.delete(c); },
+      toggle(c, force) { if (force === undefined) { if (this.set.has(c)) this.set.delete(c); else this.set.add(c); } else if (force) this.set.add(c); else this.set.delete(c); },
+      contains(c) { return this.set.has(c); }
+    },
+    getAttribute(k) { return attrs.get(k) || null; },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    querySelectorAll() { return []; },
+    querySelector() { return null; }
+  };
+  function makeNode(tag) {
+    const nodeAttrs = new Map();
+    const cls = new Set();
+    const node = {
+      tagName: String(tag || 'div').toUpperCase(),
+      children: [],
+      textContent: '',
+      value: '',
+      disabled: false,
+      checked: false,
+      hidden: false,
+      style: { setProperty() {} },
+      classList: {
+        add(c) { String(c).split(/\s+/).filter(Boolean).forEach(x => cls.add(x)); },
+        remove(c) { String(c).split(/\s+/).filter(Boolean).forEach(x => cls.delete(x)); },
+        toggle(c, f) { if (f === undefined) { if (cls.has(c)) cls.delete(c); else cls.add(c); } else if (f) cls.add(c); else cls.delete(c); },
+        contains(c) { return cls.has(c); }
+      },
+      setAttribute(k, v) {
+        if (k === 'class') String(v).split(/\s+/).filter(Boolean).forEach(x => cls.add(x));
+        else nodeAttrs.set(k, String(v));
+      },
+      getAttribute(k) {
+        if (k === 'class') return Array.from(cls).join(' ');
+        return nodeAttrs.has(k) ? nodeAttrs.get(k) : null;
+      },
+      appendChild(child) { this.children.push(child); child.parentNode = this; return child; },
+      removeChild(child) { this.children = this.children.filter(c => c !== child); },
+      addEventListener() {},
+      getContext() { return null; }
+    };
+    return node;
+  }
+  const mockDoc = {
+    body: {
+      classList: makeNode('body').classList,
+      appendChild(el) { appendedToBody.push(el); }
+    },
+    documentElement: makeNode('html'),
+    querySelector(sel) {
+      return sel === 'main.deck[data-page-kind="slides"]' ? mainEl : null;
+    },
+    createElement(tag) { return makeNode(tag); },
+    createTextNode(txt) { return { nodeValue: txt }; },
+    addEventListener() {}
+  };
+  const storage = createMockStorage();
+  const instance = annot.initAnnotations({
+    document: mockDoc,
+    window: { innerWidth: 820, innerHeight: 1180, localStorage: storage },
+    storage
+  });
+  assert.ok(instance);
+  assert.equal(instance.lessonId, 'fl101:L1:slides');
+  assert.equal(appendedToBody.length, 1);
+  assert.equal(appendedToBody[0].classList.contains('annot-root--slides'), true);
 });
