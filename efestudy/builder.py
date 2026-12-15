@@ -15,10 +15,13 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from efestudy.markdown_engine import (
+    _is_inline_quiz_line,
+    _split_quiz_lines,
     extract_document_header,
     map_figure_src,
     render_inline,
     render_markdown,
+    split_outside_math,
     strip_markdown_plain,
 )
 from efestudy import output
@@ -448,10 +451,59 @@ def _format_page_title(short_title: str, course_meta: Dict) -> str:
     return f"{short_title} — {suffix}" if suffix else short_title
 
 
-def _strip_source_directives(md_chunk: str) -> str:
-    return "\n".join(
-        line for line in md_chunk.splitlines() if not re.match(r"^\s*:::source\b", line)
-    )
+def _prepare_markdown_for_search(md_chunk: str) -> str:
+    """Strip source directives and hidden :::quiz model answers before search indexing."""
+    lines = md_chunk.splitlines()
+    out: List[str] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        stripped = lines[i].strip()
+        if re.match(r"^:::source\b", stripped):
+            i += 1
+            continue
+        quiz_m = re.match(r"^:::quiz(?:\s+(.*))?$", stripped)
+        if quiz_m:
+            tail = (quiz_m.group(1) or "").strip()
+            inline_parts = split_outside_math(tail, maxsplit=1) if tail else []
+            if len(inline_parts) == 2:
+                if inline_parts[0]:
+                    out.append(inline_parts[0])
+                i += 1
+                continue
+            # Multi-line fenced :::quiz ... ::: block: collect until matching :::
+            inner: List[str] = []
+            depth = 1
+            i += 1
+            while i < n and depth > 0:
+                st = lines[i].strip()
+                if st == ":::":
+                    depth -= 1
+                    if depth == 0:
+                        i += 1
+                        break
+                    inner.append(lines[i])
+                elif st.startswith(":::") and not (
+                    re.match(
+                        r"^:::(?:figure(?:\[(?:source|illustrative)\])?|widget|kicker|source|evidence)\b",
+                        st,
+                        re.IGNORECASE,
+                    )
+                    or _is_inline_quiz_line(st)
+                ):
+                    depth += 1
+                    inner.append(lines[i])
+                else:
+                    inner.append(lines[i])
+                i += 1
+            combined = ([tail] if tail else []) + inner
+            q_raw, _a_raw = _split_quiz_lines(combined)
+            if q_raw:
+                out.append(q_raw)
+            continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
 
 
 def _extract_section_search_records(
@@ -465,7 +517,7 @@ def _extract_section_search_records(
     """Build granular search records for each h2/h3 section in a report/primer."""
     records: List[Dict] = []
     # Split body by headings to associate text snippets with each TOC entry
-    plain_full = strip_markdown_plain(_strip_source_directives(md_body))
+    plain_full = strip_markdown_plain(_prepare_markdown_for_search(md_body))
     if not toc_entries:
         snippet = (plain_full[:180] + "…") if len(plain_full) > 180 else plain_full
         records.append(
@@ -492,7 +544,7 @@ def _extract_section_search_records(
         if i < len(heading_positions):
             start_line = heading_positions[i][0] + 1
             end_line = heading_positions[i + 1][0] if i + 1 < len(heading_positions) else len(lines)
-            chunk = _strip_source_directives("\n".join(lines[start_line:end_line]))
+            chunk = _prepare_markdown_for_search("\n".join(lines[start_line:end_line]))
             plain_chunk = strip_markdown_plain(chunk)
             if plain_chunk:
                 section_text = f"{plain_heading} — {plain_chunk}"

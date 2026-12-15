@@ -51,8 +51,11 @@ Read `rec_texts` in each page's `*_res.json`. Add one to `page_index` for the ph
 
 Use `init` to generate a ready-to-edit course directory:
 
+Build the native zero-dependency Rust binary first (`cargo build --release`), then use `.\target\release\efestudy.exe` (or `py -3 efestudy.py` during transition) for `init`, `build`, `validate`, `update`, and `serve`:
+
 ```bash
-py -3 efestudy.py init my-course --title "Thermodynamics 101"
+cargo build --release
+./target/release/efestudy init my-course --title "Thermodynamics 101"
 ```
 
 This creates:
@@ -64,8 +67,8 @@ This creates:
 Build and validate at any time:
 
 ```bash
-py -3 efestudy.py build my-course -o my-course/dist
-py -3 efestudy.py validate my-course/dist
+./target/release/efestudy build my-course -o my-course/dist
+./target/release/efestudy validate my-course/dist
 ```
 
 ### Output boundaries and migration
@@ -97,7 +100,7 @@ not restrict access on a host.
 After building the demo into `dist`, run this from the repository folder in Windows PowerShell.
 
 ```powershell
-py -3 efestudy.py serve dist --host 0.0.0.0 --port 8000
+.\target\release\efestudy.exe serve dist --host 0.0.0.0 --port 8000
 ```
 
 For your own course, substitute its built folder for `dist`. Keep the server running and connect the iPad to the same trusted local network as the PC. Use `ipconfig` on Windows to find your Wi‑Fi or Ethernet IPv4 address. Enter it in iPad Safari with port `8000`, for example `http://192.168.1.23:8000/`. If Windows Firewall prompts for Python, allow it on the trusted private network. Press **Ctrl+C** on the PC to stop serving.
@@ -109,8 +112,8 @@ Use **Previous**, **Next**, **Grid**, or **Contents** in a slide deck. Swipe sid
 Build the anonymized demo into a clean output folder and validate it on Windows.
 
 ```powershell
-py -3 efestudy.py build examples/fluids-101 -o dist
-py -3 efestudy.py validate dist
+.\target\release\efestudy.exe build examples/fluids-101 -o dist
+.\target\release\efestudy.exe validate dist
 ```
 
 With the owner's approval, publish the validated static files to an HTTPS host. The public GitHub Pages workflow is for the anonymized demo. Keep real course sources and their built output outside the public repository and its deployment folder.

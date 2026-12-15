@@ -121,6 +121,78 @@ class TestMarkdownEngine(unittest.TestCase):
         self.assertIn("Source link omitted", html_out)
         self.assertIn('href="L1_Slides.html#slide-4"', html_out)
 
+    def test_report_quiz_single_and_multiline_and_search_index_exclusion(self) -> None:
+        md = (
+            "# Pressure Basics\n\n"
+            "## Quick Checks\n\n"
+            ":::quiz What is $|\\Delta p|$ at stagnation? | SECRET_SINGLE_LINE_ANSWER_4821 $q = \\frac{1}{2}\\rho U^2$.\n\n"
+            ":::quiz Multi-line check:\n"
+            "State the incompressible threshold for $Ma$.\n"
+            "|\n"
+            "SECRET_MULTILINE_ANSWER_7392: $Ma < 0.30$ keeps density change below 5%.\n"
+            ":::\n"
+        )
+        html_out, _ = render_markdown(md)
+        self.assertEqual(html_out.count('class="report-quiz"'), 2)
+        self.assertEqual(html_out.count('aria-expanded="false"'), 2)
+        self.assertEqual(html_out.count(">Show model answer</button>"), 2)
+        self.assertIn('class="report-quiz-answer" id="report-quiz-answer-1" hidden', html_out)
+        self.assertIn('class="report-quiz-answer" id="report-quiz-answer-2" hidden', html_out)
+        self.assertIn("$|\\Delta p|$", html_out)
+        self.assertIn("SECRET_SINGLE_LINE_ANSWER_4821", html_out)
+        self.assertIn("SECRET_MULTILINE_ANSWER_7392", html_out)
+
+        # Verify built search-index.js excludes hidden model answers while preserving question text
+        with tempfile.TemporaryDirectory() as tmp:
+            course_dir = Path(tmp) / "course"
+            out_dir = Path(tmp) / "dist"
+            init_course(course_dir, "Quiz Search Test")
+            (course_dir / "L1_Study_Report.md").write_text(md, encoding="utf-8")
+            build_course(course_dir, out_dir)
+            idx_text = (out_dir / "assets" / "search-index.js").read_text(encoding="utf-8")
+            self.assertNotIn("SECRET_SINGLE_LINE_ANSWER_4821", idx_text)
+            self.assertNotIn("SECRET_MULTILINE_ANSWER_7392", idx_text)
+            self.assertIn("stagnation", idx_text)
+            self.assertIn("incompressible threshold", idx_text)
+
+    def test_evidence_directive_all_tiers_and_link_safety(self) -> None:
+        md = (
+            ":::evidence official | Mock Exam Q2 | L1_Slides.html#slide-2 | Directly tests $|\\Delta p|$ balance.\n\n"
+            ":::evidence recollection | WS2024 Protocol | https://forum.example.org/t/123 | Reported as 10-point derivation.\n\n"
+            ":::evidence prediction | High-yield topic | Lecture 3 PDF p. 14 | Emphasized across two problem sets.\n\n"
+            ":::evidence official | Private PDF | file:///C:/Users/student/exam.pdf | Must not link local PDF.\n"
+        )
+        html_out, _ = render_markdown(md)
+        self.assertIn('data-evidence-tier="official"', html_out)
+        self.assertIn('data-evidence-tier="recollection"', html_out)
+        self.assertIn('data-evidence-tier="prediction"', html_out)
+        self.assertIn("evidence-badge-official", html_out)
+        self.assertIn("evidence-badge-recollection", html_out)
+        self.assertIn("evidence-badge-prediction", html_out)
+        self.assertIn('href="L1_Slides.html#slide-2"', html_out)
+        self.assertIn('href="https://forum.example.org/t/123" rel="noopener noreferrer"', html_out)
+        self.assertIn('<span class="evidence-source">Lecture 3 PDF p. 14</span>', html_out)
+        self.assertNotIn('href="file:///', html_out)
+        with self.assertRaisesRegex(ValueError, "Unsupported evidence tier"):
+            render_markdown(":::evidence rumor | Bad tier | ref | nope")
+
+    def test_figure_kind_badges_source_and_illustrative(self) -> None:
+        md = (
+            ":::figure[source] figures/plot.svg | Measured $C_p(x)$ curve from Lecture 2 p. 9\n\n"
+            ":::figure figures/schematic.svg | Control volume diagram | Alt for CV | illustrative\n\n"
+            ":::figure figures/reused.svg | Reused graph | kind=source\n\n"
+            ":::figure figures/plain.svg | Plain caption without kind\n"
+        )
+        html_out, _ = render_markdown(md)
+        self.assertIn('data-figure-kind="source"', html_out)
+        self.assertIn('class="fig-kind-badge fig-kind-badge-source">Source figure</span>', html_out)
+        self.assertIn('data-figure-kind="illustrative"', html_out)
+        self.assertIn('class="fig-kind-badge fig-kind-badge-illustrative">Illustrative schematic</span>', html_out)
+        self.assertIn('alt="Alt for CV"', html_out)
+        # Plain figure has no figure-kind badge
+        self.assertEqual(html_out.count("fig-kind-badge-source"), 2)
+        self.assertEqual(html_out.count("fig-kind-badge-illustrative"), 1)
+
 
 class TestSlidesAndQAParsers(unittest.TestCase):
     def test_slides_quiz_and_directives(self) -> None:

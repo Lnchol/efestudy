@@ -235,12 +235,38 @@ def map_figure_src(raw_path: str) -> str:
     return f"assets/img/{basename}"
 
 
-def render_figure_directive(arg: str, fig_class: str = "sci-fig") -> str:
-    """Render `:::figure figures/foo.svg | Caption text [| Alt text]`."""
-    parts = split_outside_math(arg, maxsplit=2)
+_FIGURE_KINDS = {
+    "source": "Source figure",
+    "illustrative": "Illustrative schematic",
+}
+
+
+def _parse_figure_kind(token: str) -> Optional[str]:
+    cleaned = token.strip().lower()
+    if cleaned.startswith("kind="):
+        cleaned = cleaned[5:].strip()
+    return cleaned if cleaned in _FIGURE_KINDS else None
+
+
+def render_figure_directive(
+    arg: str, fig_class: str = "sci-fig", fig_kind: Optional[str] = None
+) -> str:
+    """Render `:::figure figures/foo.svg | Caption text [| Alt text] [| source|illustrative]`."""
+    parts = split_outside_math(arg, maxsplit=3)
     src_raw = parts[0].strip() if parts else ""
     caption_raw = parts[1].strip() if len(parts) > 1 else ""
-    alt_raw = parts[2].strip() if len(parts) > 2 else ""
+    alt_raw = ""
+    resolved_kind = _parse_figure_kind(fig_kind) if fig_kind else None
+    if len(parts) >= 4:
+        alt_raw = parts[2].strip()
+        resolved_kind = _parse_figure_kind(parts[3]) or resolved_kind
+    elif len(parts) == 3:
+        parsed_kind = _parse_figure_kind(parts[2])
+        if parsed_kind is not None:
+            resolved_kind = parsed_kind
+        else:
+            alt_raw = parts[2].strip()
+
     src = map_figure_src(src_raw)
     if alt_raw:
         alt_text = strip_markdown_plain(alt_raw)
@@ -249,12 +275,106 @@ def render_figure_directive(arg: str, fig_class: str = "sci-fig") -> str:
     else:
         alt_text = Path(src).stem.replace("_", " ")
     cap_html = render_inline(caption_raw) if caption_raw else html.escape(alt_text)
+
+    classes = fig_class
+    kind_attr = ""
+    badge_html = ""
+    if resolved_kind:
+        classes = f"{fig_class} fig-kind-{resolved_kind}"
+        kind_attr = f' data-figure-kind="{resolved_kind}"'
+        badge_label = _FIGURE_KINDS[resolved_kind]
+        badge_html = (
+            f'<span class="fig-kind-badge fig-kind-badge-{resolved_kind}">'
+            f"{html.escape(badge_label)}</span> "
+        )
+
     return (
-        f'<figure class="{html.escape(fig_class, quote=True)}">'
+        f'<figure class="{html.escape(classes, quote=True)}"{kind_attr}>'
         f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(alt_text, quote=True)}" loading="lazy" decoding="async">'
-        f"<figcaption>{cap_html}</figcaption>"
+        f"<figcaption>{badge_html}{cap_html}</figcaption>"
         f"</figure>"
     )
+
+
+_EVIDENCE_TIER_LABELS = {
+    "official": "Official",
+    "recollection": "Recollection",
+    "prediction": "Prediction",
+}
+
+
+def render_evidence_directive(arg: str) -> str:
+    """Render `:::evidence <tier> | <label> | <source_or_url> | <rationale>`."""
+    parts = split_outside_math(arg, maxsplit=3)
+    tier_raw = parts[0].strip().lower() if parts else ""
+    if tier_raw not in _EVIDENCE_TIER_LABELS:
+        raise ValueError(
+            f"Unsupported evidence tier {tier_raw!r}; expected one of: official, recollection, prediction"
+        )
+    tier_label = _EVIDENCE_TIER_LABELS[tier_raw]
+    label_raw = parts[1].strip() if len(parts) > 1 else ""
+    source_raw = parts[2].strip() if len(parts) > 2 else ""
+    rationale_raw = parts[3].strip() if len(parts) > 3 else ""
+
+    label_html = f'<span class="evidence-label">{render_inline(label_raw)}</span>' if label_raw else ""
+
+    source_html = ""
+    if source_raw:
+        parsed = parse_link(source_raw)
+        is_safe_href = (
+            parsed is not None
+            and not parsed.path.lower().endswith(".pdf")
+            and (
+                parsed.scheme in ("http", "https")
+                or source_raw.startswith("#")
+                or parsed.path.lower().endswith((".html", ".htm"))
+            )
+        )
+        if is_safe_href and parsed is not None:
+            rel_attr = ' rel="noopener noreferrer"' if parsed.scheme in ("http", "https") else ""
+            source_html = (
+                f'<a class="evidence-source" href="{html.escape(source_raw, quote=True)}"{rel_attr}>'
+                f"{html.escape(source_raw)}</a>"
+            )
+        else:
+            source_html = f'<span class="evidence-source">{render_inline(source_raw)}</span>'
+
+    rationale_html = (
+        f'<p class="evidence-rationale">{render_inline(rationale_raw)}</p>'
+        if rationale_raw
+        else ""
+    )
+
+    head_parts = [f'<span class="evidence-badge evidence-badge-{tier_raw}">{tier_label}</span>']
+    if label_html:
+        head_parts.append(label_html)
+    if source_html:
+        head_parts.append(source_html)
+
+    return (
+        f'<div class="evidence-callout evidence-tier-{tier_raw}" data-evidence-tier="{tier_raw}">'
+        f'<div class="evidence-head">{" ".join(head_parts)}</div>'
+        f"{rationale_html}"
+        "</div>"
+    )
+
+
+def _is_inline_quiz_line(stripped: str) -> bool:
+    m = re.match(r"^:::quiz\s+(.+)$", stripped)
+    if not m:
+        return False
+    return len(split_outside_math(m.group(1), maxsplit=1)) == 2
+
+
+def _split_quiz_lines(lines: List[str]) -> Tuple[str, str]:
+    for idx, line in enumerate(lines):
+        if line.strip() == "|":
+            return "\n".join(lines[:idx]).strip(), "\n".join(lines[idx + 1 :]).strip()
+    combined = "\n".join(lines).strip()
+    parts = split_outside_math(combined, maxsplit=1)
+    q_raw = parts[0].strip() if parts else ""
+    a_raw = parts[1].strip() if len(parts) > 1 else ""
+    return q_raw, a_raw
 
 
 _MISSING_SOURCE_TOKENS = frozenset({"missing", "none", "not-supplied", "not supplied", "unavailable", "unverified"})
@@ -340,10 +460,41 @@ def extract_document_header(md_text: str) -> Tuple[str, List[str], str]:
 class MarkdownRenderer:
     """Block-level Markdown renderer with TOC extraction and custom directives."""
 
-    def __init__(self, collect_toc: bool = True) -> None:
+    def __init__(self, collect_toc: bool = True, quiz_prefix: str = "report-quiz") -> None:
         self.collect_toc = collect_toc
+        self.quiz_prefix = quiz_prefix
+        self._quiz_counter = 0
+        self._sub_counter = 0
         self.used_slugs: Dict[str, int] = {}
         self.toc: List[Tuple[int, str, str]] = []  # (level, slug_id, plain_title)
+
+    def _next_sub_prefix(self) -> str:
+        self._sub_counter += 1
+        return f"{self.quiz_prefix}-s{self._sub_counter}"
+
+    def _render_quiz_block(self, q_raw: str, a_raw: str) -> str:
+        self._quiz_counter += 1
+        answer_id = f"{self.quiz_prefix}-answer-{self._quiz_counter}"
+        if "\n" in q_raw:
+            q_html = MarkdownRenderer(collect_toc=False, quiz_prefix=self._next_sub_prefix()).render(q_raw)
+        else:
+            q_html = f"<p>{render_inline(q_raw)}</p>"
+        if "\n" in a_raw:
+            a_html = MarkdownRenderer(collect_toc=False, quiz_prefix=self._next_sub_prefix()).render(a_raw)
+        else:
+            a_html = f"<p>{render_inline(a_raw)}</p>"
+        return (
+            '<div class="report-quiz" data-report-quiz>'
+            '<div class="report-quiz-head">'
+            '<span class="report-quiz-badge">Exam Check</span>'
+            f'<div class="report-quiz-question">{q_html}</div>'
+            "</div>"
+            '<div class="report-quiz-actions">'
+            f'<button type="button" class="report-quiz-btn" aria-expanded="false" aria-controls="{html.escape(answer_id, quote=True)}">Show model answer</button>'
+            "</div>"
+            f'<div class="report-quiz-answer" id="{html.escape(answer_id, quote=True)}" hidden>{a_html}</div>'
+            "</div>"
+        )
 
     def render(self, md_text: str) -> str:
         lines = md_text.splitlines()
@@ -359,11 +510,37 @@ class MarkdownRenderer:
                 i += 1
                 continue
 
-            # Custom directive: :::figure <path> | <caption>
-            fig_m = re.match(r"^:::figure\s+(.+)$", stripped)
+            # Custom directive: :::figure[source|illustrative] <path> | <caption> [| <alt>] [| <kind>]
+            fig_m = re.match(r"^:::figure(?:\[(source|illustrative)\])?\s+(.+)$", stripped, re.IGNORECASE)
             if fig_m:
-                out.append(render_figure_directive(fig_m.group(1), fig_class="sci-fig"))
+                out.append(
+                    render_figure_directive(
+                        fig_m.group(2), fig_class="sci-fig", fig_kind=fig_m.group(1)
+                    )
+                )
                 i += 1
+                continue
+
+            # Custom directive: :::evidence <tier> | <label> | <source_or_url> | <rationale>
+            ev_m = re.match(r"^:::evidence\s+(.+)$", stripped)
+            if ev_m:
+                out.append(render_evidence_directive(ev_m.group(1)))
+                i += 1
+                continue
+
+            # Custom directive: :::quiz Question | Answer (single-line or multi-line fenced)
+            quiz_m = re.match(r"^:::quiz(?:\s+(.*))?$", stripped)
+            if quiz_m:
+                tail = (quiz_m.group(1) or "").strip()
+                inline_parts = split_outside_math(tail, maxsplit=1) if tail else []
+                if len(inline_parts) == 2:
+                    q_raw, a_raw = inline_parts[0], inline_parts[1]
+                    i += 1
+                else:
+                    inner_lines, i = self._collect_fenced_directive(lines, i + 1)
+                    combined_lines = ([tail] if tail else []) + inner_lines
+                    q_raw, a_raw = _split_quiz_lines(combined_lines)
+                out.append(self._render_quiz_block(q_raw, a_raw))
                 continue
 
             # Custom directive: :::source <label> | <href> [| <note>] or :::source missing | <note>
@@ -386,7 +563,7 @@ class MarkdownRenderer:
             if exp_m:
                 summary_raw = (exp_m.group(1) or "Details").strip()
                 inner_lines, i = self._collect_fenced_directive(lines, i + 1)
-                sub_renderer = MarkdownRenderer(collect_toc=False)
+                sub_renderer = MarkdownRenderer(collect_toc=False, quiz_prefix=self._next_sub_prefix())
                 inner_html = sub_renderer.render("\n".join(inner_lines))
                 out.append(
                     f'<details class="explain"><summary>{render_inline(summary_raw)}</summary>'
@@ -518,7 +695,10 @@ class MarkdownRenderer:
                 if depth == 0:
                     return inner, i + 1
                 inner.append(lines[i])
-            elif st.startswith(":::") and not re.match(r"^:::(?:figure|widget|kicker|quiz|source)\b", st):
+            elif st.startswith(":::") and not (
+                re.match(r"^:::(?:figure(?:\[(?:source|illustrative)\])?|widget|kicker|source|evidence)\b", st, re.IGNORECASE)
+                or _is_inline_quiz_line(st)
+            ):
                 depth += 1
                 inner.append(lines[i])
             else:

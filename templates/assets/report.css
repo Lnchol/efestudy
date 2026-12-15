@@ -634,6 +634,207 @@ figure.sci-fig figcaption strong {
   color: var(--ink-secondary);
 }
 
+.fig-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.45rem;
+  padding: 0.08rem 0.46rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: baseline;
+}
+
+.fig-kind-badge-source {
+  border-color: var(--teal-border);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.fig-kind-badge-illustrative {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* --- Evidence Tier Callouts (:::evidence) --- */
+
+.evidence-callout {
+  margin: 0.9rem 0 1.25rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.evidence-tier-official {
+  border-left-color: var(--teal);
+}
+
+.evidence-tier-recollection {
+  border-left-color: var(--accent);
+}
+
+.evidence-tier-prediction {
+  border-left-color: var(--trap);
+}
+
+.evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+}
+
+.evidence-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.48rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.evidence-badge-official {
+  border-color: var(--teal-border);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.evidence-badge-recollection {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.evidence-badge-prediction {
+  border-color: var(--trap-border);
+  background: var(--trap-soft);
+  color: var(--trap);
+}
+
+.evidence-label {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.evidence-source {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+a.evidence-source {
+  color: var(--accent);
+}
+
+.evidence-rationale {
+  margin: 0.45rem 0 0;
+  color: var(--ink-secondary);
+}
+
+/* --- Inline Report Revealable Exam Checks (:::quiz) --- */
+
+.report-quiz {
+  margin: 1.25rem 0;
+  padding: 0.95rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.report-quiz-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.report-quiz-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.46rem;
+  border-radius: 3px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.report-quiz-question {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.report-quiz-question > :first-child {
+  margin-top: 0;
+}
+
+.report-quiz-question > :last-child {
+  margin-bottom: 0;
+}
+
+.report-quiz-actions {
+  margin-top: 0.75rem;
+}
+
+.report-quiz-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0.34rem 0.82rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease), border-color var(--ease);
+}
+
+.report-quiz-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.report-quiz-answer {
+  margin-top: 0.85rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border);
+  color: var(--ink-secondary);
+}
+
+.report-quiz-answer > :first-child {
+  margin-top: 0;
+}
+
+.report-quiz-answer > :last-child {
+  margin-bottom: 0;
+}
+
 /* --- Collapsible Derivations & Explanations --- */
 
 details.explain {
@@ -1079,6 +1280,7 @@ details.explain > p:not(summary) {
   .qa-toolbar,
   .shuffle-banner,
   .qa-reveal-btn,
+  .report-quiz-btn,
   .sim-controls {
     display: none !important;
   }
@@ -1099,7 +1301,8 @@ details.explain > p:not(summary) {
     page-break-inside: avoid;
   }
 
-  .qa-body {
+  .qa-body,
+  .report-quiz-answer {
     display: block !important;
   }
 

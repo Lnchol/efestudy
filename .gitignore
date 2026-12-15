@@ -1,4 +1,5 @@
 dist/
+target/
 ui/deploy-preview/node_modules/
 __pycache__/
 *.pyc
@@ -8,3 +9,6 @@ Thumbs.db
 /docs/memory/checkpoints/
 /graphify-out/
 /.efes-update-*/
+
+# Local Netlify folder
+.netlify

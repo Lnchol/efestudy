@@ -1,4 +1,4 @@
-"""Command-line interface for efestudy (init, build, validate, serve).
+"""Command-line interface for efestudy (init, build, validate, serve, update).
 
 Pure Python 3.10+ standard library — zero external dependencies.
 """
@@ -14,6 +14,7 @@ from typing import Optional, Sequence
 
 from efestudy import __version__
 from efestudy.builder import build_course, init_course
+from efestudy.exam_prep import update_exam_prep
 from efestudy.validator import validate_dist
 
 
@@ -84,6 +85,26 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_update(args: argparse.Namespace) -> int:
+    course_dir = Path(args.course_dir)
+    snapshot_path = Path(args.snapshot) if args.snapshot else course_dir / "exam-prep.json"
+    pdf_dir = Path(args.pdf_dir) if args.pdf_dir else None
+    try:
+        state = update_exam_prep(
+            course_dir,
+            snapshot_path=snapshot_path,
+            pdf_dir=pdf_dir,
+            offline=args.offline,
+        )
+    except Exception as exc:
+        print(f"Exam-prep update failed: {exc}", file=sys.stderr)
+        return 1
+    latest = state["update_log"][-1] if state.get("update_log") else {}
+    print(f"Updated exam-prep snapshot: {snapshot_path.resolve()}")
+    print(f"  {latest.get('summary', 'Done')}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="efestudy",
@@ -116,6 +137,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     p_serve.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
     p_serve.set_defaults(func=_cmd_serve)
+
+    p_update = subparsers.add_parser(
+        "update", help="Run incremental exam-prep update (PDF hashing, dedup, snapshot retention)"
+    )
+    p_update.add_argument("course_dir", help="Path to course directory")
+    p_update.add_argument(
+        "--offline", action="store_true", help="Skip remote lookups and retain last verified snapshot"
+    )
+    p_update.add_argument(
+        "--snapshot", help="Path to exam-prep.json snapshot (default: <course_dir>/exam-prep.json)"
+    )
+    p_update.add_argument(
+        "--pdf-dir", help="Optional directory of course PDFs to hash and check for changes"
+    )
+    p_update.set_defaults(func=_cmd_update)
 
     return parser
 

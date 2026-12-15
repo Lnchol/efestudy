@@ -18,19 +18,27 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust tests and build release binary
+        run: |
+          cargo test
+          cargo build --release
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Run unit tests
+      - name: Run Python transition test suite
         run: python -m unittest discover -s tests -v
 
-      - name: Build demo course (fluids-101)
-        run: python efestudy.py build examples/fluids-101 -o dist
+      - name: Build demo course (fluids-101) with Rust binary
+        run: ./target/release/efestudy build examples/fluids-101 -o dist
 
-      - name: Validate built static site
-        run: python efestudy.py validate dist
+      - name: Validate built static site with Rust binary
+        run: ./target/release/efestudy validate dist
 
       - name: Check public inventory, links and offline mobile pages
         run: python -m checks.public_release dist

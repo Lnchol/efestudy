@@ -101,13 +101,22 @@
     }
 
     var reopenedForPrint = [];
+    var reopenedQuizAnswers = [];
     window.addEventListener('beforeprint', function () {
       reopenedForPrint = [];
+      reopenedQuizAnswers = [];
       var list = document.querySelectorAll('details');
       for (var i = 0; i < list.length; i++) {
         if (!list[i].open) {
           list[i].open = true;
           reopenedForPrint.push(list[i]);
+        }
+      }
+      var quizAnswers = document.querySelectorAll('.report-quiz-answer');
+      for (var j = 0; j < quizAnswers.length; j++) {
+        if (quizAnswers[j].hidden) {
+          quizAnswers[j].hidden = false;
+          reopenedQuizAnswers.push(quizAnswers[j]);
         }
       }
     });
@@ -116,7 +125,11 @@
       for (var i = 0; i < reopenedForPrint.length; i++) {
         reopenedForPrint[i].open = false;
       }
+      for (var j = 0; j < reopenedQuizAnswers.length; j++) {
+        reopenedQuizAnswers[j].hidden = true;
+      }
       reopenedForPrint = [];
+      reopenedQuizAnswers = [];
     });
   }
 
@@ -1219,6 +1232,26 @@
     }
   }
 
+  /* --- Inline Report Revealable Exam Checks (.report-quiz) --- */
+
+  function initReportQuiz() {
+    var quizzes = document.querySelectorAll('.report-quiz');
+    for (var i = 0; i < quizzes.length; i++) {
+      (function (card) {
+        var btn = card.querySelector('.report-quiz-btn');
+        var answer = card.querySelector('.report-quiz-answer');
+        if (!btn || !answer) return;
+        btn.addEventListener('click', function () {
+          var willOpen = answer.hidden;
+          answer.hidden = !willOpen;
+          card.classList.toggle('is-revealed', willOpen);
+          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          btn.textContent = willOpen ? 'Hide model answer' : 'Show model answer';
+        });
+      })(quizzes[i]);
+    }
+  }
+
   /* --- Bootstrap --- */
 
   function init() {
@@ -1228,6 +1261,7 @@
     initTOC();
     initLightbox();
     initSearch();
+    initReportQuiz();
     initQA();
     initWidgets();
   }

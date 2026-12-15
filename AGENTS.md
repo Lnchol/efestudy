@@ -6,14 +6,14 @@ Build offline STEM study packs from `course.json` and Markdown. This file owns p
 
 - Check `git status --short` and applicable scoped rules. Preserve unrelated work. Flag conflicting instructions before acting. Get authorization for irreversible actions.
 - For a small reversible edit, find the owning symbol and test with `rg`, edit inline and run the focused check. For uncertain, risky or cross-module work, trace callers and data, test assumptions, plan and verify independently as needed.
-- Follow `efestudy.py` into `efestudy/cli.py` and `builder.py`. In that package, use `markdown_engine.py` for notes, `slides_compiler.py` for decks and quizzes, `qa_parser.py` for oral drills, `search_indexer.py` for search and `validator.py` for output checks.
+- Follow `src/main.rs` into `src/cli.rs` and `src/builder.rs` (zero external crates, Rust `std` only; Python `efestudy.py` remains for transition parity). Use `src/markdown_engine.rs` for notes, `src/slides_compiler.rs` for decks and quizzes, `src/qa_parser.rs` for oral drills, `src/search_indexer.rs` for search, `src/exam_prep.rs` for incremental exam-prep updates, `src/serve.rs` for local HTTP preview and `src/validator.rs` for output checks.
 - Browser assets live in `templates/assets/`. Preserve vendored `ui/deploy-preview/components/liquid-glass/`. Check `tests/test_efestudy.py` for behavior. Open [usage](HOW-TO-USE.md) for commands or [authoring](skills/efestudy/SKILL.md) for course formats.
 
 ## Protect the study pack
 
-- Python 3.10+ standard library only. Navigation, search, mastery and bundled math must work over `file://` without a server or local `fetch()`. Preserve iPad layout. Protect `$...$` and `$$...$$` from Markdown formatting and pipe splitting in tables and quizzes.
+- Rust `std` library only (empty `[dependencies]` in `Cargo.toml`; Python 3.10+ stdlib compatibility scripts remain during transition). Navigation, search, mastery and bundled math must work over `file://` without a server or local `fetch()`. Preserve iPad layout. Protect `$...$` and `$$...$$` from Markdown formatting and pipe splitting in tables and quizzes.
 - Reuse study pages and reveal quizzes for weekly study. Keep oral rehearsal optional and independent. Use supplied sources, cite physical PDF pages and distinguish practice from official assessment.
-- Keep private sources, extracts, figures and builds outside the public repo. Anonymize examples and docs, including people and institutions. Keep `dist/` and `__pycache__/` ignored.
+- Keep private sources, extracts, figures and builds outside the public repo. Anonymize examples and docs, including people and institutions. Keep `dist/`, `target/` and `__pycache__/` ignored.
 
 ## Delegate only substantial independent work
 
@@ -26,9 +26,11 @@ These rules override [Smart Routing](.agents/skills/smart-routing/SKILL.md) defa
 ## Verify every change
 
 ```powershell
+cargo test
+cargo build --release
+.\target\release\efestudy.exe build examples/fluids-101 -o dist
+.\target\release\efestudy.exe validate dist
 py -3 -m unittest discover -s tests -v
-py -3 efestudy.py build examples/fluids-101 -o dist
-py -3 efestudy.py validate dist
 ```
 
 To protect checkout output, substitute one temporary directory for both `dist` arguments and report it. For browser changes also check affected flows over `file://` and at iPad sizes.
