@@ -197,7 +197,7 @@ fn handle_client(mut stream: TcpStream, root: &Path) {
     let ctype = content_type_for(&file_path);
 
     let header = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
         ctype, len
     );
     if stream.write_all(header.as_bytes()).is_err() {

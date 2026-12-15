@@ -226,6 +226,26 @@ class TestSlidesAndQAParsers(unittest.TestCase):
         self.assertIn('class="grid-2"', html_out)
         self.assertIn('class="box-fund"', html_out)
 
+    def test_slides_figure_kind_badges_source_and_illustrative(self) -> None:
+        md = (
+            ":::kicker Slide 1 · Figures\n"
+            "# Annotated Visuals\n\n"
+            ":::figure[source] figures/measured.png | Source figure from lecture PDF\n\n"
+            "---\n"
+            "# Illustrative Diagram\n\n"
+            ":::figure[illustrative] figures/schematic.svg | Concept schematic — not measured data\n"
+        )
+        html_out, records = compile_slides_markdown(
+            md,
+            lecture_meta={"id": "L1", "title": "Visuals"},
+            course_meta={"title": "Demo"},
+        )
+        self.assertEqual(len(records), 2)
+        self.assertIn("fig-kind-badge-source", html_out)
+        self.assertIn("Source figure", html_out)
+        self.assertIn("fig-kind-badge-illustrative", html_out)
+        self.assertIn("Illustrative schematic", html_out)
+
     def test_qa_what_how_why_tier_counts(self) -> None:
         qa_text = (DEMO_COURSE_DIR / "L1_Exam_Questions.md").read_text(encoding="utf-8")
         html_out, cards = render_qa_markdown(qa_text, "L1")

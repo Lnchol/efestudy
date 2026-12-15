@@ -253,14 +253,81 @@ test('ink contentHash mismatch detection on rebuild', () => {
   assert.equal(noStrokes.inkContentChanged, false);
 });
 
-test('shouldCapturePointer distinguishes pen, mouse, and touch with fingerDraw flag', () => {
+test('shouldCapturePointer distinguishes pen, mouse, touch, and palmGuardActive', () => {
   assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 0 }, false), true);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 0 }, true), true);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'mouse', button: 0 }, false), true);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'mouse', button: 2 }, false), false);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'touch', button: 0 }, false), false);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'touch', button: 0 }, true), true);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'touch', button: 0 }, true, true), false);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 0 }, false, true), true);
   assert.equal(annot.shouldCapturePointer(null, true), false);
+});
+
+test('isStylusTouch and shouldPreventTouchDefault distinguish Apple Pencil from finger scroll', () => {
+  assert.equal(annot.isStylusTouch({ touchType: 'stylus' }), true);
+  assert.equal(annot.isStylusTouch({ touchType: 'direct' }), false);
+  assert.equal(annot.isStylusTouch(null), false);
+
+  assert.equal(annot.shouldPreventTouchDefault([{ touchType: 'stylus' }], { fingerDraw: false }), true);
+  assert.equal(annot.shouldPreventTouchDefault([{ touchType: 'direct' }], { fingerDraw: false }), false);
+  assert.equal(annot.shouldPreventTouchDefault([{ touchType: 'direct' }], { fingerDraw: true }), true);
+  assert.equal(annot.shouldPreventTouchDefault([{ touchType: 'direct' }], { activeStroke: true }), true);
+  assert.equal(annot.shouldPreventTouchDefault([{ touchType: 'direct' }], { withinPalmCooldown: true }), true);
+});
+
+test('computeDynamicPressure, smoothPoint, and buildStrokeOutline produce natural ribbons safely', () => {
+  const penSlow = annot.computeDynamicPressure(0.8, 'pen', 0.1, 0.5);
+  const penFast = annot.computeDynamicPressure(0.8, 'pen', 3.0, 0.5);
+  assert.ok(penSlow > penFast, 'faster pen strokes should taper thinner than slow strokes');
+
+  const mouseSlow = annot.computeDynamicPressure(0.5, 'mouse', 0.05, 0.5);
+  const mouseFast = annot.computeDynamicPressure(0.5, 'mouse', 2.5, 0.5);
+  assert.ok(mouseSlow > mouseFast, 'faster mouse/touch strokes should simulate velocity thinning');
+
+  const sm = annot.smoothPoint([0.1, 0.1, 0.5], [0.9, 0.9, 0.9], 0.5);
+  assert.ok(sm[0] > 0.1 && sm[0] < 0.9);
+  assert.ok(sm[1] > 0.1 && sm[1] < 0.9);
+
+  const dot = annot.buildStrokeOutline([[0.5, 0.5, 0.6]], 640, 400, 2.8);
+  assert.equal(dot.kind, 'dot');
+  assert.ok(Number.isFinite(dot.r) && dot.r > 0);
+
+  // Tight 180-degree hairpin reversal must not emit NaN/Infinity
+  const hairpin = annot.buildStrokeOutline(
+    [[0.2, 0.5, 0.5], [0.4, 0.5, 0.7], [0.2, 0.501, 0.6], [0.5, 0.55, 0.4]],
+    640, 400, 2.8
+  );
+  assert.equal(hairpin.kind, 'ribbon');
+  assert.equal(hairpin.left.length, hairpin.right.length);
+  assert.ok(Array.isArray(hairpin.outline) && hairpin.outline.length > hairpin.left.length + hairpin.right.length);
+  for (let i = 0; i < hairpin.outline.length; i += 1) {
+    assert.ok(Number.isFinite(hairpin.outline[i].x) && Number.isFinite(hairpin.outline[i].y));
+  }
+});
+
+test('computeTiltMultiplier and highlighter ink sanitization work safely', () => {
+  assert.equal(annot.computeTiltMultiplier({ pointerType: 'mouse', tiltX: 60 }), 1);
+  assert.equal(annot.computeTiltMultiplier({ pointerType: 'pen', tiltX: 0, tiltY: 0 }), 1);
+  assert.ok(annot.computeTiltMultiplier({ pointerType: 'pen', tiltX: 55, tiltY: 0 }) > 1.1);
+  assert.ok(annot.computeTiltMultiplier({ pointerType: 'pen', altitudeAngle: 0.4 }) > 1.1);
+
+  const sanitized = annot.sanitizeRecord({
+    schemaVersion: 1,
+    lessonId: 'l1',
+    contentHash: 'h1',
+    ink: {
+      contentHash: 'h1',
+      aspectRatio: 1.6,
+      strokes: [
+        { id: 'hl1', color: 'hl', mode: 'highlighter', width: 3.0, points: [[0.1, 0.2, 0.5], [0.6, 0.2, 0.5]] }
+      ]
+    }
+  }, 'l1', 'h1');
+  assert.equal(sanitized.ink.strokes.length, 1);
+  assert.equal(sanitized.ink.strokes[0].color, 'hl');
+  assert.equal(sanitized.ink.strokes[0].mode, 'highlighter');
 });
 
 test('hitTestStroke for eraser and createUndoStack push/pop/cap behavior', () => {

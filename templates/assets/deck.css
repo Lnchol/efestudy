@@ -229,6 +229,7 @@ main.deck {
 main.deck > section.slide {
   display: none;
   width: min(1040px, 100%);
+  min-width: 0;
   min-height: min(620px, calc(100vh - var(--topbar-h) - 120px));
   padding: clamp(1.5rem, 3.2vw, 2.75rem);
   background: var(--surface);
@@ -237,6 +238,7 @@ main.deck > section.slide {
   box-shadow: var(--shadow-sm);
   flex-direction: column;
   justify-content: flex-start;
+  overflow-wrap: anywhere;
 }
 
 main.deck > section.slide.active {
@@ -266,6 +268,11 @@ main.deck > section.slide > h2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.4rem;
   align-items: start;
+}
+
+.grid-2 > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .callout-fund,
@@ -328,7 +335,9 @@ details.explain > :not(summary) {
 
 .slide-fig img {
   margin: 0 auto;
-  max-height: 360px;
+  width: auto;
+  max-width: 100%;
+  max-height: min(50vh, 420px);
   object-fit: contain;
   cursor: zoom-in;
 }
@@ -339,14 +348,43 @@ details.explain > :not(summary) {
   color: var(--ink-muted);
 }
 
+.fig-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.45rem;
+  padding: 0.08rem 0.46rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: baseline;
+}
+
+.fig-kind-badge-source {
+  border-color: var(--teal-border);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.fig-kind-badge-illustrative {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 /* Interactive Slide Quiz Card */
 
 .quiz-card {
+  min-width: 0;
   margin: 1rem 0;
   padding: 1rem 1.15rem;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
+  overflow-wrap: anywhere;
 }
 
 .quiz-card .reveal-btn {

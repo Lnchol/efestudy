@@ -98,7 +98,7 @@ def _collect_directive_block(lines: List[str], start: int) -> Tuple[List[str], i
             if depth == 0:
                 return inner, i + 1
             inner.append(lines[i])
-        elif st.startswith(":::") and not re.match(r"^:::(?:figure|widget|kicker|quiz|source)\b", st):
+        elif st.startswith(":::") and not re.match(r"^:::(?:figure(?:\[(?:source|illustrative)\])?|widget|kicker|quiz|source)\b", st, re.IGNORECASE):
             depth += 1
             inner.append(lines[i])
         else:
@@ -145,11 +145,11 @@ def _render_slide_blocks(lines: List[str], is_top_level: bool = True) -> Tuple[s
             i += 1
             continue
 
-        # :::figure figures/x.svg | Caption
-        fm = re.match(r"^:::figure\s+(.+)$", st)
+        # :::figure[source|illustrative] figures/x.svg | Caption
+        fm = re.match(r"^:::figure(?:\[(source|illustrative)\])?\s+(.+)$", st, re.IGNORECASE)
         if fm:
             flush_md()
-            out.append(render_figure_directive(fm.group(1), fig_class="slide-fig"))
+            out.append(render_figure_directive(fm.group(2), fig_class="slide-fig", fig_kind=fm.group(1)))
             i += 1
             continue
 

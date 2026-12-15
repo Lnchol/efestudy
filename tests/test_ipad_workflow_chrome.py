@@ -223,19 +223,29 @@ class TestIPadWorkflowChrome(unittest.TestCase):
       if (btn.getAttribute('aria-pressed') !== 'true') throw new Error('Star button did not toggle on');
     }
 
-    // Open Pencil Notes, check default touch-action allows finger scroll, draw synthetic pen stroke
+    // Open Pencil Notes, check canvas locks browser touch gestures (touch-action: none) while page stays scrollable,
+    // reject finger touch when Finger draw is off, and draw synthetic pen stroke
     const inkBtn = Array.from(repDoc.querySelectorAll('.annot-controls button')).find(b => b.textContent.includes('Pencil Notes'));
     inkBtn.click();
     const canvas = repDoc.querySelector('.annot-ink-canvas');
     if (!canvas) throw new Error('Ink canvas missing');
     const touchAction = fRep.contentWindow.getComputedStyle(canvas).touchAction;
-    if (!touchAction.includes('pan-y')) throw new Error('Canvas default touch-action should allow pan-y: ' + touchAction);
+    if (touchAction !== 'none') throw new Error('Canvas touch-action should be none to stop iPad Safari sliding: ' + touchAction);
+    const pageTouchAction = fRep.contentWindow.getComputedStyle(repDoc.querySelector('main.report-main')).touchAction;
+    if (pageTouchAction === 'none') throw new Error('Page main touch-action must allow finger scroll: ' + pageTouchAction);
     const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, pointerType: 'touch', button: 0, clientX: rect.left + 15, clientY: rect.top + 15, pressure: 0.5, bubbles: true }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 9, pointerType: 'touch', button: 0, clientX: rect.left + 45, clientY: rect.top + 45, pressure: 0.5, bubbles: true }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'touch', button: 0, clientX: rect.left + 45, clientY: rect.top + 45, pressure: 0.5, bubbles: true }));
+    const l3Key = 'efestudy-annotations-v1:' + repDoc.querySelector('main.report-main').dataset.lessonId;
+    const afterTouchOnly = JSON.parse(localStorage.getItem(l3Key) || '{}');
+    if ((afterTouchOnly.ink && afterTouchOnly.ink.strokes ? afterTouchOnly.ink.strokes.length : 0) !== 0) {
+      throw new Error('Finger touch should not draw when Finger draw is unchecked');
+    }
     canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'pen', button: 0, clientX: rect.left + 20, clientY: rect.top + 20, pressure: 0.5, bubbles: true }));
     canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'pen', button: 0, clientX: rect.left + 80, clientY: rect.top + 60, pressure: 0.6, bubbles: true }));
     canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, pointerType: 'pen', button: 0, clientX: rect.left + 80, clientY: rect.top + 60, pressure: 0.6, bubbles: true }));
 
-    const l3Key = 'efestudy-annotations-v1:' + repDoc.querySelector('main.report-main').dataset.lessonId;
     const l3Saved = JSON.parse(localStorage.getItem(l3Key) || '{}');
     if (l3Saved.schemaVersion !== 1 || l3Saved.marks.length !== 1 || l3Saved.stars.length !== 3 || l3Saved.ink.strokes.length !== 1) {
       throw new Error('Unexpected saved L3 annotation counts: ' + JSON.stringify(l3Saved));
