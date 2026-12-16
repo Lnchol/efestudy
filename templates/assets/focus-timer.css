@@ -62,7 +62,7 @@ body.deck-page .focus-timer {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 9999px;
-  background: var(--accent, #157A55);
+  background: var(--teal, #0F766E);
   flex: 0 0 auto;
 }
 
@@ -71,7 +71,7 @@ body.deck-page .focus-timer {
 }
 
 .focus-timer[data-state="expired"] .focus-timer__dot {
-  background: var(--accent, #157A55);
+  background: var(--amber, #B45309);
 }
 
 .focus-timer__time {
@@ -81,7 +81,7 @@ body.deck-page .focus-timer {
   line-height: 1;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--ink, #171A1C);
+  color: var(--ink, #161B22);
   white-space: nowrap;
 }
 
@@ -94,9 +94,9 @@ body.deck-page .focus-timer {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.01em;
-  color: var(--accent, #157A55);
-  background: var(--accent-soft, rgba(21, 122, 85, 0.10));
-  border: 1px solid var(--accent-border, rgba(21, 122, 85, 0.28));
+  color: var(--amber, #B45309);
+  background: var(--amber-soft, rgba(217, 119, 6, 0.10));
+  border: 1px solid var(--amber-border, rgba(217, 119, 6, 0.32));
   white-space: nowrap;
 }
 
@@ -135,14 +135,14 @@ body.deck-page .focus-timer {
 }
 
 .focus-timer__btn--primary {
-  background: var(--lg-green-bg, rgba(21, 122, 85, 0.12));
-  border-color: var(--accent-border, rgba(21, 122, 85, 0.30));
-  color: var(--accent, #157A55);
+  background: var(--lg-green-bg, rgba(29, 78, 216, 0.12));
+  border-color: var(--accent-border, rgba(29, 78, 216, 0.28));
+  color: var(--accent, #1D4ED8);
 }
 
 .focus-timer__btn--primary:hover {
-  background: var(--lg-green-solid, #157A55);
-  border-color: var(--accent, #157A55);
+  background: var(--lg-green-solid, #1D4ED8);
+  border-color: var(--accent, #1D4ED8);
   color: var(--lg-solid-ink, #FFFFFF);
 }
 

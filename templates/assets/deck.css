@@ -46,26 +46,37 @@
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
+  max-width: 100%;
 }
 
-.topbar .topbar-right {
+.topbar :is(.topbar-left, .topbar-right) {
   flex-wrap: wrap;
 }
 
 .topbar .back-link {
   display: inline-flex;
   align-items: center;
-  padding: 0.3rem 0.72rem;
+  gap: 0.42rem;
+  padding: 0.24rem 0.72rem;
   border: 1px solid var(--lg-border);
   border-radius: 9999px;
   background: var(--lg-bg);
   box-shadow: var(--lg-shadow);
-  color: var(--ink-secondary);
+  color: var(--ink);
   text-decoration: none;
   font-size: 0.84rem;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   transition: background var(--ease), border-color var(--ease), color var(--ease), transform 110ms ease;
+}
+
+.topbar .brand-link.back-link {
+  padding-left: 0.42rem;
+}
+
+.topbar .back-link .brand-mark {
+  width: 22px;
+  height: 22px;
 }
 
 .topbar .back-link:hover {
@@ -82,10 +93,10 @@
   font-family: var(--font-mono);
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--ink-muted);
-  padding: 0.24rem 0.62rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  color: var(--violet);
+  padding: 0.24rem 0.65rem;
+  background: var(--violet-soft);
+  border: 1px solid var(--violet-border);
   border-radius: 9999px;
   white-space: nowrap;
 }
@@ -152,7 +163,7 @@
 #progress-fill {
   height: 100%;
   width: 0%;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent), var(--teal));
   transition: width 180ms ease-out;
 }
 
@@ -256,6 +267,9 @@ main.deck {
   align-items: center;
   justify-content: center;
   padding: clamp(1rem, 2.8vw, 2.25rem) clamp(0.85rem, 2.5vw, 2rem);
+  background:
+    radial-gradient(ellipse 70% 340px at 18% 0%, var(--accent-soft), transparent 72%),
+    radial-gradient(ellipse 65% 320px at 84% 100%, var(--teal-soft), transparent 72%);
 }
 
 main.deck > section.slide {
@@ -267,8 +281,9 @@ main.deck > section.slide {
   padding: clamp(1.25rem, 3.2vw, 2.75rem);
   background: var(--surface);
   border: 1px solid var(--border);
+  border-top: 3px solid var(--violet);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
   flex-direction: column;
   justify-content: flex-start;
   font-size: clamp(0.94rem, 1.1vw + 0.55rem, 1.08rem);
@@ -331,7 +346,7 @@ main.deck > section.slide > h2 {
   padding: 0.9rem 1.1rem;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  border-left-width: 3px;
+  border-left-width: 4px;
 }
 
 .callout-fund {
@@ -341,15 +356,15 @@ main.deck > section.slide > h2 {
 }
 
 .callout-trap {
-  border-color: var(--border-strong);
-  border-left-color: var(--ink-secondary);
-  background: var(--surface-2);
+  border-color: var(--trap-border);
+  border-left-color: var(--trap);
+  background: var(--trap-soft);
 }
 
 .callout-math {
-  border-color: var(--accent-border);
-  border-left-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--teal-border);
+  border-left-color: var(--teal);
+  background: var(--teal-soft);
 }
 
 details.explain {
@@ -419,9 +434,9 @@ details.explain > :not(summary) {
 }
 
 .fig-kind-badge-illustrative {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+  color: var(--amber);
 }
 
 /* Interactive Slide Quiz Card */
@@ -431,7 +446,8 @@ details.explain > :not(summary) {
   margin: 1rem 0;
   padding: 1rem 1.15rem;
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--amber-border);
+  border-left: 4px solid var(--amber);
   border-radius: var(--radius);
   overflow-wrap: anywhere;
 }
@@ -439,18 +455,19 @@ details.explain > :not(summary) {
 .quiz-card .reveal-btn {
   margin-top: 0.7rem;
   padding: 0.38rem 0.9rem;
-  border: 1px solid var(--accent-border);
+  border: 1px solid var(--amber-border);
   border-radius: 9999px;
-  background: var(--lg-green-bg);
+  background: var(--lg-amber-bg);
   box-shadow: var(--lg-shadow);
-  color: var(--accent);
+  color: var(--amber);
   font-size: 0.84rem;
   font-weight: 600;
-  transition: background var(--ease), color var(--ease), transform 110ms ease;
+  transition: background var(--ease), border-color var(--ease), color var(--ease), transform 110ms ease;
 }
 
 .quiz-card .reveal-btn:hover {
-  background: var(--lg-green-solid);
+  background: var(--lg-amber-solid);
+  border-color: var(--amber);
   color: var(--lg-solid-ink);
 }
 
@@ -880,6 +897,12 @@ details.explain > :not(summary) {
   .grid-2 {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar .deck-title {
+    display: none;
   }
 }
 

@@ -27,7 +27,15 @@ from efestudy.markdown_engine import (
 from efestudy import output
 from efestudy.qa_parser import render_qa_markdown
 from efestudy.search_indexer import write_search_index
-from efestudy.slides_compiler import SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS, compile_slides_markdown, math_head_assets
+from efestudy.slides_compiler import (
+    BRAND_LOCKUP_HTML,
+    BRAND_LOGO_SVG,
+    MENU_TOGGLE_BTN_HTML,
+    SEARCH_MODAL_HTML,
+    STUDY_HEAD_ASSETS,
+    compile_slides_markdown,
+    math_head_assets,
+)
 from efestudy.urls import parse_link, parse_sibling_course_link
 
 REPORT_HEAD_ASSETS = STUDY_HEAD_ASSETS + """
@@ -391,6 +399,81 @@ def _render_related_nav(
     )
 
 
+def _render_main_menu_drawer(nav_menu: Dict, current_page: str) -> str:
+    course_title = str(nav_menu.get("course_title") or "Course Study Hub")
+    course_code = str(nav_menu.get("course_code") or "").strip()
+    code_html = (
+        f'\n          <span class="main-menu-code">{html.escape(course_code)}</span>'
+        if course_code else ""
+    )
+    hub_current = ' is-current" aria-current="page' if current_page == "index.html" else ""
+
+    primer = nav_menu.get("primer")
+    primer_html = ""
+    if primer:
+        p_cur = ' is-current" aria-current="page' if current_page == primer["output"] else ""
+        primer_html = (
+            '      <section class="main-menu-section" aria-label="Fundamentals primer">\n'
+            '        <h2 class="main-menu-section-title">Start Here</h2>\n'
+            f'        <a href="{html.escape(primer["output"], quote=True)}" class="main-menu-primer-link{p_cur}">'
+            f'<span class="main-menu-badge main-menu-badge--teal">00</span>'
+            f'<span>{html.escape(primer["title"])}</span></a>\n'
+            '      </section>\n'
+        )
+
+    lec_items: List[str] = []
+    for idx, lec in enumerate(nav_menu.get("lectures") or []):
+        modes: List[str] = []
+        for href, label, cls in (
+            (lec.get("report_out", ""), "Report", ""),
+            (lec.get("slides_out", ""), "Slides", " main-menu-mode--slides"),
+            (lec.get("qa_out", ""), "Exam Q&amp;A", " main-menu-mode--qa"),
+        ):
+            if href:
+                cur = ' is-current" aria-current="page' if current_page == href else ""
+                modes.append(
+                    f'<a href="{html.escape(href, quote=True)}" class="main-menu-mode{cls}{cur}">{label}</a>'
+                )
+        lec_items.append(
+            f'          <li class="main-menu-lecture" data-accent-idx="{idx % 4}">\n'
+            '            <div class="main-menu-lecture-head">\n'
+            f'              <span class="main-menu-badge">{html.escape(lec["id"])}</span>\n'
+            f'              <span class="main-menu-lecture-title">{html.escape(lec["title"])}</span>\n'
+            '            </div>\n'
+            f'            <div class="main-menu-modes">{"".join(modes)}</div>\n'
+            '          </li>'
+        )
+
+    lectures_html = ""
+    if lec_items:
+        lectures_html = (
+            '      <section class="main-menu-section" aria-label="Course lectures">\n'
+            '        <h2 class="main-menu-section-title">Lectures</h2>\n'
+            '        <ul class="main-menu-lectures">\n'
+            + "\n".join(lec_items)
+            + '\n        </ul>\n'
+            '      </section>\n'
+        )
+
+    return f"""  <div id="main-menu-backdrop" class="main-menu-backdrop" hidden></div>
+  <aside id="main-menu-drawer" class="main-menu-drawer" role="dialog" aria-modal="true" aria-label="Course main menu" hidden>
+    <div class="main-menu-header">
+      <div class="main-menu-brand">
+        <a class="brand-link" href="index.html" aria-label="efestudy course hub">{BRAND_LOCKUP_HTML}</a>
+        <div class="main-menu-course">{html.escape(course_title)}</div>{code_html}
+      </div>
+      <button type="button" id="main-menu-close-btn" class="main-menu-close" aria-label="Close main menu">Close</button>
+    </div>
+    <nav class="main-menu-body" aria-label="Course navigation">
+      <div class="main-menu-quick">
+        <a href="index.html" class="main-menu-quick-link{hub_current}">Course Hub</a>
+        <a href="index.html#study-progress" class="main-menu-quick-link">Progress</a>
+        <button type="button" id="main-menu-search-btn" class="main-menu-quick-link main-menu-search-trigger">Search</button>
+      </div>
+{primer_html}{lectures_html}    </nav>
+  </aside>"""
+
+
 def _build_topbar(
     doc_kind: str,
     short_title: str,
@@ -414,6 +497,8 @@ def _build_topbar(
     tabs_html = "".join(tabs)
     return f"""  <header class="report-topbar">
     <div class="topbar-left">
+      {MENU_TOGGLE_BTN_HTML}
+      <a href="index.html" class="brand-link" aria-label="efestudy course hub">{BRAND_LOGO_SVG}</a>
       <a href="index.html" class="back-link">&larr; efestudy</a>
       <span class="topbar-title">{html.escape(short_title)}</span>
     </div>
@@ -575,6 +660,7 @@ def _render_report_page(
     audience: str = output.PRIVATE,
     anchor_cache: Optional[Dict[Path, set[str]]] = None,
     course_slug: str = "",
+    nav_menu: Optional[Dict] = None,
 ) -> List[Dict]:
     md_text = md_path.read_text(encoding="utf-8")
     doc_title, meta_lines, body_md = extract_document_header(md_text)
@@ -614,6 +700,7 @@ def _render_report_page(
     )
     lesson_id = f"{resolved_course}:{lec_id or 'primer'}:report"
     content_digest = _content_hash(body_md)
+    menu_html = _render_main_menu_drawer(nav_menu, out_path.name) if nav_menu else ""
 
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -627,6 +714,7 @@ def _render_report_page(
 </head>
 <body>
 {topbar}
+{menu_html}
 {SEARCH_MODAL_HTML}
   <div class="report-shell">
 {toc_html}
@@ -664,6 +752,7 @@ def _render_qa_page(
     short_title: str,
     course_meta: Dict,
     available_tabs: Dict[str, str],
+    nav_menu: Optional[Dict] = None,
 ) -> List[Dict]:
     md_text = md_path.read_text(encoding="utf-8")
     doc_title, meta_lines, body_md = extract_document_header(md_text)
@@ -695,6 +784,7 @@ def _render_qa_page(
     toc_html = _build_toc_html(toc_entries)
     page_title = _format_page_title(short_title, course_meta)
     math_head = math_head_assets(doc_title + meta_html + body_html)
+    menu_html = _render_main_menu_drawer(nav_menu, out_path.name) if nav_menu else ""
 
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -707,6 +797,7 @@ def _render_qa_page(
 </head>
 <body>
 {topbar}
+{menu_html}
 {SEARCH_MODAL_HTML}
   <div class="report-shell">
 {toc_html}
@@ -750,11 +841,13 @@ def _render_hub_page(
     bundle_root: Optional[Path] = None,
     audience: str = output.PRIVATE,
     anchor_cache: Optional[Dict[Path, set[str]]] = None,
+    nav_menu: Optional[Dict] = None,
 ) -> None:
     course_title = str(course_meta.get("title") or "Course Study Hub")
     course_code = str(course_meta.get("code") or "").strip()
     subtitle = str(course_meta.get("subtitle") or "Interactive Study Pack · Reports, Slides & Oral Exam Drills")
     exam_date = str(course_meta.get("exam_date") or "").strip()
+    updated_at = str(course_meta.get("updated_at") or "").strip()
 
     countdown_html = ""
     if exam_date:
@@ -784,7 +877,7 @@ def _render_hub_page(
                     f'<span>{html.escape(lid)} · {html.escape(ltitle)} ({label})</span></label>'
                 )
 
-    checklist_html = f"""    <section class="hub-progress" aria-label="Study progress checklist">
+    checklist_html = f"""    <section id="study-progress" class="hub-progress" aria-label="Study progress checklist">
       <div class="hub-section-head">
         <h2>Study Progress</h2>
         <div class="progress-actions">
@@ -810,7 +903,7 @@ def _render_hub_page(
             + "</ul>"
             if p_tags else ""
         )
-        primer_card_html = f"""    <section class="hub-section" aria-label="Fundamentals primer">
+        primer_card_html = f"""    <section id="primer" class="hub-section" aria-label="Fundamentals primer">
       <h2>Start Here · Fundamentals Primer</h2>
       <article class="hub-card primer-card">
         <div class="card-body">
@@ -852,11 +945,11 @@ def _render_hub_page(
 
         links: List[str] = []
         if lec.get("report_out"):
-            links.append(f'<a href="{html.escape(lec["report_out"], quote=True)}" class="card-btn primary">Report</a>')
+            links.append(f'<a href="{html.escape(lec["report_out"], quote=True)}" class="card-btn primary card-btn-report">Report</a>')
         if lec.get("slides_out"):
-            links.append(f'<a href="{html.escape(lec["slides_out"], quote=True)}" class="card-btn">Slides</a>')
+            links.append(f'<a href="{html.escape(lec["slides_out"], quote=True)}" class="card-btn card-btn-slides">Slides</a>')
         if lec.get("qa_out"):
-            links.append(f'<a href="{html.escape(lec["qa_out"], quote=True)}" class="card-btn">Exam Q&amp;A</a>')
+            links.append(f'<a href="{html.escape(lec["qa_out"], quote=True)}" class="card-btn card-btn-qa">Exam Q&amp;A</a>')
 
         lecture_cards.append(
             f"""      <article class="hub-card">
@@ -881,13 +974,35 @@ def _render_hub_page(
     )
     if course_xrefs:
         cross_course_section = (
-            '    <section class="hub-section hub-cross-course" aria-label="Cross-course connections">\n'
+            '    <section id="cross-course" class="hub-section hub-cross-course" aria-label="Cross-course connections">\n'
             '      <h2>Cross-Course Connections</h2>\n'
             '      <div class="xref-grid">\n'
             + _render_cross_course_cards(course_xrefs)
             + "\n      </div>\n"
             "    </section>"
         )
+
+    nav_links: List[str] = []
+    if primer_info:
+        nav_links.append('<a href="#primer">Primer</a>')
+    nav_links.append('<a href="#lectures">Lectures</a>')
+    if course_xrefs:
+        nav_links.append('<a href="#cross-course">Connections</a>')
+    nav_links.append('<a href="#study-progress">Progress</a>')
+    hub_nav_html = "\n        ".join(nav_links)
+
+    hero_pills: List[str] = []
+    if primer_info:
+        hero_pills.append('        <span class="hub-stat-pill hub-stat-pill--teal">Fundamentals Primer</span>')
+    lec_count = len(built_lectures)
+    lec_word = "Lecture" if lec_count == 1 else "Lectures"
+    hero_pills.append(f'        <span class="hub-stat-pill hub-stat-pill--cobalt">{lec_count} {lec_word}</span>')
+    if countdown_html:
+        hero_pills.append(countdown_html)
+    if updated_at:
+        hero_pills.append(f'        <span class="hub-stat-pill hub-stat-pill--updated">Updated {html.escape(updated_at)}</span>')
+    hero_meta_html = '      <div class="hub-hero-meta">\n' + "\n".join(hero_pills) + "\n      </div>"
+    menu_html = _render_main_menu_drawer(nav_menu, "index.html") if nav_menu else ""
 
     code_badge = f'<span class="kicker">{html.escape(course_code)}</span>\n' if course_code else ""
     page_title = f"efestudy · {course_title}" if not course_code else f"efestudy · {course_code} · {course_title}"
@@ -925,22 +1040,28 @@ def _render_hub_page(
 <body class="hub-page">
   <header class="report-topbar">
     <div class="topbar-left">
+      {MENU_TOGGLE_BTN_HTML}
+      <a class="brand-link" href="index.html" aria-label="efestudy course hub">{BRAND_LOGO_SVG}</a>
       <a class="hub-wordmark" href="index.html">efestudy</a>
     </div>
     <div class="topbar-right">
+      <nav class="hub-main-nav" aria-label="Course sections">
+        {hub_nav_html}
+      </nav>
       <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
       <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
     </div>
   </header>
+{menu_html}
 {SEARCH_MODAL_HTML}
   <main class="hub-main">
     <header class="hub-hero">
       {code_badge}<h1>{html.escape(course_title)}</h1>
       <p class="hub-subtitle">{html.escape(subtitle)}</p>
-{countdown_html}
+{hero_meta_html}
     </header>
 {primer_card_html}
-    <section class="hub-section" aria-label="Lectures">
+    <section id="lectures" class="hub-section" aria-label="Lectures">
       <h2>Lectures</h2>
       <div class="hub-grid">
 {chr(10).join(lecture_cards)}
@@ -1043,11 +1164,42 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
         first_id = str(lectures_cfg[0].get("id", "L1"))
         first_lecture_href = f"{first_id}_Study_Report.html"
 
+    # Pre-compute course navigation model for the persistent Main Menu on every page
+    if isinstance(primer_cfg, str):
+        primer_cfg = {"file": primer_cfg}
+    nav_primer: Optional[Dict] = None
+    if primer_cfg:
+        p_file = output.source(course_dir, str(primer_cfg.get("file", "00_Fundamentals_Primer.md")))
+        if p_file.exists():
+            nav_primer = {
+                "title": str(primer_cfg.get("title", "Fundamentals Primer")),
+                "output": str(primer_cfg.get("output", "00_Fundamentals_Primer.html")),
+            }
+    nav_lectures: List[Dict] = []
+    for lec, slides_src in zip(lectures_cfg, slide_sources):
+        lid = str(lec.get("id", "L1"))
+        ltitle = str(lec.get("title", lid))
+        r_src = output.source(course_dir, str(lec.get("report", f"{lid}_Study_Report.md")))
+        q_src = output.source(course_dir, str(lec.get("qa", f"{lid}_Exam_Questions.md")))
+        nav_lectures.append(
+            {
+                "id": lid,
+                "title": ltitle,
+                "report_out": f"{lid}_Study_Report.html" if r_src.exists() else "",
+                "slides_out": f"{lid}_Slides.html" if slides_src else "",
+                "qa_out": f"{lid}_Exam_Questions.html" if q_src.exists() else "",
+            }
+        )
+    nav_menu = {
+        "course_title": str(course_meta.get("title") or "Course Study Hub"),
+        "course_code": str(course_meta.get("code") or "").strip(),
+        "primer": nav_primer,
+        "lectures": nav_lectures,
+    }
+
     # 3. Build Primer (if defined)
     primer_info: Optional[Dict] = None
     if primer_cfg:
-        if isinstance(primer_cfg, str):
-            primer_cfg = {"file": primer_cfg}
         p_file = output.source(course_dir, str(primer_cfg.get("file", "00_Fundamentals_Primer.md")))
         if p_file.exists():
             p_out_name = str(primer_cfg.get("output", "00_Fundamentals_Primer.html"))
@@ -1069,6 +1221,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
                 audience=audience,
                 anchor_cache=anchor_cache,
                 course_slug=course_slug,
+                nav_menu=nav_menu,
             )
             if p_tags:
                 for rec in recs:
@@ -1122,6 +1275,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
                 audience=audience,
                 anchor_cache=anchor_cache,
                 course_slug=course_slug,
+                nav_menu=nav_menu,
             )
             if lec_tags:
                 for rec in recs:
@@ -1140,6 +1294,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
                 qa_short,
                 course_meta,
                 available_tabs,
+                nav_menu=nav_menu,
             )
             if lec_tags:
                 for rec in recs:
@@ -1150,7 +1305,10 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
         if slides_src:
             if slides_src.suffix.lower() == ".md":
                 md_text = slides_src.read_text(encoding="utf-8")
-                slide_html, slide_recs = compile_slides_markdown(md_text, lec, course_meta)
+                slide_menu_html = _render_main_menu_drawer(nav_menu, slides_out)
+                slide_html, slide_recs = compile_slides_markdown(
+                    md_text, lec, course_meta, menu_html=slide_menu_html
+                )
                 output.destination(out_dir, slides_out).write_text(slide_html, encoding="utf-8")
                 if lec_tags:
                     for rec in slide_recs:
@@ -1203,6 +1361,7 @@ def _build_pack(course_dir, out_dir, templates_dir, trust_html_slides, bundle_ro
         bundle_root=bundle_root,
         audience=audience,
         anchor_cache=anchor_cache,
+        nav_menu=nav_menu,
     )
     built_pages.insert(0, "index.html")
 

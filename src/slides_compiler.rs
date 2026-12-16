@@ -16,6 +16,30 @@ pub const ANNOTATION_HEAD_ASSETS: &str = "\
   <link rel=\"stylesheet\" href=\"assets/annotations.css\">\n\
   <script defer src=\"assets/annotations.js\"></script>";
 
+pub const BRAND_LOGO_SVG: &str = "\
+<svg class=\"brand-mark\" viewBox=\"0 0 28 28\" width=\"26\" height=\"26\" aria-hidden=\"true\" focusable=\"false\">\
+<rect class=\"brand-tile\" x=\"1.5\" y=\"1.5\" width=\"25\" height=\"25\" rx=\"7\"></rect>\
+<path class=\"brand-page\" d=\"M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z\"></path>\
+<line class=\"brand-spine\" x1=\"14\" y1=\"9.7\" x2=\"14\" y2=\"20.7\"></line>\
+<path class=\"brand-curve\" d=\"M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4\"></path>\
+<circle class=\"brand-node\" cx=\"19.7\" cy=\"11.1\" r=\"2.1\"></circle>\
+</svg>";
+
+pub const BRAND_LOCKUP_HTML: &str = "\
+<svg class=\"brand-mark\" viewBox=\"0 0 28 28\" width=\"26\" height=\"26\" aria-hidden=\"true\" focusable=\"false\">\
+<rect class=\"brand-tile\" x=\"1.5\" y=\"1.5\" width=\"25\" height=\"25\" rx=\"7\"></rect>\
+<path class=\"brand-page\" d=\"M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z\"></path>\
+<line class=\"brand-spine\" x1=\"14\" y1=\"9.7\" x2=\"14\" y2=\"20.7\"></line>\
+<path class=\"brand-curve\" d=\"M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4\"></path>\
+<circle class=\"brand-node\" cx=\"19.7\" cy=\"11.1\" r=\"2.1\"></circle>\
+</svg><span class=\"brand-wordmark\">efe<span class=\"brand-wordmark-study\">study</span></span>";
+
+pub const MENU_TOGGLE_BTN_HTML: &str = "\
+<button type=\"button\" id=\"main-menu-btn\" class=\"menu-toggle-btn\" aria-expanded=\"false\" aria-controls=\"main-menu-drawer\" aria-label=\"Open main menu\">\
+<svg class=\"menu-toggle-icon\" viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" aria-hidden=\"true\" focusable=\"false\">\
+<path d=\"M2.5 4h11M2.5 8h11M2.5 12h7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path>\
+</svg><span>Menu</span></button>";
+
 pub fn slugify_id(value: &str, fallback: &str) -> String {
     let mut out = String::new();
     let mut prev_dash = false;
@@ -455,6 +479,25 @@ pub fn compile_slides_markdown(
     course_title: &str,
     course_code: &str,
 ) -> (String, Vec<SlideSearchRecord>) {
+    compile_slides_markdown_with_menu(
+        md_text,
+        lecture_id,
+        lecture_title,
+        course_title,
+        course_code,
+        "",
+    )
+}
+
+/// Compile slide Markdown with an injected course main-menu drawer.
+pub fn compile_slides_markdown_with_menu(
+    md_text: &str,
+    lecture_id: &str,
+    lecture_title: &str,
+    course_title: &str,
+    course_code: &str,
+    menu_html: &str,
+) -> (String, Vec<SlideSearchRecord>) {
     let lec_id = if lecture_id.is_empty() { "L1" } else { lecture_id };
     let lec_title = if lecture_title.is_empty() {
         lec_id
@@ -546,6 +589,8 @@ pub fn compile_slides_markdown(
 <body class=\"deck-page\">\n\
   <header class=\"topbar\">\n\
     <div class=\"topbar-left\">\n\
+      {MENU_TOGGLE_BTN_HTML}\n\
+      <a href=\"index.html\" class=\"brand-link\" aria-label=\"efestudy course hub\">{BRAND_LOGO_SVG}</a>\n\
       <a href=\"index.html\" class=\"back-link\">&larr; efestudy</a>\n\
       <a href=\"{}\" class=\"back-link\">Report</a>\n\
       <span class=\"deck-title\">{}</span>\n\
@@ -559,7 +604,7 @@ pub fn compile_slides_markdown(
     </div>\n\
     <div class=\"progress-track\"><div id=\"progress-fill\"></div></div>\n\
   </header>\n\
-\n\
+{menu_html}\n\
   <aside id=\"toc-drawer\" class=\"toc-drawer\" aria-label=\"Slide contents\" hidden></aside>\n\
 {SEARCH_MODAL_HTML}\n\
 \n\
@@ -569,7 +614,7 @@ pub fn compile_slides_markdown(
 \n\
   <footer class=\"controls\">\n\
     <button type=\"button\" id=\"prev-btn\">&larr; Previous</button>\n\
-    <span class=\"key-hint\">&larr; / &rarr; &middot; T contents &middot; G grid &middot; Ctrl+K search</span>\n\
+    <span class=\"key-hint\">&larr; / &rarr; &middot; M menu &middot; T contents &middot; G grid &middot; Ctrl+K search</span>\n\
     <button type=\"button\" id=\"next-btn\">Next &rarr;</button>\n\
   </footer>\n\
 </body>\n\
@@ -610,5 +655,24 @@ Right column
         assert!(!html.contains("<script>\n"));
         assert!(!records[0].text.contains("Secret answer"));
         assert!(records[0].text.contains("What is"));
+    }
+
+    #[test]
+    fn test_compile_slides_with_menu_emits_logo_and_menu_drawer() {
+        let menu = "<aside id=\"main-menu-drawer\" hidden><a href=\"index.html\">Hub</a></aside>";
+        let (html, _) = compile_slides_markdown_with_menu(
+            "# Slide One\nHello",
+            "L1",
+            "Flow",
+            "Fluids 101",
+            "FL101",
+            menu,
+        );
+        assert!(html.contains("class=\"brand-mark\""));
+        assert!(html.contains("id=\"main-menu-btn\""));
+        assert!(html.contains("id=\"main-menu-drawer\""));
+        assert_eq!(html.matches("<svg").count(), html.matches("</svg>").count());
+        assert!(!html.to_ascii_lowercase().contains("style=\""));
+        assert!(!html.to_ascii_lowercase().contains("<script>"));
     }
 }

@@ -15,7 +15,8 @@ use crate::output;
 use crate::qa_parser::render_qa_markdown;
 use crate::search_indexer::write_search_index;
 use crate::slides_compiler::{
-    compile_slides_markdown, content_hash, math_head_assets, slugify_id, ANNOTATION_HEAD_ASSETS,
+    compile_slides_markdown_with_menu, content_hash, math_head_assets, slugify_id,
+    ANNOTATION_HEAD_ASSETS, BRAND_LOCKUP_HTML, BRAND_LOGO_SVG, MENU_TOGGLE_BTN_HTML,
     SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS,
 };
 use crate::urls::{parse_link, parse_sibling_course_link};
@@ -738,6 +739,134 @@ fn render_related_nav(
     )
 }
 
+struct NavPrimer {
+    title: String,
+    output: String,
+}
+
+struct NavLecture {
+    id: String,
+    title: String,
+    report_out: String,
+    slides_out: String,
+    qa_out: String,
+}
+
+struct CourseNavMenu {
+    course_title: String,
+    course_code: String,
+    primer: Option<NavPrimer>,
+    lectures: Vec<NavLecture>,
+}
+
+fn render_main_menu_drawer(nav: &CourseNavMenu, current_page: &str) -> String {
+    let course_title = if nav.course_title.is_empty() {
+        "Course Study Hub"
+    } else {
+        nav.course_title.as_str()
+    };
+    let code_html = if nav.course_code.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n          <span class=\"main-menu-code\">{}</span>",
+            html_escape(&nav.course_code)
+        )
+    };
+
+    let hub_current = if current_page == "index.html" {
+        " is-current\" aria-current=\"page"
+    } else {
+        ""
+    };
+
+    let primer_html = if let Some(ref p) = nav.primer {
+        let p_cur = if current_page == p.output {
+            " is-current\" aria-current=\"page"
+        } else {
+            ""
+        };
+        format!(
+            "      <section class=\"main-menu-section\" aria-label=\"Fundamentals primer\">\n\
+             \x20       <h2 class=\"main-menu-section-title\">Start Here</h2>\n\
+             \x20       <a href=\"{}\" class=\"main-menu-primer-link{p_cur}\"><span class=\"main-menu-badge main-menu-badge--teal\">00</span><span>{}</span></a>\n\
+             \x20     </section>\n",
+            html_escape(&p.output),
+            html_escape(&p.title)
+        )
+    } else {
+        String::new()
+    };
+
+    let mut lec_items = Vec::with_capacity(nav.lectures.len());
+    for (idx, lec) in nav.lectures.iter().enumerate() {
+        let mut modes: Vec<String> = Vec::new();
+        for (href, label, cls) in [
+            (&lec.report_out, "Report", ""),
+            (&lec.slides_out, "Slides", " main-menu-mode--slides"),
+            (&lec.qa_out, "Exam Q&amp;A", " main-menu-mode--qa"),
+        ] {
+            if !href.is_empty() {
+                let cur = if current_page == href {
+                    " is-current\" aria-current=\"page"
+                } else {
+                    ""
+                };
+                modes.push(format!(
+                    "<a href=\"{}\" class=\"main-menu-mode{cls}{cur}\">{label}</a>",
+                    html_escape(href)
+                ));
+            }
+        }
+        let modes_html = modes.join("");
+        let accent_idx = idx % 4;
+        lec_items.push(format!(
+            "          <li class=\"main-menu-lecture\" data-accent-idx=\"{accent_idx}\">\n\
+             \x20           <div class=\"main-menu-lecture-head\">\n\
+             \x20             <span class=\"main-menu-badge\">{}</span>\n\
+             \x20             <span class=\"main-menu-lecture-title\">{}</span>\n\
+             \x20           </div>\n\
+             \x20           <div class=\"main-menu-modes\">{modes_html}</div>\n\
+             \x20         </li>",
+            html_escape(&lec.id),
+            html_escape(&lec.title)
+        ));
+    }
+
+    let lectures_html = if lec_items.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "      <section class=\"main-menu-section\" aria-label=\"Course lectures\">\n\
+             \x20       <h2 class=\"main-menu-section-title\">Lectures</h2>\n\
+             \x20       <ul class=\"main-menu-lectures\">\n{}\n        </ul>\n\
+             \x20     </section>\n",
+            lec_items.join("\n")
+        )
+    };
+
+    format!(
+        "  <div id=\"main-menu-backdrop\" class=\"main-menu-backdrop\" hidden></div>\n\
+         \x20 <aside id=\"main-menu-drawer\" class=\"main-menu-drawer\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Course main menu\" hidden>\n\
+         \x20   <div class=\"main-menu-header\">\n\
+         \x20     <div class=\"main-menu-brand\">\n\
+         \x20       <a class=\"brand-link\" href=\"index.html\" aria-label=\"efestudy course hub\">{BRAND_LOCKUP_HTML}</a>\n\
+         \x20       <div class=\"main-menu-course\">{}</div>{code_html}\n\
+         \x20     </div>\n\
+         \x20     <button type=\"button\" id=\"main-menu-close-btn\" class=\"main-menu-close\" aria-label=\"Close main menu\">Close</button>\n\
+         \x20   </div>\n\
+         \x20   <nav class=\"main-menu-body\" aria-label=\"Course navigation\">\n\
+         \x20     <div class=\"main-menu-quick\">\n\
+         \x20       <a href=\"index.html\" class=\"main-menu-quick-link{hub_current}\">Course Hub</a>\n\
+         \x20       <a href=\"index.html#study-progress\" class=\"main-menu-quick-link\">Progress</a>\n\
+         \x20       <button type=\"button\" id=\"main-menu-search-btn\" class=\"main-menu-quick-link main-menu-search-trigger\">Search</button>\n\
+         \x20     </div>\n\
+         {primer_html}{lectures_html}\x20   </nav>\n\
+         \x20 </aside>",
+        html_escape(course_title)
+    )
+}
+
 fn build_topbar(
     doc_kind: &str,
     short_title: &str,
@@ -774,6 +903,8 @@ fn build_topbar(
     format!(
         "  <header class=\"report-topbar\">\n\
          \x20   <div class=\"topbar-left\">\n\
+         \x20     {MENU_TOGGLE_BTN_HTML}\n\
+         \x20     <a href=\"index.html\" class=\"brand-link\" aria-label=\"efestudy course hub\">{BRAND_LOGO_SVG}</a>\n\
          \x20     <a href=\"index.html\" class=\"back-link\">&larr; efestudy</a>\n\
          \x20     <span class=\"topbar-title\">{}</span>\n\
          \x20   </div>\n\
@@ -914,6 +1045,7 @@ fn render_report_page(
     audience: &str,
     anchor_cache: &mut HashMap<PathBuf, HashSet<String>>,
     course_slug: &str,
+    nav_menu: &CourseNavMenu,
 ) -> Result<Vec<BTreeMap<String, JsonValue>>, String> {
     let md_text = fs::read_to_string(md_path)
         .map_err(|e| format!("Failed to read {}: {}", md_path.display(), e))?;
@@ -984,6 +1116,12 @@ fn render_report_page(
     let lesson_id = format!("{resolved_course}:{}:report", lec_id.unwrap_or("primer"));
     let content_digest = content_hash(&body_md);
 
+    let filename = out_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("report.html");
+    let menu_html = render_main_menu_drawer(nav_menu, filename);
+
     let page = format!(
         "<!DOCTYPE html>\n\
 <html lang=\"en\">\n\
@@ -997,6 +1135,7 @@ fn render_report_page(
 </head>\n\
 <body>\n\
 {topbar}\n\
+{menu_html}\n\
 {SEARCH_MODAL_HTML}\n\
   <div class=\"report-shell\">\n\
 {toc_html}\n\
@@ -1022,10 +1161,6 @@ fn render_report_page(
     fs::write(out_path, page.as_bytes())
         .map_err(|e| format!("Failed to write {}: {}", out_path.display(), e))?;
 
-    let filename = out_path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("report.html");
     Ok(extract_section_search_records(
         &body_md,
         &toc_entries,
@@ -1036,6 +1171,7 @@ fn render_report_page(
     ))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_qa_page(
     md_path: &Path,
     out_path: &Path,
@@ -1044,6 +1180,7 @@ fn render_qa_page(
     short_title: &str,
     course_meta: &BTreeMap<String, JsonValue>,
     available_tabs: &BTreeMap<String, String>,
+    nav_menu: &CourseNavMenu,
 ) -> Result<Vec<BTreeMap<String, JsonValue>>, String> {
     let md_text = fs::read_to_string(md_path)
         .map_err(|e| format!("Failed to read {}: {}", md_path.display(), e))?;
@@ -1091,6 +1228,12 @@ fn render_qa_page(
     let math_head = math_head_assets(&math_check);
     let report_head = report_head_assets();
 
+    let filename = out_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("qa.html");
+    let menu_html = render_main_menu_drawer(nav_menu, filename);
+
     let page = format!(
         "<!DOCTYPE html>\n\
 <html lang=\"en\">\n\
@@ -1103,6 +1246,7 @@ fn render_qa_page(
 </head>\n\
 <body>\n\
 {topbar}\n\
+{menu_html}\n\
 {SEARCH_MODAL_HTML}\n\
   <div class=\"report-shell\">\n\
 {toc_html}\n\
@@ -1125,10 +1269,6 @@ fn render_qa_page(
     fs::write(out_path, page.as_bytes())
         .map_err(|e| format!("Failed to write {}: {}", out_path.display(), e))?;
 
-    let filename = out_path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("qa.html");
     let mut search_records = Vec::with_capacity(card_records.len());
     for card in card_records {
         let mut map = BTreeMap::new();
@@ -1181,6 +1321,7 @@ fn render_hub_page(
     bundle_root: Option<&Path>,
     audience: &str,
     anchor_cache: &mut HashMap<PathBuf, HashSet<String>>,
+    nav_menu: &CourseNavMenu,
 ) -> Result<(), String> {
     let course_title = {
         let t = json_str(course_meta, "title");
@@ -1196,6 +1337,7 @@ fn render_hub_page(
         }
     };
     let exam_date = json_str(course_meta, "exam_date").trim();
+    let updated_at = json_str(course_meta, "updated_at").trim();
 
     let countdown_html = if exam_date.is_empty() {
         String::new()
@@ -1233,7 +1375,7 @@ fn render_hub_page(
     }
 
     let checklist_html = format!(
-        "    <section class=\"hub-progress\" aria-label=\"Study progress checklist\">\n\
+        "    <section id=\"study-progress\" class=\"hub-progress\" aria-label=\"Study progress checklist\">\n\
          \x20     <div class=\"hub-section-head\">\n\
          \x20       <h2>Study Progress</h2>\n\
          \x20       <div class=\"progress-actions\">\n\
@@ -1269,7 +1411,7 @@ fn render_hub_page(
             format!("\n          <ul class=\"card-tags\" aria-label=\"Topic tags\">{items}</ul>")
         };
         format!(
-            "    <section class=\"hub-section\" aria-label=\"Fundamentals primer\">\n\
+            "    <section id=\"primer\" class=\"hub-section\" aria-label=\"Fundamentals primer\">\n\
              \x20     <h2>Start Here · Fundamentals Primer</h2>\n\
              \x20     <article class=\"hub-card primer-card\">\n\
              \x20       <div class=\"card-body\">\n\
@@ -1327,19 +1469,19 @@ fn render_hub_page(
         let mut links: Vec<String> = Vec::new();
         if !lec.report_out.is_empty() {
             links.push(format!(
-                "<a href=\"{}\" class=\"card-btn primary\">Report</a>",
+                "<a href=\"{}\" class=\"card-btn primary card-btn-report\">Report</a>",
                 html_escape(&lec.report_out)
             ));
         }
         if !lec.slides_out.is_empty() {
             links.push(format!(
-                "<a href=\"{}\" class=\"card-btn\">Slides</a>",
+                "<a href=\"{}\" class=\"card-btn card-btn-slides\">Slides</a>",
                 html_escape(&lec.slides_out)
             ));
         }
         if !lec.qa_out.is_empty() {
             links.push(format!(
-                "<a href=\"{}\" class=\"card-btn\">Exam Q&amp;A</a>",
+                "<a href=\"{}\" class=\"card-btn card-btn-qa\">Exam Q&amp;A</a>",
                 html_escape(&lec.qa_out)
             ));
         }
@@ -1373,13 +1515,51 @@ fn render_hub_page(
         String::new()
     } else {
         format!(
-            "    <section class=\"hub-section hub-cross-course\" aria-label=\"Cross-course connections\">\n\
+            "    <section id=\"cross-course\" class=\"hub-section hub-cross-course\" aria-label=\"Cross-course connections\">\n\
              \x20     <h2>Cross-Course Connections</h2>\n\
              \x20     <div class=\"xref-grid\">\n{}\n      </div>\n\
              \x20   </section>",
             render_cross_course_cards(&course_xrefs)
         )
     };
+
+    let mut nav_links: Vec<String> = Vec::new();
+    if primer_info.is_some() {
+        nav_links.push("<a href=\"#primer\">Primer</a>".to_string());
+    }
+    nav_links.push("<a href=\"#lectures\">Lectures</a>".to_string());
+    if !course_xrefs.is_empty() {
+        nav_links.push("<a href=\"#cross-course\">Connections</a>".to_string());
+    }
+    nav_links.push("<a href=\"#study-progress\">Progress</a>".to_string());
+    let hub_nav_html = nav_links.join("\n        ");
+
+    let mut hero_pills: Vec<String> = Vec::new();
+    if primer_info.is_some() {
+        hero_pills.push(
+            "        <span class=\"hub-stat-pill hub-stat-pill--teal\">Fundamentals Primer</span>"
+                .to_string(),
+        );
+    }
+    let lec_count = built_lectures.len();
+    let lec_word = if lec_count == 1 { "Lecture" } else { "Lectures" };
+    hero_pills.push(format!(
+        "        <span class=\"hub-stat-pill hub-stat-pill--cobalt\">{lec_count} {lec_word}</span>"
+    ));
+    if !countdown_html.is_empty() {
+        hero_pills.push(countdown_html);
+    }
+    if !updated_at.is_empty() {
+        hero_pills.push(format!(
+            "        <span class=\"hub-stat-pill hub-stat-pill--updated\">Updated {}</span>",
+            html_escape(updated_at)
+        ));
+    }
+    let hero_meta_html = format!(
+        "      <div class=\"hub-hero-meta\">\n{}\n      </div>",
+        hero_pills.join("\n")
+    );
+    let menu_html = render_main_menu_drawer(nav_menu, "index.html");
 
     let code_badge = if course_code.is_empty() {
         String::new()
@@ -1437,22 +1617,28 @@ fn render_hub_page(
 <body class=\"hub-page\">\n\
   <header class=\"report-topbar\">\n\
     <div class=\"topbar-left\">\n\
+      {MENU_TOGGLE_BTN_HTML}\n\
+      <a class=\"brand-link\" href=\"index.html\" aria-label=\"efestudy course hub\">{BRAND_LOGO_SVG}</a>\n\
       <a class=\"hub-wordmark\" href=\"index.html\">efestudy</a>\n\
     </div>\n\
     <div class=\"topbar-right\">\n\
+      <nav class=\"hub-main-nav\" aria-label=\"Course sections\">\n\
+        {hub_nav_html}\n\
+      </nav>\n\
       <button type=\"button\" id=\"search-open-btn\" aria-label=\"Search course\">Search</button>\n\
       <button type=\"button\" id=\"theme-toggle\" aria-pressed=\"false\">Dark Mode</button>\n\
     </div>\n\
   </header>\n\
+{menu_html}\n\
 {SEARCH_MODAL_HTML}\n\
   <main class=\"hub-main\">\n\
     <header class=\"hub-hero\">\n\
       {code_badge}<h1>{}</h1>\n\
       <p class=\"hub-subtitle\">{}</p>\n\
-{countdown_html}\n\
+{hero_meta_html}\n\
     </header>\n\
 {primer_card_html}\n\
-    <section class=\"hub-section\" aria-label=\"Lectures\">\n\
+    <section id=\"lectures\" class=\"hub-section\" aria-label=\"Lectures\">\n\
       <h2>Lectures</h2>\n\
       <div class=\"hub-grid\">\n\
 {lectures_joined}\n\
@@ -1636,6 +1822,72 @@ fn build_pack(
         String::new()
     };
 
+    let course_title = json_str(course_meta, "title");
+    let course_code = json_str(course_meta, "code");
+
+    // Pre-compute course navigation model for the persistent Main Menu on every page
+    let nav_primer = if let Some(ref pcfg) = primer_cfg_owned {
+        let p_file_name = {
+            let s = json_str(pcfg, "file");
+            if s.is_empty() { "00_Fundamentals_Primer.md" } else { s }
+        };
+        let p_file = output::source(course_dir, p_file_name, &[".md"])?;
+        if p_file.exists() {
+            let p_out_name = {
+                let s = json_str(pcfg, "output");
+                if s.is_empty() { "00_Fundamentals_Primer.html" } else { s }
+            };
+            let p_title = {
+                let s = json_str(pcfg, "title");
+                if s.is_empty() { "Fundamentals Primer" } else { s }
+            };
+            Some(NavPrimer {
+                title: p_title.to_string(),
+                output: p_out_name.to_string(),
+            })
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let mut nav_lectures: Vec<NavLecture> = Vec::with_capacity(lectures_cfg.len());
+    for (lec, slides_src_opt) in lectures_cfg.iter().zip(slide_sources.iter()) {
+        let lec_id = {
+            let s = json_str(lec, "id");
+            if s.is_empty() { "L1" } else { s }
+        };
+        let lec_title = {
+            let s = json_str(lec, "title");
+            if s.is_empty() { lec_id } else { s }
+        };
+        let report_name = {
+            let s = json_str(lec, "report");
+            if s.is_empty() { format!("{lec_id}_Study_Report.md") } else { s.to_string() }
+        };
+        let qa_name = {
+            let s = json_str(lec, "qa");
+            if s.is_empty() { format!("{lec_id}_Exam_Questions.md") } else { s.to_string() }
+        };
+        let report_src = output::source(course_dir, &report_name, &[".md"])?;
+        let qa_src = output::source(course_dir, &qa_name, &[".md"])?;
+        nav_lectures.push(NavLecture {
+            id: lec_id.to_string(),
+            title: lec_title.to_string(),
+            report_out: if report_src.exists() { format!("{lec_id}_Study_Report.html") } else { String::new() },
+            slides_out: if slides_src_opt.is_some() { format!("{lec_id}_Slides.html") } else { String::new() },
+            qa_out: if qa_src.exists() { format!("{lec_id}_Exam_Questions.html") } else { String::new() },
+        });
+    }
+
+    let nav_menu = CourseNavMenu {
+        course_title: course_title.to_string(),
+        course_code: course_code.trim().to_string(),
+        primer: nav_primer,
+        lectures: nav_lectures,
+    };
+
     // 3. Build Primer (if defined)
     let mut primer_info: Option<PrimerInfo> = None;
     if let Some(ref pcfg) = primer_cfg_owned {
@@ -1684,6 +1936,7 @@ fn build_pack(
                 audience,
                 &mut anchor_cache,
                 &course_slug,
+                &nav_menu,
             )?;
             if !p_tags.is_empty() {
                 let tags_val = JsonValue::Array(p_tags.iter().cloned().map(JsonValue::String).collect());
@@ -1708,8 +1961,6 @@ fn build_pack(
 
     // 4. Build Lectures (Report, Slides, Q&A)
     let mut built_lectures: Vec<BuiltLecture> = Vec::with_capacity(lectures_cfg.len());
-    let course_title = json_str(course_meta, "title");
-    let course_code = json_str(course_meta, "code");
 
     for (lec, slides_src_opt) in lectures_cfg.iter().zip(slide_sources.into_iter()) {
         let lec_id = {
@@ -1807,6 +2058,7 @@ fn build_pack(
                 audience,
                 &mut anchor_cache,
                 &course_slug,
+                &nav_menu,
             )?;
             if let Some(ref tv) = tags_val_opt {
                 for rec in &mut recs {
@@ -1845,6 +2097,7 @@ fn build_pack(
                 &qa_short,
                 course_meta,
                 &available_tabs,
+                &nav_menu,
             )?;
             if let Some(ref tv) = tags_val_opt {
                 for rec in &mut recs {
@@ -1867,8 +2120,15 @@ fn build_pack(
             if is_md {
                 let md_text = fs::read_to_string(&slides_src)
                     .map_err(|e| format!("Failed to read {}: {}", slides_src.display(), e))?;
-                let (slide_html, slide_recs) =
-                    compile_slides_markdown(&md_text, lec_id, lec_title, course_title, course_code);
+                let slide_menu_html = render_main_menu_drawer(&nav_menu, &slides_out);
+                let (slide_html, slide_recs) = compile_slides_markdown_with_menu(
+                    &md_text,
+                    lec_id,
+                    lec_title,
+                    course_title,
+                    course_code,
+                    &slide_menu_html,
+                );
                 fs::write(&dest, slide_html.as_bytes())
                     .map_err(|e| format!("Failed to write {}: {}", dest.display(), e))?;
                 for rec in slide_recs {
@@ -1940,6 +2200,7 @@ fn build_pack(
         bundle_root,
         audience,
         &mut anchor_cache,
+        &nav_menu,
     )?;
     built_pages.insert(0, "index.html".to_string());
 

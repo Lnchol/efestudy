@@ -969,6 +969,9 @@
         return;
       }
 
+      var menuDrawer = document.getElementById('main-menu-drawer');
+      var menuOpen = Boolean(menuDrawer && !menuDrawer.hidden && menuDrawer.classList.contains('open'));
+
       if (e.key === 'Escape') {
         if (lightboxApi && lightboxApi.isOpen()) {
           e.preventDefault();
@@ -976,6 +979,8 @@
         } else if (searchApi && searchApi.isOpen()) {
           e.preventDefault();
           searchApi.close();
+        } else if (menuOpen) {
+          return;
         } else if (gridOverlay && gridOverlay.classList.contains('open')) {
           e.preventDefault();
           setGridOpen(false);
@@ -989,6 +994,7 @@
       if (isTypingTarget(document.activeElement)) return;
       if (searchApi && searchApi.isOpen()) return;
       if (lightboxApi && lightboxApi.isOpen()) return;
+      if (menuOpen) return;
 
       if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (searchApi) {
@@ -1220,6 +1226,115 @@
     }
   }
 
+  /* --- Persistent Course Main Menu Drawer (#main-menu-drawer) --- */
+
+  function initMainMenu(lightboxApi, searchApi) {
+    var toggleBtn = document.getElementById('main-menu-btn');
+    var drawer = document.getElementById('main-menu-drawer');
+    var backdrop = document.getElementById('main-menu-backdrop');
+    var closeBtn = document.getElementById('main-menu-close-btn');
+    var searchTrigger = document.getElementById('main-menu-search-btn');
+    if (!toggleBtn || !drawer) return;
+
+    function isOpen() {
+      return !drawer.hidden && drawer.classList.contains('open');
+    }
+
+    function setMenuOpen(open, restoreFocus) {
+      if (open) {
+        var tocDrawer = document.getElementById('toc-drawer');
+        var tocBtn = document.getElementById('toc-btn');
+        if (tocDrawer && tocDrawer.classList.contains('open')) {
+          tocDrawer.classList.remove('open');
+          tocDrawer.hidden = true;
+          if (tocBtn) tocBtn.setAttribute('aria-expanded', 'false');
+        }
+        var gridOverlay = document.getElementById('slide-grid-overlay');
+        var gridBtn = document.getElementById('grid-btn');
+        if (gridOverlay && gridOverlay.classList.contains('open')) {
+          gridOverlay.classList.remove('open');
+          gridOverlay.hidden = true;
+          if (gridBtn) gridBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+      drawer.hidden = !open;
+      drawer.classList.toggle('open', open);
+      if (backdrop) {
+        backdrop.hidden = !open;
+        backdrop.classList.toggle('open', open);
+      }
+      toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        if (closeBtn) closeBtn.focus();
+      } else if (restoreFocus !== false) {
+        toggleBtn.focus();
+      }
+    }
+
+    toggleBtn.addEventListener('click', function () {
+      setMenuOpen(!isOpen());
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        setMenuOpen(false);
+      });
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener('click', function () {
+        setMenuOpen(false);
+      });
+    }
+
+    if (searchTrigger) {
+      searchTrigger.addEventListener('click', function () {
+        setMenuOpen(false, false);
+        if (searchApi) {
+          searchApi.open();
+        } else {
+          var searchOpenBtn = document.getElementById('search-open-btn');
+          if (searchOpenBtn) searchOpenBtn.click();
+        }
+      });
+    }
+
+    drawer.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (link && (link.getAttribute('href') || '').charAt(0) === '#') {
+        setMenuOpen(false, false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      var searchOpen = searchApi && searchApi.isOpen();
+      var lbOpen = lightboxApi && lightboxApi.isOpen();
+      var gridOverlay = document.getElementById('slide-grid-overlay');
+      var gridOpen = gridOverlay && gridOverlay.classList.contains('open');
+
+      if (e.key === 'Escape' && isOpen() && !searchOpen && !lbOpen && !gridOpen) {
+        e.preventDefault();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        setMenuOpen(false);
+        return;
+      }
+
+      if (
+        (e.key === 'm' || e.key === 'M') &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !isTypingTarget(document.activeElement) &&
+        !searchOpen &&
+        !lbOpen &&
+        !gridOpen
+      ) {
+        e.preventDefault();
+        setMenuOpen(!isOpen());
+      }
+    });
+  }
+
   /* --- Bootstrap --- */
 
   function init() {
@@ -1227,6 +1342,7 @@
     initMath();
     var lightboxApi = initLightbox();
     var searchApi = initSearch();
+    initMainMenu(lightboxApi, searchApi);
     initDeck(lightboxApi, searchApi);
     initHub();
   }

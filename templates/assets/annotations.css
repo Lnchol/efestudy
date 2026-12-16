@@ -5,32 +5,32 @@
    ========================================================================== */
 
 :root {
-  --annot-hl-bg: rgba(21, 122, 85, 0.16);
-  --annot-hl-border: rgba(21, 122, 85, 0.42);
-  --annot-ul-color: var(--accent, #157A55);
-  --annot-star-active: var(--accent, #157A55);
-  --annot-star-bg: rgba(21, 122, 85, 0.10);
+  --annot-hl-bg: rgba(245, 158, 11, 0.22);
+  --annot-hl-border: rgba(217, 119, 6, 0.45);
+  --annot-ul-color: var(--accent, #1D4ED8);
+  --annot-star-active: var(--amber, #B45309);
+  --annot-star-bg: rgba(217, 119, 6, 0.12);
   --annot-canvas-bg: #FCFBF8;
-  --annot-canvas-grid: rgba(23, 26, 28, 0.08);
-  --annot-paper-line: rgba(23, 26, 28, 0.09);
-  --annot-hl-ink: #157A55;
-  --annot-glass-bg: rgba(252, 252, 250, 0.84);
+  --annot-canvas-grid: rgba(22, 27, 34, 0.08);
+  --annot-paper-line: rgba(22, 27, 34, 0.09);
+  --annot-hl-ink: #D97706;
+  --annot-glass-bg: rgba(252, 251, 248, 0.86);
   --annot-glass-border: rgba(255, 255, 255, 0.78);
-  --annot-glass-rim: rgba(23, 26, 28, 0.15);
-  --annot-glass-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.92), 0 14px 36px rgba(17, 21, 24, 0.14), 0 2px 8px rgba(17, 21, 24, 0.06);
+  --annot-glass-rim: rgba(22, 27, 34, 0.15);
+  --annot-glass-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.92), 0 14px 36px rgba(22, 27, 34, 0.14), 0 2px 8px rgba(22, 27, 34, 0.06);
 }
 
 [data-theme="dark"] {
-  --annot-hl-bg: rgba(52, 211, 153, 0.20);
-  --annot-hl-border: rgba(52, 211, 153, 0.46);
-  --annot-ul-color: var(--accent, #34D399);
-  --annot-star-active: var(--accent, #34D399);
-  --annot-star-bg: rgba(52, 211, 153, 0.14);
-  --annot-canvas-bg: #15181B;
-  --annot-canvas-grid: rgba(236, 238, 235, 0.09);
-  --annot-paper-line: rgba(236, 238, 235, 0.09);
-  --annot-hl-ink: #34D399;
-  --annot-glass-bg: rgba(24, 27, 30, 0.84);
+  --annot-hl-bg: rgba(251, 191, 36, 0.24);
+  --annot-hl-border: rgba(251, 191, 36, 0.48);
+  --annot-ul-color: var(--accent, #60A5FA);
+  --annot-star-active: var(--amber, #FBBF24);
+  --annot-star-bg: rgba(251, 191, 36, 0.15);
+  --annot-canvas-bg: #12171E;
+  --annot-canvas-grid: rgba(237, 241, 245, 0.09);
+  --annot-paper-line: rgba(237, 241, 245, 0.09);
+  --annot-hl-ink: #FBBF24;
+  --annot-glass-bg: rgba(21, 27, 35, 0.86);
   --annot-glass-border: rgba(255, 255, 255, 0.16);
   --annot-glass-rim: rgba(255, 255, 255, 0.18);
   --annot-glass-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
@@ -651,20 +651,20 @@ main.report-main.annot-star-mode .annot-star-btn,
 }
 
 .annot-swatch--ink::before {
-  background: var(--ink, #171A1C);
+  background: var(--ink, #161B22);
 }
 
 .annot-swatch--accent::before {
-  background: var(--accent, #157A55);
+  background: var(--accent, #1D4ED8);
 }
 
 .annot-swatch--trap::before {
-  background: var(--ink-muted, #5F676E);
+  background: var(--trap, #B83B1D);
 }
 
 .annot-swatch--hl::before {
-  background: var(--annot-hl-ink, #157A55);
-  opacity: 0.55;
+  background: var(--annot-hl-ink, #D97706);
+  opacity: 0.72;
 }
 
 .annot-divider {

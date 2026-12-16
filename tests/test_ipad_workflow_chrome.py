@@ -316,6 +316,31 @@ class TestIPadWorkflowChrome(unittest.TestCase):
       throw new Error('L3 overflowed horizontally at 390px');
     }
     results.steps.visualsVerified = true;
+
+    // 4. Main Menu drawer open/close and zero overflow on narrow mobile (390x844)
+    const narrowDoc = fNarrow.contentDocument;
+    const menuBtn = narrowDoc.getElementById('main-menu-btn');
+    const menuDrawer = narrowDoc.getElementById('main-menu-drawer');
+    const menuClose = narrowDoc.getElementById('main-menu-close-btn');
+    if (!menuBtn || !menuDrawer || !menuClose) {
+      throw new Error('Main menu elements missing on L3_Study_Report.html');
+    }
+    if (!menuDrawer.hidden) throw new Error('Main menu drawer should start hidden');
+    menuBtn.click();
+    if (menuDrawer.hidden || !menuDrawer.classList.contains('open')) {
+      throw new Error('Main menu drawer did not open');
+    }
+    if (!menuDrawer.querySelector('.main-menu-lecture a[href="L1_Study_Report.html"]')) {
+      throw new Error('Main menu drawer missing lecture links');
+    }
+    if (narrowDoc.documentElement.scrollWidth > narrowDoc.documentElement.clientWidth + 1) {
+      throw new Error('Narrow viewport overflowed when main menu opened');
+    }
+    menuClose.click();
+    if (!menuDrawer.hidden || menuDrawer.classList.contains('open')) {
+      throw new Error('Main menu drawer did not close');
+    }
+    results.steps.mainMenuVerified = true;
   } catch (err) {
     results.errors.push(String(err && err.message || err));
   }
@@ -334,6 +359,7 @@ class TestIPadWorkflowChrome(unittest.TestCase):
                 self.assertTrue(res["steps"].get("timerPersistedAndExpired"))
                 self.assertTrue(res["steps"].get("annotationsVerified"))
                 self.assertTrue(res["steps"].get("visualsVerified"))
+                self.assertTrue(res["steps"].get("mainMenuVerified"))
             finally:
                 server.shutdown()
                 server.server_close()

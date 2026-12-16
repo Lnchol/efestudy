@@ -355,6 +355,7 @@ class TestEndToEndBuilds(unittest.TestCase):
                 self.assertNotRegex(html, r"fonts\.(?:googleapis|gstatic)\.com|cdn\.jsdelivr\.net")
 
             hub_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("hub-stat-pill--updated", hub_html)
             self.assertNotIn('src="assets/katex/katex.min.js"', hub_html)
             self.assertNotIn('src="assets/deploy-preview.js"', hub_html)
             self.assertIn('src="assets/deploy-preview-loader.js"', hub_html)
@@ -390,6 +391,27 @@ class TestEndToEndBuilds(unittest.TestCase):
             self.assertIn('data-page-kind="qa"', oral_html)
             self.assertNotIn('src="assets/annotations.js"', oral_html)
             self.assertIn('src="assets/focus-timer.js"', oral_html)
+
+            # Brand SVG logo, main menu drawer, active state, and Hub anchor sections
+            primer_html = (dist_dir / "00_Fundamentals_Primer.html").read_text(encoding="utf-8")
+            l1_report_html = (dist_dir / "L1_Study_Report.html").read_text(encoding="utf-8")
+            l1_slides_html = (dist_dir / "L1_Slides.html").read_text(encoding="utf-8")
+            for sec_id in ('id="primer"', 'id="lectures"', 'id="cross-course"', 'id="study-progress"'):
+                self.assertIn(sec_id, hub_html)
+            for page_name, page_html in (
+                ("index.html", hub_html),
+                ("00_Fundamentals_Primer.html", primer_html),
+                ("L1_Study_Report.html", l1_report_html),
+                ("L1_Slides.html", l1_slides_html),
+                ("L1_Exam_Questions.html", oral_html),
+            ):
+                self.assertIn('class="brand-mark"', page_html, page_name)
+                self.assertIn('id="main-menu-btn"', page_html, page_name)
+                self.assertIn('id="main-menu-drawer"', page_html, page_name)
+                drawer = page_html.split('id="main-menu-drawer"', 1)[1].split("</aside>", 1)[0]
+                self.assertIn(f'href="{page_name}"', drawer, page_name)
+                self.assertIn('aria-current="page"', drawer, page_name)
+                self.assertEqual(page_html.count("<svg"), page_html.count("</svg>"), page_name)
 
             for name in ("fonts/fonts.css", "katex/katex.min.css"):
                 stylesheet = dist_dir / "assets" / name
@@ -440,6 +462,7 @@ class TestEndToEndBuilds(unittest.TestCase):
             self.assertTrue(ok, f"Public demo validation failed: {errors}")
 
             hub_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("hub-stat-pill--updated", hub_html)
             l1_html = (dist_dir / "L1_Study_Report.html").read_text(encoding="utf-8")
             l2_html = (dist_dir / "L2_Study_Report.html").read_text(encoding="utf-8")
             l3_html = (dist_dir / "L3_Study_Report.html").read_text(encoding="utf-8")
@@ -755,6 +778,36 @@ class TestEndToEndBuilds(unittest.TestCase):
                 self.assertTrue(dst_ev["targetExists"])
                 self.assertFalse(dst_ev["overflowLight"])
                 self.assertFalse(dst_ev["overflowDark"])
+
+    def test_hub_renders_optional_updated_at(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src"
+            dist = root / "dist"
+            src.mkdir()
+            (src / "L1_Study_Report.md").write_text("# 01 · Topic\n\nBody.\n", encoding="utf-8")
+            (src / "L1_Slides.md").write_text("# Slide 1\n\nContent.\n", encoding="utf-8")
+            (src / "course.json").write_text(
+                json.dumps(
+                    {
+                        "title": "Sample Course",
+                        "code": "WiSe 2026/27",
+                        "updated_at": "2026-12-16 13:30",
+                        "lectures": [
+                            {
+                                "id": "L1",
+                                "title": "Topic",
+                                "report": "L1_Study_Report.md",
+                                "slides": "L1_Slides.md",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            build_course(src, dist)
+            hub = (dist / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Updated 2026-12-16 13:30", hub)
 
 
 if __name__ == "__main__":

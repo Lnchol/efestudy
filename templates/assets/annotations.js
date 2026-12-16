@@ -2113,10 +2113,10 @@
     function refreshInkColorCache() {
       const style = win.getComputedStyle ? win.getComputedStyle(doc.documentElement) : null;
       cachedInkColors = {
-        ink: (style && style.getPropertyValue('--ink').trim()) || '#171A1C',
-        accent: (style && style.getPropertyValue('--accent').trim()) || '#157A55',
-        trap: (style && style.getPropertyValue('--ink-muted').trim()) || '#4B5258',
-        hl: (style && style.getPropertyValue('--annot-hl-ink').trim()) || '#157A55'
+        ink: (style && style.getPropertyValue('--ink').trim()) || '#161B22',
+        accent: (style && style.getPropertyValue('--accent').trim()) || '#1D4ED8',
+        trap: (style && style.getPropertyValue('--trap').trim()) || '#B83B1D',
+        hl: (style && style.getPropertyValue('--annot-hl-ink').trim()) || '#D97706'
       };
     }
 
@@ -3004,7 +3004,22 @@
       const dockW = rect && rect.width > 0 ? rect.width : 185;
       const dockH = rect && rect.height > 0 ? rect.height : 46;
       const fallbackX = 16;
-      const fallbackY = isSlides ? Math.max(12, viewH - dockH - 76) : (viewH - dockH - 16);
+      let fallbackY = isSlides ? Math.max(12, viewH - dockH - 76) : (viewH - dockH - 16);
+      if (typeof nextY !== 'number' && typeof state.dockRy !== 'number') {
+        const timerEl = typeof doc.querySelector === 'function' ? doc.querySelector('.focus-timer') : null;
+        const timerRect = timerEl && typeof timerEl.getBoundingClientRect === 'function'
+          ? timerEl.getBoundingClientRect()
+          : null;
+        if (timerRect && timerRect.width > 0 && timerRect.height > 0) {
+          // Reserve width for the expanded running pill (~240px) so starting the timer does not collide later.
+          const reserveLeft = Math.min(timerRect.left, Math.max(0, viewW - 256));
+          if (fallbackX + dockW + 12 > reserveLeft &&
+              fallbackY + dockH > timerRect.top - 8 &&
+              fallbackY < timerRect.bottom + 8) {
+            fallbackY = Math.max(64, Math.round(timerRect.top - dockH - 10));
+          }
+        }
+      }
       const targetX = typeof nextX === 'number'
         ? nextX
         : (typeof state.dockRx === 'number' ? state.dockRx * Math.max(0, viewW - dockW - 24) + 12 : fallbackX);

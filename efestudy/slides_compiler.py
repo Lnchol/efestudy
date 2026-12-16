@@ -44,6 +44,29 @@ DECK_HEAD_ASSETS = """  <link rel="stylesheet" href="assets/deck.css">
   <link rel="stylesheet" href="assets/annotations.css">
   <script defer src="assets/annotations.js"></script>"""
 
+BRAND_LOGO_SVG = (
+    '<svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false">'
+    '<rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect>'
+    '<path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path>'
+    '<line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line>'
+    '<path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path>'
+    '<circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle>'
+    '</svg>'
+)
+
+BRAND_LOCKUP_HTML = (
+    BRAND_LOGO_SVG
+    + '<span class="brand-wordmark">efe<span class="brand-wordmark-study">study</span></span>'
+)
+
+MENU_TOGGLE_BTN_HTML = (
+    '<button type="button" id="main-menu-btn" class="menu-toggle-btn" aria-expanded="false" '
+    'aria-controls="main-menu-drawer" aria-label="Open main menu">'
+    '<svg class="menu-toggle-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">'
+    '<path d="M2.5 4h11M2.5 8h11M2.5 12h7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>'
+    '</svg><span>Menu</span></button>'
+)
+
 def _slugify_id(value: str, fallback: str = "course") -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
     return slug or fallback
@@ -266,6 +289,7 @@ def compile_slides_markdown(
     md_text: str,
     lecture_meta: Dict,
     course_meta: Dict,
+    menu_html: str = "",
 ) -> Tuple[str, List[Dict]]:
     """Compile slide Markdown into a complete HTML5 slide deck and search records."""
     lec_id = str(lecture_meta.get("id", "L1"))
@@ -341,6 +365,8 @@ def compile_slides_markdown(
 <body class="deck-page">
   <header class="topbar">
     <div class="topbar-left">
+      {MENU_TOGGLE_BTN_HTML}
+      <a href="index.html" class="brand-link" aria-label="efestudy course hub">{BRAND_LOGO_SVG}</a>
       <a href="index.html" class="back-link">&larr; efestudy</a>
       <a href="{html.escape(report_href, quote=True)}" class="back-link">Report</a>
       <span class="deck-title">{html.escape(lec_title)}</span>
@@ -354,7 +380,7 @@ def compile_slides_markdown(
     </div>
     <div class="progress-track"><div id="progress-fill"></div></div>
   </header>
-
+{menu_html}
   <aside id="toc-drawer" class="toc-drawer" aria-label="Slide contents" hidden></aside>
 {SEARCH_MODAL_HTML}
 
@@ -364,7 +390,7 @@ def compile_slides_markdown(
 
   <footer class="controls">
     <button type="button" id="prev-btn">&larr; Previous</button>
-    <span class="key-hint">&larr; / &rarr; &middot; T contents &middot; G grid &middot; Ctrl+K search</span>
+    <span class="key-hint">&larr; / &rarr; &middot; M menu &middot; T contents &middot; G grid &middot; Ctrl+K search</span>
     <button type="button" id="next-btn">Next &rarr;</button>
   </footer>
 </body>
