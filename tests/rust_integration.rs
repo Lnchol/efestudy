@@ -125,6 +125,17 @@ fn cli_build_and_validate_fluids_101_public_demo() {
 
     let manifest = fs::read_to_string(dist_dir.join("manifest.json")).unwrap();
     assert!(manifest.contains("\"public-demo\""));
+    for entry in fs::read_dir(&dist_dir).unwrap() {
+        let page = entry.unwrap().path();
+        if page.extension().is_some_and(|ext| ext == "html") {
+            let html = fs::read_to_string(&page).unwrap();
+            for asset in ["annotations.js", "annotations.css"] {
+                let reference = format!("\"assets/{asset}\"");
+                assert_eq!(html.matches(&reference).count(), 1, "{}", page.display());
+            }
+        }
+    }
+    assert!(validator::validate_dist_with_mode(&dist_dir, true).0);
 
     let rc_val = cli::run(&[
         "efestudy".to_string(),
@@ -133,6 +144,8 @@ fn cli_build_and_validate_fluids_101_public_demo() {
     ]);
     assert_eq!(rc_val, 0);
 
+    fs::write(dist_dir.join("extra.txt"), "unexpected").unwrap();
+    assert!(!validator::validate_dist_with_mode(&dist_dir, true).0);
     let _ = fs::remove_dir_all(&base);
 }
 

@@ -368,7 +368,7 @@ class TestEndToEndBuilds(unittest.TestCase):
             self.assertIn('class="reveal-btn" aria-expanded="false"', practice_html)
             self.assertIn('class="study-recall" aria-labelledby="no-notes-recall"', lesson_html)
             self.assertIn('href="#study-notes"', lesson_html)
-            # Focus timer assets on all pages; annotation assets & stable IDs on reports only
+            # Focus timer assets on all pages; handwriting on every course page
             for page_html in (hub_html, lesson_html, practice_html):
                 self.assertIn('href="assets/focus-timer.css"', page_html)
                 self.assertIn('src="assets/focus-timer.js"', page_html)
@@ -377,7 +377,10 @@ class TestEndToEndBuilds(unittest.TestCase):
             self.assertIn('data-page-kind="report"', lesson_html)
             self.assertIn('data-lesson-id="experimental-fluid-mechanics-101:L3:report"', lesson_html)
             self.assertRegex(lesson_html, r'data-content-hash="[0-9a-f]{16}"')
-            self.assertNotIn('src="assets/annotations.js"', hub_html)
+            for page in dist_dir.glob("*.html"):
+                source = page.read_text(encoding="utf-8")
+                for asset in ("annotations.js", "annotations.css"):
+                    self.assertEqual(source.count(f'"assets/{asset}"'), 1, page.name)
             # No Pomodoro instructions or printed timing labels in L3
             for banned in ("Pomodoro", "25 min", "15 min", "5 min", "10 min", "Break ("):
                 self.assertNotIn(banned, lesson_html)
@@ -389,7 +392,6 @@ class TestEndToEndBuilds(unittest.TestCase):
             oral_html = (dist_dir / "L1_Exam_Questions.html").read_text(encoding="utf-8")
             self.assertNotIn('class="study-recall"', oral_html)
             self.assertIn('data-page-kind="qa"', oral_html)
-            self.assertNotIn('src="assets/annotations.js"', oral_html)
             self.assertIn('src="assets/focus-timer.js"', oral_html)
 
             # Brand SVG logo, main menu drawer, active state, and Hub anchor sections

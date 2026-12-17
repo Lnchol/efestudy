@@ -1,0 +1,23 @@
+<!doctype html><body><script>
+const pending = new Map(), errors = [];
+addEventListener('message', e => {
+  if (!pending.has(e.source) || !Array.isArray(e.data)) return;
+  const key = pending.get(e.source);
+  pending.delete(e.source);
+  for (const error of e.data) errors.push(key + ': ' + error);
+  if (!pending.size) {
+    const result = document.createElement('pre');
+    result.id = 'gate';
+    result.textContent = JSON.stringify(errors);
+    document.body.append(result);
+  }
+});
+for (const page of PAGES) for (const [width,height] of [[390,844],[820,1180]]) {
+  const frame = document.createElement('iframe');
+  frame.width = width;
+  frame.height = height;
+  frame.src = page + '?width=' + width;
+  document.body.append(frame);
+  pending.set(frame.contentWindow, page + ' at ' + width + 'px');
+}
+</script>

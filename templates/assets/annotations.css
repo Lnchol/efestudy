@@ -1,7 +1,7 @@
 /* ==========================================================================
    efestudy — Optional Lesson Annotation Toolbar & Bounded Pencil Ink Layer
    CSP-safe, offline-first, file:// safe, zero external dependencies.
-   Activates only on <main class="report-main" data-page-kind="report">.
+   Shared by all course pages.
    ========================================================================== */
 
 :root {
@@ -36,19 +36,12 @@
   --annot-glass-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
 }
 
-/* --- Root Container (mounted right after .report-header, or on body for slides) --- */
+/* --- Floating page controls --- */
 
 .annot-root {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0 0 1.5rem;
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
   color: var(--ink, #171A1C);
   box-sizing: border-box;
-}
-
-.annot-root--slides {
   width: 0;
   height: 0;
   margin: 0;
@@ -187,8 +180,8 @@ main.report-main[data-page-kind="report"] {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .annot-bar,
   .annot-controls,
-  .annot-root--slides .annot-drawer,
-  .annot-root--slides .annot-ink-panel {
+  .annot-root .annot-drawer,
+  .annot-root .annot-ink-panel {
     background: var(--surface, #FFFFFF);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -574,8 +567,8 @@ main.report-main.annot-star-mode .annot-star-btn,
   max-width: 100%;
 }
 
-.annot-root--slides .annot-drawer,
-.annot-root--slides .annot-ink-panel {
+.annot-root .annot-drawer,
+.annot-root .annot-ink-panel {
   position: fixed;
   inset: max(4rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(4.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
   z-index: 120;
@@ -593,11 +586,12 @@ main.report-main.annot-star-mode .annot-star-btn,
   overflow: auto;
 }
 
-.annot-root--slides .annot-ink-panel .annot-ink-toolbar {
+.annot-root .annot-ink-panel .annot-ink-toolbar {
   flex: 0 0 auto;
 }
 
-.annot-root--slides .annot-ink-panel .annot-canvas-wrap {
+.annot-root .annot-ink-panel .annot-canvas-wrap {
+  container-type: size;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -606,13 +600,26 @@ main.report-main.annot-star-mode .annot-star-btn,
   padding: 0.35rem;
 }
 
-.annot-root--slides .annot-ink-panel .annot-ink-canvas {
-  width: auto;
+.annot-root .annot-ink-panel .annot-ink-canvas {
+  width: 100%;
+  width: min(100cqw, 160cqh);
+  min-height: 0;
   max-width: 100%;
   height: auto;
   max-height: 100%;
 }
 
+/* Keep part of the lesson available for reading and scrolling. */
+.annot-root .annot-ink-panel:not(.annot-ink-panel--expanded) {
+  top: auto;
+  left: auto;
+  width: min(42rem, calc(100vw - 1.5rem));
+  height: min(35rem, 58dvh);
+}
+.annot-root .annot-ink-panel.annot-ink-panel--top:not(.annot-ink-panel--expanded) {
+  top: max(0.75rem, env(safe-area-inset-top));
+  bottom: auto;
+}
 .annot-ink-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -691,26 +698,6 @@ body.annot-expanded-lock {
   flex-direction: column;
   padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
   background: var(--surface, #FFFFFF);
-}
-
-.annot-ink-panel.annot-ink-panel--expanded .annot-ink-toolbar {
-  flex: 0 0 auto;
-}
-
-.annot-ink-panel.annot-ink-panel--expanded .annot-canvas-wrap {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.35rem;
-}
-
-.annot-ink-panel.annot-ink-panel--expanded .annot-ink-canvas {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: calc(100dvh - 110px);
 }
 
 .annot-swatch[aria-pressed="true"] {

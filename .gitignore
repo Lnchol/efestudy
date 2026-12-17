@@ -9,6 +9,7 @@ Thumbs.db
 /docs/memory/checkpoints/
 /graphify-out/
 /.efes-update-*/
+dist-tailnet-demo/
 
 # Local Netlify folder
 .netlify

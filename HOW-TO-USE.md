@@ -2,7 +2,7 @@
 
 This guide covers setting up a study hub, writing weekly lessons and lab reports, and using the oral exam drills.
 
-The semester homepage uses Liquid Glass for **Browse courses** and the **Pomodoro session** card. The **Deployment preview** runs the button sequence locally. To rebuild the glass assets after editing their wrapper, run `npm ci --prefix ui/deploy-preview` and `npm run build --prefix ui/deploy-preview`. The Python build copies the prebuilt assets.
+The semester homepage uses Liquid Glass for **Browse courses** and the **Pomodoro session** card. The **Deployment preview** runs the button sequence locally. To rebuild the glass assets after editing their wrapper, run `npm ci --prefix ui/deploy-preview` and `npm run build --prefix ui/deploy-preview`. The Rust build copies the prebuilt assets.
 
 ## Regular Course workflow
 
@@ -51,7 +51,7 @@ Read `rec_texts` in each page's `*_res.json`. Add one to `page_index` for the ph
 
 Use `init` to generate a ready-to-edit course directory:
 
-Build the native zero-dependency Rust binary first (`cargo build --release`), then use `.\target\release\efestudy.exe` (or `py -3 efestudy.py` during transition) for `init`, `build`, `validate`, `update`, and `serve`:
+Build the native zero-dependency Rust binary first (`cargo build --release`), then use `.\target\release\efestudy.exe` for `init`, `build`, `validate`, `update`, and `serve`:
 
 ```bash
 cargo build --release
@@ -88,7 +88,7 @@ not restrict access on a host.
 - Public inputs are pinned in `efestudy/public-demo.sha256`. Review any change
   for privacy before updating the affected path and SHA-256. Hash text with LF
   endings and font binaries as-is. New demo pages or asset layouts may also
-  require a policy change in `efestudy/output.py`.
+  require a policy change in `src/output.rs`.
 - Each build stages a fresh pack and writes `manifest.json` with its audience
   and sorted relative paths and SHA-256 hashes, excluding the manifest itself.
   Rebuilding a verified pack removes obsolete generated files. For legacy,
@@ -103,11 +103,13 @@ After building the demo into `dist`, run this from the repository folder in Wind
 .\target\release\efestudy.exe serve dist --host 0.0.0.0 --port 8000
 ```
 
-For your own course, substitute its built folder for `dist`. Keep the server running and connect the iPad to the same trusted local network as the PC. Use `ipconfig` on Windows to find your Wi‑Fi or Ethernet IPv4 address. Enter it in iPad Safari with port `8000`, for example `http://192.168.1.23:8000/`. If Windows Firewall prompts for Python, allow it on the trusted private network. Press **Ctrl+C** on the PC to stop serving.
+For your own course, substitute its built folder for `dist`. Keep the server running and connect the iPad to the same trusted local network as the PC. Use `ipconfig` on Windows to find your Wi‑Fi or Ethernet IPv4 address. Enter it in iPad Safari with port `8000`, for example `http://192.168.1.23:8000/`. If Windows Firewall prompts for efestudy, allow it on the trusted private network. Press **Ctrl+C** on the PC to stop serving.
 
 Use **Previous**, **Next**, **Grid**, or **Contents** in a slide deck. Swipe sideways within wide tables and equations. Use the Safari URL for the interactive site. For offline reading in iPad Files, save a PDF from **Print / PDF** on a report or question page. Opening only an HTML file in Files can leave its scripts, figures, fonts, and sibling pages unavailable.
 
 ### iPad Safari with Windows off
+
+Keep private Vercel projects disconnected from Git. For each release, verify protection and request approval before manually uploading only the sealed files and reviewed host configuration. Keep the unlock key, local inventory, plaintext output and both repositories off the host.
 
 Build the anonymized demo into a clean output folder and validate it on Windows.
 
@@ -180,7 +182,7 @@ Use relative links inside the pack, anchors, or explicit `https:`, `http:`, `mai
 
 Markdown treats inline HTML and SVG as text. Move reviewed diagrams into `figures/` and reference them with `:::figure figures/plot.svg | Caption`. HTML files in that folder stop the build. Review other files, including SVGs, because the builder copies them verbatim.
 
-Prefer Markdown slide decks. To import reviewed HTML decks, run `py -3 efestudy.py build my-course -o dist --trust-html-slides` or pass `trust_html_slides=True` to `build_course`. This authorizes **every** selected HTML deck in that build, including automatically discovered `L*_Slides.html`. The generator copies those files verbatim, including scripts. Keep them inside the course folder. Use a fresh output directory when changing trust levels to avoid carrying over older files.
+Prefer Markdown slide decks. To import reviewed HTML decks, run `./target/release/efestudy build my-course -o dist --trust-html-slides`. This authorizes **every** selected HTML deck in that build, including automatically discovered `L*_Slides.html`. The generator copies those files verbatim, including scripts. Keep them inside the course folder. Use a fresh output directory when changing trust levels to avoid carrying over older files.
 
 Supported slide directives:
 - `:::kicker Label Text` — small uppercase kicker above the slide title.

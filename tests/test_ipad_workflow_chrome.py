@@ -207,9 +207,24 @@ class TestIPadWorkflowChrome(unittest.TestCase):
     if (!qaTimerText.includes('00:00') || !qaTimerText.includes('Done')) {
       throw new Error('Timer did not show expired 00:00 Done state: ' + qaTimerText);
     }
-    if (qaDoc.querySelector('.annot-root')) {
-      throw new Error('Annotations should not mount on Q&A page');
+    const qaNotes = qaDoc.querySelector('.annot-bar [aria-controls="annot-ink-panel"]');
+    if (!qaNotes) throw new Error('Missing Q&A notes button');
+    qaNotes.click();
+    const qaCanvas = qaDoc.querySelector('.annot-ink-canvas');
+    const qaRect = qaCanvas.getBoundingClientRect();
+    if (qaRect.width < 320 || qaRect.height < 160) throw new Error('Q&A sheet too small');
+    for (const [i, type] of ['pointerdown', 'pointermove', 'pointerup'].entries()) {
+      qaCanvas.dispatchEvent(new PointerEvent(type, {
+        pointerId: 12, pointerType: 'pen', pressure: 0.5, bubbles: true,
+        clientX: qaRect.left + 20 + i * 20, clientY: qaRect.top + 20 + i * 10
+      }));
     }
+    const qaKey = 'efestudy-annotations-v1:page:' + qaDoc.location.pathname;
+    if (JSON.parse(localStorage.getItem(qaKey) || '{}').ink?.strokes.length !== 1) {
+      throw new Error('Missing page-specific Q&A handwriting');
+    }
+    qaNotes.click();
+    if (qaNotes.textContent !== 'Open Notes') throw new Error('Missing saved notes indicator');
     results.steps.timerPersistedAndExpired = true;
 
     // 2. Annotations on L3_Study_Report.html: highlight, underline, star, pen ink, undo, reload, lesson isolation

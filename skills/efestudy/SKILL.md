@@ -10,9 +10,9 @@ Use this skill when a user wants to convert course lectures, lab handouts, or Ma
 ## Workflow
 
 ### 1. Inspect or Scaffold the Course Directory
-If starting fresh, run:
+Build the CLI with `cargo build --release` from the generator root. For a new course, run
 ```bash
-py -3 efestudy.py init <course_dir> --title "<Course Title>"
+./target/release/efestudy init <course_dir> --title "<Course Title>"
 ```
 Verify `course.json` defines:
 - `title`, `code`, `subtitle`, and optional `exam_date` (`YYYY-MM-DDTHH:MM:SS`).
@@ -45,7 +45,7 @@ Structure every Q&A file into three tiers (at least 3 questions per tier = 9+ qu
 - `## Tier 2 — How Did We Achieve This?` (experimental setup, calibration, data processing)
 - `## Tier 3 — Why Did We Write This?` (error propagation, design trade-offs, failure modes)
 
-Use this exact card format so `efestudy/qa_parser.py` parses every field cleanly:
+Use this exact card format so `src/qa_parser.rs` parses every field cleanly:
 ```markdown
 ### Q1. Concise Topic Title
 - **Question:** Direct oral exam question?
@@ -59,7 +59,7 @@ Use this exact card format so `efestudy/qa_parser.py` parses every field cleanly
 ### 5. Build and Validate
 Always run both commands and confirm `0 errors`:
 ```bash
-py -3 efestudy.py build <course_dir> -o <course_dir>/dist
-py -3 efestudy.py validate <course_dir>/dist
+./target/release/efestudy build <course_dir> -o <course_dir>/dist
+./target/release/efestudy validate <course_dir>/dist
 ```
 Fix any broken local references, unbalanced `<svg>`/`<section>` tags, or odd `$`/`$$` counts reported by `validate` before finishing.

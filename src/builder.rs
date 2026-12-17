@@ -1243,6 +1243,7 @@ fn render_qa_page(
   <title>{}</title>\n\
 {math_head}\n\
 {report_head}\n\
+{ANNOTATION_HEAD_ASSETS}\n\
 </head>\n\
 <body>\n\
 {topbar}\n\
@@ -1611,6 +1612,7 @@ fn render_hub_page(
   <title>{}</title>\n\
 {math_head}\n\
 {report_head}\n\
+{ANNOTATION_HEAD_ASSETS}\n\
 {hub_style}\n\
 {preview_head}\n\
 </head>\n\

@@ -794,6 +794,7 @@ def _render_qa_page(
   <title>{html.escape(page_title)}</title>
 {math_head}
 {REPORT_HEAD_ASSETS}
+{ANNOTATION_HEAD_ASSETS}
 </head>
 <body>
 {topbar}
@@ -1034,6 +1035,7 @@ def _render_hub_page(
   <title>{html.escape(page_title)}</title>
 {math_head}
 {REPORT_HEAD_ASSETS}
+{ANNOTATION_HEAD_ASSETS}
 {hub_style}
 {preview_head}
 </head>

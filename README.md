@@ -1,12 +1,12 @@
 # efestudy
 
-**Turn Markdown notes, lab reports, and figures into a polished, offline-first static HTML5 study hub — with zero external Python dependencies.**
+**Turn Markdown notes, lab reports, and figures into a polished, offline-first static HTML5 study hub — using only the Rust standard library.**
 
-`efestudy` is a pure Python 3.10+ standard-library static site generator built for STEM courses, lab reports, and oral exam preparation. Point it at a folder with a `course.json` and Markdown files, and it builds a self-contained static HTML5 study pack that opens straight from `file://` or deploys cleanly to GitHub Pages.
+`efestudy` is a Rust static site generator built for STEM courses, lab reports, and oral exam preparation. Point it at a folder with a `course.json` and Markdown files, and it builds a self-contained static HTML5 study pack that opens straight from `file://` or deploys cleanly to GitHub Pages.
 
 ## Key Features
 
-- **Zero-dependency Python stdlib CLI** — no `pip install`, no Node.js toolchain, no bundler lockfiles. Just Python 3.10+.
+- **Rust CLI** — build with Cargo using only the standard library.
 - **Editorial textbook HTML reports** — clean paper typography, sticky table of contents, callouts (`:::explain`), figure captions (`:::figure`), and interactive physics widgets (`:::widget`).
 - **Local KaTeX and fonts** — generated pages ship with the math renderer and fonts so equations render without internet access.
 - **iPad Safari layouts** — touch-sized controls, scrollable tables and equations, and slide navigation that stays in view.
@@ -21,19 +21,15 @@
 Build and validate the included demo course (`examples/fluids-101`):
 
 ```bash
-# Windows
-py -3 efestudy.py build examples/fluids-101 -o dist
-py -3 efestudy.py validate dist
-
-# macOS / Linux
-python3 efestudy.py build examples/fluids-101 -o dist
-python3 efestudy.py validate dist
+cargo build --release
+./target/release/efestudy build examples/fluids-101 -o dist
+./target/release/efestudy validate dist
 ```
 
 Then either double-click `dist/index.html` directly (works 100% over `file://`) or serve it locally:
 
 ```bash
-py -3 efestudy.py serve dist
+./target/release/efestudy serve dist
 ```
 
 For weekly study, choose **Report** under **L3 — From Pressure Difference to Airspeed**. [Regular Course workflow](HOW-TO-USE.md#regular-course-workflow)
@@ -47,10 +43,10 @@ To read from iPad Safari, see the [local preview](HOW-TO-USE.md#ipad-safari-prev
 
 | Command | Description |
 | --- | --- |
-| `efestudy.py init <target_dir> [--title "..."]` | Scaffold a new starter course directory with `course.json` and sample Markdown files. |
-| `efestudy.py build <course_dir> [-o <dist_dir>]` | Compile reports, slides, Q&A drills, figures, and search index into a static HTML5 site. |
-| `efestudy.py validate <dist_dir>` | Audit local links, required assets, `<svg>`/`<section>` tag balance, math `$`/`$$` parity, and `search-index.js` JSON. |
-| `efestudy.py serve <dist_dir> [--host 127.0.0.1] [--port 8000]` | Serve a built `dist/` folder over local HTTP. |
+| `efestudy init <target_dir> [--title "..."]` | Scaffold a new starter course directory with `course.json` and sample Markdown files. |
+| `efestudy build <course_dir> [-o <dist_dir>]` | Compile reports, slides, Q&A drills, figures, and search index into a static HTML5 site. |
+| `efestudy validate <dist_dir>` | Audit local links, required assets, `<svg>`/`<section>` tag balance, math `$`/`$$` parity, and `search-index.js` JSON. |
+| `efestudy serve <dist_dir> [--host 127.0.0.1] [--port 8000]` | Serve a built `dist/` folder over local HTTP. |
 
 ## `course.json` Schema
 
@@ -85,9 +81,9 @@ To read from iPad Safari, see the [local preview](HOW-TO-USE.md#ipad-safari-prev
 
 ## Public release checks
 
-After building and validating the demo, run `python -m checks.public_release dist`
+After building and validating the demo, run `cargo run --example public_release -- dist`
 from the repository root. This CI check requires local Chrome or Chromium.
-Set `CHROME_BIN` to its executable if it is outside PATH. No browser driver,
+Set `CHROME_BIN` to its executable unless `google-chrome` is on PATH. No browser driver,
 server or package installation is needed for the check.
 
 The gate requires a verified `public-demo` [output manifest](HOW-TO-USE.md#output-boundaries-and-migration)

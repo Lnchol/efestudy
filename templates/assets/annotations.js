@@ -1,8 +1,7 @@
 /* ==========================================================================
    efestudy — Optional Lesson Annotation Toolbar & Bounded Pencil Ink Layer
    CSP-safe, offline-first, file:// safe, zero external dependencies.
-   Activates ONLY on <main class="report-main" data-page-kind="report">
-   or <main class="deck" data-page-kind="slides">.
+   One handwriting sheet per course page.
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -1232,7 +1231,7 @@
     if (!doc || !win) return null;
 
     const main = doc.querySelector('main.report-main[data-page-kind="report"]') ||
-      doc.querySelector('main.deck[data-page-kind="slides"]');
+      doc.querySelector('main.deck[data-page-kind="slides"]') || doc.querySelector('main');
     if (!main) return null;
     if (main.getAttribute('data-annot-initialized') === '1') return null;
     main.setAttribute('data-annot-initialized', '1');
@@ -1247,7 +1246,7 @@
     })();
 
     const lessonId = main.getAttribute('data-lesson-id') ||
-      fallbackLessonId(win.location ? win.location.pathname : '');
+      'page:' + (win.location ? win.location.pathname.replace(/\/$/, '/index.html') : 'index.html');
     const contentHash = main.getAttribute('data-content-hash') || '';
 
     const record = readRecordFromStorage(storage, lessonId, contentHash);
@@ -1255,7 +1254,8 @@
       record.contentHash = contentHash;
     }
 
-    const blocks = discoverBlocks(main);
+    const inkOnly = !isSlides && main.getAttribute('data-page-kind') !== 'report';
+    const blocks = inkOnly ? [] : discoverBlocks(main);
     const blockMap = new Map();
     for (let i = 0; i < blocks.length; i += 1) {
       blockMap.set(blocks[i].id, blocks[i]);
@@ -1354,14 +1354,12 @@
       'aria-label': 'Drag annotation toolbar',
       'title': 'Drag toolbar'
     });
-    const quickInkBtn = isSlides
-      ? createEl(doc, 'button', {
-          'type': 'button',
-          'class': 'annot-btn annot-btn--primary',
-          'aria-pressed': 'false',
-          'aria-controls': 'annot-ink-panel'
-        }, 'Take Notes')
-      : null;
+    const quickInkBtn = createEl(doc, 'button', {
+      'type': 'button',
+      'class': 'annot-btn annot-btn--primary',
+      'aria-pressed': 'false',
+      'aria-controls': 'annot-ink-panel'
+    }, 'Take Notes');
     const toggleBtn = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-btn',
@@ -1383,9 +1381,11 @@
     });
 
     bar.appendChild(dragHandle);
-    if (quickInkBtn) bar.appendChild(quickInkBtn);
-    bar.appendChild(toggleBtn);
-    bar.appendChild(quickHideBtn);
+    bar.appendChild(quickInkBtn);
+    if (!inkOnly) {
+      bar.appendChild(toggleBtn);
+      bar.appendChild(quickHideBtn);
+    }
     bar.appendChild(statusEl);
     dockEl.appendChild(bar);
 
@@ -1608,13 +1608,11 @@
     fingerLabel.appendChild(fingerCheckbox);
     fingerLabel.appendChild(doc.createTextNode(' Finger draw'));
 
-    const inkDoneBtn = isSlides
-      ? createEl(doc, 'button', {
-          'type': 'button',
-          'class': 'annot-btn annot-btn--primary',
-          'aria-label': 'Close notes sheet'
-        }, 'Done')
-      : null;
+    const inkDoneBtn = createEl(doc, 'button', {
+      'type': 'button',
+      'class': 'annot-btn annot-btn--primary',
+      'aria-label': 'Close notes sheet'
+    }, 'Done');
 
     inkToolbar.appendChild(penBtn);
     inkToolbar.appendChild(markerBtn);
@@ -1633,10 +1631,19 @@
     inkToolbar.appendChild(inkRedoBtn);
     inkToolbar.appendChild(inkClearBtn);
     inkToolbar.appendChild(exportBtn);
+    const moveBtn = createEl(doc, 'button', { type: 'button', class: 'annot-btn' }, 'Move up');
+    moveBtn.addEventListener('click', function () {
+      const top = inkPanel.classList.toggle('annot-ink-panel--top');
+      moveBtn.textContent = top ? 'Move down' : 'Move up';
+    });
+    inkToolbar.appendChild(moveBtn);
     inkToolbar.appendChild(expandBtn);
     inkToolbar.appendChild(fingerLabel);
-    if (inkDoneBtn) inkToolbar.appendChild(inkDoneBtn);
+    inkToolbar.appendChild(inkDoneBtn);
     inkPanel.appendChild(inkToolbar);
+    const saveWarning = createEl(doc, 'div', { role: 'alert', hidden: true },
+      'Not saved on this device. Export your notes before leaving.');
+    inkPanel.appendChild(saveWarning);
 
     const inkNotice = createEl(doc, 'div', {
       'class': 'annot-ink-notice',
@@ -1676,20 +1683,8 @@
     inkPanel.appendChild(canvasWrap);
     annotRoot.appendChild(inkPanel);
 
-    // Mount onto doc.body on slides (because deck-page clips main.deck with overflow: hidden),
-    // or right after .report-header inside main.report-main.
-    if (isSlides && doc.body) {
-      doc.body.appendChild(annotRoot);
-    } else {
-      const reportHeader = main.querySelector('header.report-header');
-      if (reportHeader && reportHeader.parentNode === main) {
-        reportHeader.insertAdjacentElement('afterend', annotRoot);
-      } else if (main.firstChild) {
-        main.insertBefore(annotRoot, main.firstChild);
-      } else {
-        main.appendChild(annotRoot);
-      }
-    }
+    // Keep the floating sheet outside clipped decks and scrolling lesson containers.
+    doc.body.appendChild(annotRoot);
 
     /* --- Block Star Buttons --- */
 
@@ -1743,10 +1738,15 @@
       quickHideBtn.setAttribute('aria-pressed', pressed);
     }
 
+    function updateNotesLabel() {
+      quickInkBtn.textContent = state.inkOpen ? 'Close Notes' : (record.ink.strokes.length ? 'Open Notes' : 'Take Notes');
+    }
+
     function updateCountsAndButtons() {
       const total = record.marks.length + record.stars.length + (record.ink.strokes.length > 0 ? 1 : 0);
       toggleBtn.textContent = total > 0 ? 'Notes & Marks (' + total + ')' : 'Notes & Marks';
       quickHideBtn.hidden = total === 0;
+      updateNotesLabel();
       const canUndoNow = undoStack.canUndo();
       const canRedoNow = redoStack.canUndo();
       undoBtn.disabled = !canUndoNow;
@@ -2007,10 +2007,16 @@
       }
     }
 
+    function saveRecord() {
+      saveWarning.hidden = writeRecordToStorage(storage, record);
+      if (!saveWarning.hidden) setStatus('Not saved');
+      return saveWarning.hidden;
+    }
+
     function persistAndRender(statusMessage) {
-      writeRecordToStorage(storage, record);
+      const saved = saveRecord();
       renderAllMarksAndStars();
-      if (statusMessage) setStatus(statusMessage);
+      if (saved && statusMessage) setStatus(statusMessage);
     }
 
     /* --- Mark & Star Mutations --- */
@@ -2483,7 +2489,7 @@
         if (erasedInGesture.length > 0) {
           pushUndo({ type: 'ink-erase', strokes: erasedInGesture.slice() });
           erasedInGesture = [];
-          writeRecordToStorage(storage, record);
+          saveRecord();
           updateCountsAndButtons();
         }
         activeRect = null;
@@ -2518,7 +2524,7 @@
         record.ink.strokes.push(committed);
         appendStrokeToBacking(committed);
         pushUndo({ type: 'ink-add', strokeId: committed.id, stroke: committed });
-        writeRecordToStorage(storage, record);
+        saveRecord();
         updateCountsAndButtons();
         paintVisibleCanvas(false);
       } else {
@@ -2684,20 +2690,18 @@
       state.inkOpen = Boolean(open);
       inkPanel.hidden = !state.inkOpen;
       inkToggleBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
-      if (quickInkBtn) {
-        quickInkBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
-        quickInkBtn.textContent = state.inkOpen ? 'Close Notes' : 'Take Notes';
-      }
+      quickInkBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
+      updateNotesLabel();
       if (!state.inkOpen && state.inkExpanded) {
         setInkExpanded(false);
-      } else if (isSlides) {
+      } else {
         expandBtn.textContent = state.inkExpanded ? 'Compact' : 'Full Screen';
       }
       if (state.inkOpen) {
         if (record.hidden) {
           record.hidden = false;
           updateHiddenUI();
-          writeRecordToStorage(storage, record);
+          saveRecord();
         }
         renderCanvas();
       }
@@ -2705,9 +2709,10 @@
 
     function setInkExpanded(expanded) {
       state.inkExpanded = Boolean(expanded);
+      moveBtn.hidden = state.inkExpanded;
       inkPanel.classList.toggle('annot-ink-panel--expanded', state.inkExpanded);
       expandBtn.setAttribute('aria-pressed', state.inkExpanded ? 'true' : 'false');
-      expandBtn.textContent = state.inkExpanded ? (isSlides ? 'Compact' : 'Done') : (isSlides ? 'Full Screen' : 'Expand');
+      expandBtn.textContent = state.inkExpanded ? 'Compact' : 'Full Screen';
       if (doc.body && doc.body.classList) {
         doc.body.classList.toggle('annot-expanded-lock', state.inkExpanded);
       }
@@ -2882,7 +2887,7 @@
     function toggleHidden() {
       record.hidden = !record.hidden;
       updateHiddenUI();
-      writeRecordToStorage(storage, record);
+      saveRecord();
       setStatus(record.hidden ? 'Marks hidden.' : 'Marks shown.');
     }
 
@@ -2899,16 +2904,12 @@
       persistAndRender('Pencil notes cleared.');
     }
 
-    if (quickInkBtn) {
-      quickInkBtn.addEventListener('click', function () {
-        setInkOpen(!state.inkOpen);
-      });
-    }
-    if (inkDoneBtn) {
-      inkDoneBtn.addEventListener('click', function () {
-        setInkOpen(false);
-      });
-    }
+    quickInkBtn.addEventListener('click', function () {
+      setInkOpen(!state.inkOpen);
+    });
+    inkDoneBtn.addEventListener('click', function () {
+      setInkOpen(false);
+    });
     toggleBtn.addEventListener('click', function () {
       setToolbarOpen(!state.toolbarOpen);
     });
@@ -2956,9 +2957,9 @@
       if (ev.key === 'Escape') {
         if (state.inkExpanded) {
           setInkExpanded(false);
-        } else if (isSlides && state.inkOpen) {
+        } else if (state.inkOpen) {
           setInkOpen(false);
-        } else if (isSlides && state.drawerOpen) {
+        } else if (state.drawerOpen) {
           setDrawerOpen(false);
         }
       }

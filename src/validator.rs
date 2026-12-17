@@ -27,6 +27,13 @@ pub const REQUIRED_ASSETS: &[&str] = &[
     "assets/katex/contrib/auto-render.min.js",
 ];
 
+/// Extract links, assets and fragment targets for callers assembling multiple packs.
+pub fn page_references(html: &str) -> (Vec<(String, String)>, HashSet<String>) {
+    let mut parser = DistAuditParser::new(true);
+    parser.feed(html);
+    (parser.refs, parser.anchors)
+}
+
 struct DistAuditParser {
     public_demo: bool,
     refs: Vec<(String, String)>,
@@ -346,7 +353,7 @@ fn decode_html_entities(s: &str) -> String {
     out
 }
 
-fn percent_decode(s: &str) -> String {
+pub fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
@@ -490,7 +497,7 @@ fn extract_css_refs(css: &str) -> Vec<String> {
     let mut i = 0;
 
     while i < bytes.len() {
-        if lower[i..].starts_with("url(") {
+        if bytes[i..].starts_with(b"url(") {
             let mut j = i + 4;
             while j < bytes.len() && bytes[j].is_ascii_whitespace() {
                 j += 1;
@@ -520,7 +527,7 @@ fn extract_css_refs(css: &str) -> Vec<String> {
             i = j + 1;
             continue;
         }
-        if lower[i..].starts_with("@import") {
+        if bytes[i..].starts_with(b"@import") {
             let mut j = i + 7;
             while j < bytes.len() && bytes[j].is_ascii_whitespace() {
                 j += 1;
@@ -850,6 +857,14 @@ pub fn validate_dist_with_mode(dist_dir: &Path, public_demo: bool) -> (bool, Vec
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn css_references_after_unicode() {
+        assert_eq!(
+            super::extract_css_refs("a{content:'▸';background:url(é.svg)} @import '层.css';"),
+            ["é.svg", "层.css"]
+        );
+    }
+
     use super::*;
 
     #[test]

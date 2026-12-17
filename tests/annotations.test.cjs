@@ -446,7 +446,7 @@ test('per-lesson storage key isolation between lessonA and lessonB', () => {
   assert.equal(loadedB.stars.length, 1);
 });
 
-test('initAnnotations stays inactive on non-report/non-slide pages (Q&A, Hub)', () => {
+test('initAnnotations stays inactive without a main element', () => {
   const seen = [];
   const mockDoc = {
     querySelector(sel) {
@@ -458,7 +458,8 @@ test('initAnnotations stays inactive on non-report/non-slide pages (Q&A, Hub)', 
   assert.equal(result, null);
   assert.deepEqual(seen, [
     'main.report-main[data-page-kind="report"]',
-    'main.deck[data-page-kind="slides"]'
+    'main.deck[data-page-kind="slides"]',
+    'main'
   ]);
 });
 
