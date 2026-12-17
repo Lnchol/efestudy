@@ -40,6 +40,9 @@ For weekly study, choose **Report** under **L3 — From Pressure Difference to A
 
 To read from iPad Safari, see the [local preview](HOW-TO-USE.md#ipad-safari-preview) or the [static HTTPS delivery and acceptance checks](HOW-TO-USE.md#ipad-safari-with-windows-off).
 
+## 1-Second tailscale Startup
+ & 'c:\Users\efeko\efestudy\target\release\efestudy.exe' serve 'c:\Users\efeko\efestudy-private\site' --host 127.0.0.1 --port 8787
+
 ## CLI Reference
 
 | Command | Description |

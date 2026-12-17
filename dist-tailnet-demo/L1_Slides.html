@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pressure &amp; Pitot Measurement Fundamentals — Slides · Demo Course · efestudy</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/focus-timer.css">
+<script defer src="assets/focus-timer.js"></script>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/deck.css">
+<script defer src="assets/deck.js"></script>
+<link rel="stylesheet" href="assets/annotations.css">
+<script defer src="assets/annotations.js"></script>
+</head>
+<body class="deck-page">
+<header class="topbar">
+<div class="topbar-left">
+<button type="button" id="main-menu-btn" class="menu-toggle-btn" aria-expanded="false" aria-controls="main-menu-drawer" aria-label="Open main menu"><svg class="menu-toggle-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M2.5 4h11M2.5 8h11M2.5 12h7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Menu</span></button>
+<a href="index.html" class="brand-link" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg></a>
+<a href="index.html" class="back-link">&larr; efestudy</a>
+<a href="L1_Study_Report.html" class="back-link">Report</a>
+<span class="deck-title">Pressure &amp; Pitot Measurement Fundamentals</span>
+</div>
+<div class="topbar-right">
+<button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+<button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+<span id="slide-counter" aria-live="polite">1 / 6</span>
+<button type="button" id="grid-btn" aria-expanded="false" aria-controls="slide-grid-overlay">Grid</button>
+<button type="button" id="toc-btn" aria-expanded="false" aria-controls="toc-drawer">Contents</button>
+</div>
+<div class="progress-track"><div id="progress-fill"></div></div>
+</header>
+  <div id="main-menu-backdrop" class="main-menu-backdrop" hidden></div>
+  <aside id="main-menu-drawer" class="main-menu-drawer" role="dialog" aria-modal="true" aria-label="Course main menu" hidden>
+    <div class="main-menu-header">
+      <div class="main-menu-brand">
+        <a class="brand-link" href="index.html" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg><span class="brand-wordmark">efe<span class="brand-wordmark-study">study</span></span></a>
+        <div class="main-menu-course">Experimental Fluid Mechanics 101</div>
+          <span class="main-menu-code">Demo Course · efestudy</span>
+      </div>
+      <button type="button" id="main-menu-close-btn" class="main-menu-close" aria-label="Close main menu">Close</button>
+    </div>
+    <nav class="main-menu-body" aria-label="Course navigation">
+      <div class="main-menu-quick">
+        <a href="index.html" class="main-menu-quick-link">Course Hub</a>
+        <a href="index.html#study-progress" class="main-menu-quick-link">Progress</a>
+        <button type="button" id="main-menu-search-btn" class="main-menu-quick-link main-menu-search-trigger">Search</button>
+      </div>
+      <section class="main-menu-section" aria-label="Fundamentals primer">
+        <h2 class="main-menu-section-title">Start Here</h2>
+        <a href="00_Fundamentals_Primer.html" class="main-menu-primer-link"><span class="main-menu-badge main-menu-badge--teal">00</span><span>Fluid Mechanics Fundamentals Primer</span></a>
+      </section>
+      <section class="main-menu-section" aria-label="Course lectures">
+        <h2 class="main-menu-section-title">Lectures</h2>
+        <ul class="main-menu-lectures">
+          <li class="main-menu-lecture" data-accent-idx="0">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L1</span>
+              <span class="main-menu-lecture-title">Pressure &amp; Pitot Measurement Fundamentals</span>
+            </div>
+            <div class="main-menu-modes"><a href="L1_Study_Report.html" class="main-menu-mode">Report</a><a href="L1_Slides.html" class="main-menu-mode main-menu-mode--slides is-current" aria-current="page">Slides</a><a href="L1_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="1">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L2</span>
+              <span class="main-menu-lecture-title">Boundary Layers, Wakes &amp; Vortex Shedding</span>
+            </div>
+            <div class="main-menu-modes"><a href="L2_Study_Report.html" class="main-menu-mode">Report</a><a href="L2_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L2_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="2">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L3</span>
+              <span class="main-menu-lecture-title">From Pressure Difference to Airspeed</span>
+            </div>
+            <div class="main-menu-modes"><a href="L3_Study_Report.html" class="main-menu-mode">Report</a><a href="L3_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a></div>
+          </li>
+        </ul>
+      </section>
+    </nav>
+  </aside>
+<aside id="toc-drawer" class="toc-drawer" aria-label="Slide contents" hidden></aside>
+<div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
+<div class="search-dialog">
+<div class="search-header">
+<input type="search" id="search-input" placeholder="Search reports, slides, and exam Q&amp;A…" autocomplete="off" aria-label="Search course">
+<button type="button" id="search-close-btn" aria-label="Close search">&times;</button>
+</div>
+<div id="search-results" class="search-results" role="listbox"></div>
+</div>
+</div>
+
+<main class="deck" data-page-kind="slides" data-lesson-id="experimental-fluid-mechanics-101:L1:slides" data-content-hash="d21d51945cd9674b">
+    <section class="slide active" data-title="Pressure &amp; Pitot Measurement Fundamentals">
+<span class="kicker">Lecture 1 · Wind-Tunnel Metrology</span>
+<h2>Pressure &amp; Pitot Measurement Fundamentals</h2>
+<div class="box-fund">
+<span class="box-title">Core Takeaway</span>
+<p>A Pitot-static probe measures <strong>dynamic pressure</strong> $q = p_t - p$ directly across a single differential diaphragm, turning mechanical energy conservation into a rugged velocity sensor.</p>
+</div>
+<div class="eq-block">$$U = \sqrt{\frac{2(p_t - p)}{\rho}} = \sqrt{\frac{2q}{\rho}}$$</div>
+<ul>
+<li><strong>Scope:</strong> Low-speed incompressible wind tunnels ($\mathrm{Ma} &lt; 0.3$).</li>
+<li><strong>Navigation:</strong> Use <code>←</code> / <code>→</code> to step slides, <code>G</code> for grid overview, <code>Ctrl+K</code> to search.</li>
+</ul>
+    </section>
+    <section class="slide" data-title="Static Wall Tap vs. Pitot Stagnation Nose">
+<span class="kicker">Slide 2 · Probe Physics</span>
+<h2>Static Wall Tap vs. Pitot Stagnation Nose</h2>
+<figure class="slide-fig"><img src="assets/img/diag_pressures.svg" alt="Static wall tap (90^ to flow), Pitot stagnation nose (u = 0), and the pressure reference ladder." loading="lazy" decoding="async"><figcaption>Static wall tap ($90^\circ$ to flow), Pitot stagnation nose ($u = 0$), and the pressure reference ladder.</figcaption></figure>
+<details class="explain"><summary>Why must the static ports sit several diameters behind the nose?</summary><div class="explain-body">
+<p>Flow accelerates around the probe nose, locally lowering static pressure. Placing the side static ring roughly $6\text{–}8$ probe diameters downstream lets the nose acceleration recover while staying upstream of the support-stem blockage field.</p>
+</div></details>
+    </section>
+    <section class="slide" data-title="Linear Calibration &amp; Hysteresis Check">
+<span class="kicker">Slide 3 · Calibration Model</span>
+<h2>Linear Calibration &amp; Hysteresis Check</h2>
+<div class="grid-2">
+<div class="grid-col">
+<p><strong>Static Calibration Equation</strong></p>
+<div class="eq-block">$$\Delta p = S \cdot (V - V_0)$$</div>
+<ul>
+<li>Step up <strong>and</strong> down against a reference calibrator.</li>
+<li>Sensitivity $S$ ($\text{Pa/V}$) is the least-squares slope.</li>
+<li>Difference between up/down sweeps reveals <strong>hysteresis</strong>.</li>
+</ul>
+</div>
+<div class="grid-col">
+<div class="box-trap">
+<span class="box-title">Exam Trap: Ascending-Only Calibration</span>
+<p>Never calibrate only in one direction! A diaphragm with mechanical hysteresis looks perfectly linear on an ascending sweep while hiding a systematic offset when tunnel speed decreases.</p>
+</div>
+</div>
+</div>
+    </section>
+    <section class="slide" data-title="Zero-Offset Drift Destroys Low-Speed Accuracy">
+<span class="kicker">Slide 4 · Baseline Drift</span>
+<h2>Zero-Offset Drift Destroys Low-Speed Accuracy</h2>
+<div class="box-fund">
+<span class="box-title">Tare Rule</span>
+<p>Always record a <strong>zero-flow voltage $V_0$</strong> with the fan off before and after every tunnel sweep.</p>
+</div>
+<ul>
+<li>At $U = 30\,\text{m/s}$ ($q \approx 540\,\text{Pa}$), a $2\,\text{Pa}$ drift shifts $U$ by only <strong>$0.19\%$</strong>.</li>
+<li>At $U = 3\,\text{m/s}$ ($q \approx 5.4\,\text{Pa}$), the exact same $2\,\text{Pa}$ drift shifts $U$ by <strong>$+17\%$</strong>!</li>
+</ul>
+<div class="quiz-card"><div class="quiz-q">Quick Check: If a transducer drifts by $+1.5\,\text{Pa}$ at $q = 15\,\text{Pa}$, what is the approximate relative velocity error?</div><button type="button" class="reveal-btn" aria-expanded="false">Show Model Answer</button><div class="quiz-answer">Since $q$ is biased by $+10\%$, the square-root relation $U \propto \sqrt{q}$ produces roughly a $+5\%$ velocity error ($\sqrt{1.10} - 1 \approx +4.9\%$).</div></div>
+    </section>
+    <section class="slide" data-title="Signal-to-Noise Scaling: u(U)/U 1/U^2">
+<span class="kicker">Slide 5 · Error Propagation</span>
+<h2>Signal-to-Noise Scaling: $u(U)/U \propto 1/U^2$</h2>
+<div class="eq-block">$$\frac{u(U)}{U} = \sqrt{\left(\frac{u(q)}{2q}\right)^2 + \left(\frac{u(\rho)}{2\rho}\right)^2} \approx \frac{u(q)}{2q} = \frac{u(q)}{\rho U^2}$$</div>
+<div class="grid-2">
+<div class="grid-col">
+<p><strong>Good News (Factor of 1/2)</strong></p>
+<ul>
+<li>Because $U \propto q^{1/2}$, a $2\%$ pressure error causes only a $1\%$ velocity error.</li>
+<li>Density errors ($p_{\text{atm}}, T$) are also halved.</li>
+</ul>
+</div>
+<div class="grid-col">
+<p><strong>Bad News ($1/U^2$ Collapse)</strong></p>
+<ul>
+<li>Halving the wind-tunnel speed quarters $q$ and <strong>quadruples</strong> the relative velocity uncertainty.</li>
+<li>Below $U \approx 2\,\text{m/s}$, switch to a micromanometer or hot-wire.</li>
+</ul>
+</div>
+</div>
+    </section>
+    <section class="slide" data-title="30-Second Exam Checkpoints">
+<span class="kicker">Slide 6 · Oral Defense Drill</span>
+<h2>30-Second Exam Checkpoints</h2>
+<div class="quiz-card"><div class="quiz-q">What happens to measured velocity $U$ if a flush wall static tap has a protruding burr?</div><button type="button" class="reveal-btn" aria-expanded="false">Show Model Answer</button><div class="quiz-answer">The burr causes local flow separation and lowers measured $p$, which inflates $q = p_t - p$ and biases the calculated velocity $U$ high.</div></div>
+<div class="quiz-card"><div class="quiz-q">Why do we use a single differential transducer instead of two absolute sensors?</div><button type="button" class="reveal-btn" aria-expanded="false">Show Model Answer</button><div class="quiz-answer">Subtracting two $101\,\text{kPa}$ absolute sensors adds their full-scale noise together, burying a $50\text{–}500\,\text{Pa}$ dynamic pressure signal.</div></div>
+<div class="box-fund">
+<span class="box-title">Next Step</span>
+<p>Open <strong>L1 Exam Q&amp;A</strong> from the top bar to drill all 9 What / How / Why questions in Shuffle mode!</p>
+</div>
+    </section>
+</main>
+
+<footer class="controls">
+<button type="button" id="prev-btn">&larr; Previous</button>
+<span class="key-hint">&larr; / &rarr; &middot; M menu &middot; T contents &middot; G grid &middot; Ctrl+K search</span>
+<button type="button" id="next-btn">Next &rarr;</button>
+</footer>
+</body>
+</html>

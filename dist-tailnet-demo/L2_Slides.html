@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boundary Layers, Wakes &amp; Vortex Shedding — Slides · Demo Course · efestudy</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/focus-timer.css">
+<script defer src="assets/focus-timer.js"></script>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/deck.css">
+<script defer src="assets/deck.js"></script>
+<link rel="stylesheet" href="assets/annotations.css">
+<script defer src="assets/annotations.js"></script>
+</head>
+<body class="deck-page">
+<header class="topbar">
+<div class="topbar-left">
+<button type="button" id="main-menu-btn" class="menu-toggle-btn" aria-expanded="false" aria-controls="main-menu-drawer" aria-label="Open main menu"><svg class="menu-toggle-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M2.5 4h11M2.5 8h11M2.5 12h7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Menu</span></button>
+<a href="index.html" class="brand-link" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg></a>
+<a href="index.html" class="back-link">&larr; efestudy</a>
+<a href="L2_Study_Report.html" class="back-link">Report</a>
+<span class="deck-title">Boundary Layers, Wakes &amp; Vortex Shedding</span>
+</div>
+<div class="topbar-right">
+<button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+<button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+<span id="slide-counter" aria-live="polite">1 / 6</span>
+<button type="button" id="grid-btn" aria-expanded="false" aria-controls="slide-grid-overlay">Grid</button>
+<button type="button" id="toc-btn" aria-expanded="false" aria-controls="toc-drawer">Contents</button>
+</div>
+<div class="progress-track"><div id="progress-fill"></div></div>
+</header>
+  <div id="main-menu-backdrop" class="main-menu-backdrop" hidden></div>
+  <aside id="main-menu-drawer" class="main-menu-drawer" role="dialog" aria-modal="true" aria-label="Course main menu" hidden>
+    <div class="main-menu-header">
+      <div class="main-menu-brand">
+        <a class="brand-link" href="index.html" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg><span class="brand-wordmark">efe<span class="brand-wordmark-study">study</span></span></a>
+        <div class="main-menu-course">Experimental Fluid Mechanics 101</div>
+          <span class="main-menu-code">Demo Course · efestudy</span>
+      </div>
+      <button type="button" id="main-menu-close-btn" class="main-menu-close" aria-label="Close main menu">Close</button>
+    </div>
+    <nav class="main-menu-body" aria-label="Course navigation">
+      <div class="main-menu-quick">
+        <a href="index.html" class="main-menu-quick-link">Course Hub</a>
+        <a href="index.html#study-progress" class="main-menu-quick-link">Progress</a>
+        <button type="button" id="main-menu-search-btn" class="main-menu-quick-link main-menu-search-trigger">Search</button>
+      </div>
+      <section class="main-menu-section" aria-label="Fundamentals primer">
+        <h2 class="main-menu-section-title">Start Here</h2>
+        <a href="00_Fundamentals_Primer.html" class="main-menu-primer-link"><span class="main-menu-badge main-menu-badge--teal">00</span><span>Fluid Mechanics Fundamentals Primer</span></a>
+      </section>
+      <section class="main-menu-section" aria-label="Course lectures">
+        <h2 class="main-menu-section-title">Lectures</h2>
+        <ul class="main-menu-lectures">
+          <li class="main-menu-lecture" data-accent-idx="0">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L1</span>
+              <span class="main-menu-lecture-title">Pressure &amp; Pitot Measurement Fundamentals</span>
+            </div>
+            <div class="main-menu-modes"><a href="L1_Study_Report.html" class="main-menu-mode">Report</a><a href="L1_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L1_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="1">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L2</span>
+              <span class="main-menu-lecture-title">Boundary Layers, Wakes &amp; Vortex Shedding</span>
+            </div>
+            <div class="main-menu-modes"><a href="L2_Study_Report.html" class="main-menu-mode">Report</a><a href="L2_Slides.html" class="main-menu-mode main-menu-mode--slides is-current" aria-current="page">Slides</a><a href="L2_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="2">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L3</span>
+              <span class="main-menu-lecture-title">From Pressure Difference to Airspeed</span>
+            </div>
+            <div class="main-menu-modes"><a href="L3_Study_Report.html" class="main-menu-mode">Report</a><a href="L3_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a></div>
+          </li>
+        </ul>
+      </section>
+    </nav>
+  </aside>
+<aside id="toc-drawer" class="toc-drawer" aria-label="Slide contents" hidden></aside>
+<div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
+<div class="search-dialog">
+<div class="search-header">
+<input type="search" id="search-input" placeholder="Search reports, slides, and exam Q&amp;A…" autocomplete="off" aria-label="Search course">
+<button type="button" id="search-close-btn" aria-label="Close search">&times;</button>
+</div>
+<div id="search-results" class="search-results" role="listbox"></div>
+</div>
+</div>
+
+<main class="deck" data-page-kind="slides" data-lesson-id="experimental-fluid-mechanics-101:L2:slides" data-content-hash="f362d79e684bab9f">
+    <section class="slide active" data-title="Boundary Layers, Wakes &amp; Vortex Shedding">
+<span class="kicker">Lecture 2 · Viscous Flows &amp; Spectral Analysis</span>
+<h2>Boundary Layers, Wakes &amp; Vortex Shedding</h2>
+<div class="box-fund">
+<span class="box-title">Core Takeaway</span>
+<p>Boundary-layer separation transforms a smooth, attached flow into a wide low-pressure wake — turning skin-friction drag into massive <strong>pressure drag</strong> and periodic <strong>von Kármán vortex shedding</strong>.</p>
+</div>
+<div class="eq-block">$$\mathrm{St} = \frac{f D}{U} \approx 0.20 \qquad (300 \lesssim \mathrm{Re}_D \lesssim 2\times 10^5)$$</div>
+<ul>
+<li><strong>Key skills:</strong> Predict separation, compare bluff vs. streamlined wakes, and extract clean shedding peaks via Welch PSD.</li>
+</ul>
+    </section>
+    <section class="slide" data-title="Laminar vs. Turbulent &amp; Adverse Pressure Gradient">
+<span class="kicker">Slide 2 · Boundary-Layer Physics</span>
+<h2>Laminar vs. Turbulent &amp; Adverse Pressure Gradient</h2>
+<div class="grid-2">
+<div class="grid-col">
+<p><strong>Separation Condition</strong></p>
+<ul>
+<li>Requires an <strong>adverse pressure gradient</strong> ($\mathrm{d}p/\mathrm{d}x &gt; 0$).</li>
+<li>Occurs exactly when wall shear hits zero:
+<div class="eq-block">$$\left.\frac{\partial u}{\partial y}\right|_{y=0} = 0$$</div></li>
+</ul>
+</div>
+<div class="grid-col">
+<div class="box-fund">
+<span class="box-title">Why Turbulence Delays Separation</span>
+<p>Turbulent eddies mix high-momentum outer fluid down toward the wall, giving a fuller profile that resists flow reversal longer than a laminar boundary layer.</p>
+</div>
+</div>
+</div>
+<details class="explain"><summary>Why does a dimpled golf ball fly farther than a smooth sphere?</summary><div class="explain-body">
+<p>Dimples trip the boundary layer to turbulence at lower $\mathrm{Re}_D$, delaying separation toward the rear of the ball and shrinking the low-pressure wake (the <strong>drag crisis</strong>).</p>
+</div></details>
+    </section>
+    <section class="slide" data-title="Circular Cylinder vs. Streamlined Airfoil">
+<span class="kicker">Slide 3 · Wake Topology</span>
+<h2>Circular Cylinder vs. Streamlined Airfoil</h2>
+<figure class="slide-fig"><img src="assets/img/diag_wake_flow.svg" alt="Early separation and alternating von Karman vortex street behind a circular cylinder vs. attached flow and narrow wake behind a streamlined airfoil." loading="lazy" decoding="async"><figcaption>Early separation and alternating von Karman vortex street behind a circular cylinder vs. attached flow and narrow wake behind a streamlined airfoil.</figcaption></figure>
+<div class="box-trap">
+<span class="box-title">Exam Trap: Wetted Area vs. Total Drag</span>
+<p>An airfoil has far <em>more</em> wetted surface area than a cylinder of equal thickness — yet roughly <strong>$10\times$ lower total drag</strong> because avoiding separation eliminates huge pressure drag.</p>
+</div>
+    </section>
+    <section class="slide" data-title="Strouhal Scaling in Bluff-Body Wakes">
+<span class="kicker">Slide 4 · Shedding Frequency</span>
+<h2>Strouhal Scaling in Bluff-Body Wakes</h2>
+<div class="eq-block">$$f = \mathrm{St}\,\frac{U}{D}$$</div>
+<ul>
+<li>Doubling freestream speed $U$ <strong>doubles</strong> shedding frequency $f$.</li>
+<li>Doubling cylinder diameter $D$ <strong>halves</strong> shedding frequency $f$.</li>
+<li>Place the hot-wire slightly off-center ($y \approx 0.5\text{–}1.0\,D$) to capture the fundamental $f$ rather than the centerline $2f$ harmonic.</li>
+</ul>
+<div class="quiz-card"><div class="quiz-q">Quick Check: A $D = 20\,\text{mm}$ cylinder sits in a $U = 10\,\text{m/s}$ wind tunnel ($\mathrm{St} = 0.20$). What is the shedding frequency $f$?</div><button type="button" class="reveal-btn" aria-expanded="false">Show Model Answer</button><div class="quiz-answer">$f = \mathrm{St}\cdot U / D = 0.20 \times 10 / 0.020 = 100\,\text{Hz}$.</div></div>
+    </section>
+    <section class="slide" data-title="Nyquist Sampling &amp; Welch&#x27;s PSD Method">
+<span class="kicker">Slide 5 · Spectral Estimation</span>
+<h2>Nyquist Sampling &amp; Welch's PSD Method</h2>
+<div class="grid-2">
+<div class="grid-col">
+<p><strong>Nyquist–Shannon Rule</strong></p>
+<ul>
+<li>Sample at $f_s &gt; 2 f_{\max}$ (typically $5\text{–}10\times f_{\max}$ in labs).</li>
+<li>Always use a <strong>hardware anti-aliasing filter</strong> before the ADC.</li>
+</ul>
+</div>
+<div class="grid-col">
+<p><strong>Welch PSD Averaging</strong></p>
+<ul>
+<li>Split record into $K$ overlapping Hann-windowed blocks.</li>
+<li>Cuts spectral variance by $\sim K$ while trading off bin width $\Delta f = f_s/N_{\text{seg}}$.</li>
+</ul>
+</div>
+</div>
+<div class="box-trap">
+<span class="box-title">Exam Trap: Digital Anti-Aliasing?</span>
+<p>You <strong>cannot</strong> remove aliasing after sampling! Once high-frequency energy folds below $f_s/2$, it is indistinguishable from real low-frequency flow oscillations.</p>
+</div>
+    </section>
+    <section class="slide" data-title="30-Second Exam Checkpoints">
+<span class="kicker">Slide 6 · Oral Defense Drill</span>
+<h2>30-Second Exam Checkpoints</h2>
+<div class="quiz-card"><div class="quiz-q">Why does a single raw FFT of a turbulent wake look so jagged even if you sample for 60 seconds?</div><button type="button" class="reveal-btn" aria-expanded="false">Show Model Answer</button><div class="quiz-answer">A raw periodogram's variance does not shrink with record length — only averaging multiple segments (Welch's method) reduces spectral variance.</div></div>
+<div class="quiz-card"><div class="quiz-q">Why does a Hann window reduce spectral leakage compared to a rectangular cut?</div><button type="button" class="reveal-btn" aria-expanded="false">Show Model Answer</button><div class="quiz-answer">Tapering each segment smoothly to zero at both ends removes artificial step discontinuities that otherwise smear peak energy into neighboring frequency bins.</div></div>
+<div class="box-fund">
+<span class="box-title">Next Step</span>
+<p>Open <strong>L2 Exam Q&amp;A</strong> to drill all 9 What / How / Why questions and track mastery!</p>
+</div>
+    </section>
+</main>
+
+<footer class="controls">
+<button type="button" id="prev-btn">&larr; Previous</button>
+<span class="key-hint">&larr; / &rarr; &middot; M menu &middot; T contents &middot; G grid &middot; Ctrl+K search</span>
+<button type="button" id="next-btn">Next &rarr;</button>
+</footer>
+</body>
+</html>

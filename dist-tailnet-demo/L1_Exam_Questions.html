@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L1 — Oral Exam Q&amp;A — Demo Course · efestudy</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/focus-timer.css">
+<script defer src="assets/focus-timer.js"></script>
+  <link rel="stylesheet" href="assets/report.css">
+  <script defer src="assets/report.js"></script>
+</head>
+<body>
+  <header class="report-topbar">
+    <div class="topbar-left">
+      <button type="button" id="main-menu-btn" class="menu-toggle-btn" aria-expanded="false" aria-controls="main-menu-drawer" aria-label="Open main menu"><svg class="menu-toggle-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M2.5 4h11M2.5 8h11M2.5 12h7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Menu</span></button>
+      <a href="index.html" class="brand-link" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg></a>
+      <a href="index.html" class="back-link">&larr; efestudy</a>
+      <span class="topbar-title">L1 — Oral Exam Q&amp;A</span>
+    </div>
+    <div class="topbar-right">
+      <nav class="mode-tabs" aria-label="View mode">
+        <a href="L1_Study_Report.html" class="mode-tab">Report</a><a href="L1_Slides.html" class="mode-tab">Slides</a><a href="L1_Exam_Questions.html" class="mode-tab active" aria-current="page">Exam Q&amp;A</a>
+      </nav>
+      <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+      <button type="button" id="toc-mobile-btn" aria-expanded="false" aria-controls="report-toc">Contents</button>
+      <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+      <button type="button" id="print-btn">Print / PDF</button>
+    </div>
+  </header>
+  <div id="main-menu-backdrop" class="main-menu-backdrop" hidden></div>
+  <aside id="main-menu-drawer" class="main-menu-drawer" role="dialog" aria-modal="true" aria-label="Course main menu" hidden>
+    <div class="main-menu-header">
+      <div class="main-menu-brand">
+        <a class="brand-link" href="index.html" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg><span class="brand-wordmark">efe<span class="brand-wordmark-study">study</span></span></a>
+        <div class="main-menu-course">Experimental Fluid Mechanics 101</div>
+          <span class="main-menu-code">Demo Course · efestudy</span>
+      </div>
+      <button type="button" id="main-menu-close-btn" class="main-menu-close" aria-label="Close main menu">Close</button>
+    </div>
+    <nav class="main-menu-body" aria-label="Course navigation">
+      <div class="main-menu-quick">
+        <a href="index.html" class="main-menu-quick-link">Course Hub</a>
+        <a href="index.html#study-progress" class="main-menu-quick-link">Progress</a>
+        <button type="button" id="main-menu-search-btn" class="main-menu-quick-link main-menu-search-trigger">Search</button>
+      </div>
+      <section class="main-menu-section" aria-label="Fundamentals primer">
+        <h2 class="main-menu-section-title">Start Here</h2>
+        <a href="00_Fundamentals_Primer.html" class="main-menu-primer-link"><span class="main-menu-badge main-menu-badge--teal">00</span><span>Fluid Mechanics Fundamentals Primer</span></a>
+      </section>
+      <section class="main-menu-section" aria-label="Course lectures">
+        <h2 class="main-menu-section-title">Lectures</h2>
+        <ul class="main-menu-lectures">
+          <li class="main-menu-lecture" data-accent-idx="0">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L1</span>
+              <span class="main-menu-lecture-title">Pressure &amp; Pitot Measurement Fundamentals</span>
+            </div>
+            <div class="main-menu-modes"><a href="L1_Study_Report.html" class="main-menu-mode">Report</a><a href="L1_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L1_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa is-current" aria-current="page">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="1">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L2</span>
+              <span class="main-menu-lecture-title">Boundary Layers, Wakes &amp; Vortex Shedding</span>
+            </div>
+            <div class="main-menu-modes"><a href="L2_Study_Report.html" class="main-menu-mode">Report</a><a href="L2_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L2_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="2">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L3</span>
+              <span class="main-menu-lecture-title">From Pressure Difference to Airspeed</span>
+            </div>
+            <div class="main-menu-modes"><a href="L3_Study_Report.html" class="main-menu-mode">Report</a><a href="L3_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a></div>
+          </li>
+        </ul>
+      </section>
+    </nav>
+  </aside>
+<div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
+<div class="search-dialog">
+<div class="search-header">
+<input type="search" id="search-input" placeholder="Search reports, slides, and exam Q&amp;A…" autocomplete="off" aria-label="Search course">
+<button type="button" id="search-close-btn" aria-label="Close search">&times;</button>
+</div>
+<div id="search-results" class="search-results" role="listbox"></div>
+</div>
+</div>
+<div class="report-shell">
+    <aside id="report-toc" class="report-toc" aria-label="Table of contents">
+      <div class="toc-heading">Contents</div>
+      <ul>
+        <li><a href="#tier-1-what-is-this">Tier 1 — What Is This?</a></li>
+        <li><a href="#q1" class="toc-sub">Q1. Static vs. Total vs. Dynamic Pressure</a></li>
+        <li><a href="#q2" class="toc-sub">Q2. Gauge vs. Absolute Pressure</a></li>
+        <li><a href="#q3" class="toc-sub">Q3. Incompressible Compressibility Limit</a></li>
+        <li><a href="#tier-2-how-did-we-achieve-this">Tier 2 — How Did We Achieve This?</a></li>
+        <li><a href="#q4" class="toc-sub">Q4. Static Calibration Procedure</a></li>
+        <li><a href="#q5" class="toc-sub">Q5. Eliminating Zero-Offset Drift</a></li>
+        <li><a href="#q6" class="toc-sub">Q6. Computing Air Density Accurately</a></li>
+        <li><a href="#tier-3-why-did-we-write-this">Tier 3 — Why Did We Write This?</a></li>
+        <li><a href="#q7" class="toc-sub">Q7. Why Relative Velocity Error Explodes at Low Speed</a></li>
+        <li><a href="#q8" class="toc-sub">Q8. Why Differential Sensors Beat Two Absolute Sensors</a></li>
+        <li><a href="#q9" class="toc-sub">Q9. Why Static Tap Burrs Corrupt Velocity Readings</a></li>
+      </ul>
+    </aside>
+<main class="report-main" data-page-kind="qa">
+<header class="report-header">
+<span class="kicker">Oral Exam Drill · L1</span>
+<h1>L1 — Oral Exam Questions: Pressure &amp; Pitot Measurement</h1>
+        <div class="report-meta">
+          <span><strong>Module:</strong> Lecture 1 · Wind-Tunnel Metrology</span>
+          <span><strong>Format:</strong> 3-Tier Oral Defense Drill (What / How / Why)</span>
+        </div>
+</header>
+      <div class="qa-toolbar" role="region" aria-label="Question filters and progress">
+        <div class="tier-filters">
+          <button type="button" class="tier-btn active" data-tier="all">All (9)</button>
+          <button type="button" class="tier-btn" data-tier="1">What Is This? (3)</button>
+          <button type="button" class="tier-btn" data-tier="2">How Did We Achieve This? (3)</button>
+          <button type="button" class="tier-btn" data-tier="3">Why Did We Write This? (3)</button>
+        </div>
+        <div class="qa-toolbar-right">
+          <button type="button" id="unmastered-btn" class="tool-btn">Unmastered Only</button>
+          <button type="button" id="shuffle-btn" class="tool-btn">Shuffle Oral Drill</button>
+          <button type="button" id="reveal-all-btn" class="tool-btn">Reveal All</button>
+          <span id="mastery-counter">0 / 9 mastered</span>
+        </div>
+      </div>
+      <div id="shuffle-banner" class="shuffle-banner" hidden></div>
+<h2 id="tier-1-what-is-this">Tier 1 — What Is This?</h2>
+      <article class="qa-card" data-tier="1" data-qa-id="L1-Q1">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-1">Tier 1 · What Is This?</span>
+          <span class="mono muted">L1-Q1</span>
+        </div>
+        <h3 id="q1" class="qa-question">Q1. Static vs. Total vs. Dynamic Pressure</h3>
+        <p class="muted">What is the physical difference between static pressure $p$, dynamic pressure $q$, and total pressure $p_t$?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>Static pressure $p$ is the isotropic thermodynamic pressure felt by a fluid parcel moving with the flow. Dynamic pressure $q = \tfrac{1}{2}\rho U^2$ is the kinetic energy per unit volume of the bulk motion. Total pressure $p_t = p + q$ is the pressure recovered when the flow is decelerated smoothly and isentropically to zero velocity at a stagnation point.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$p_t = p + q = p + \frac{1}{2}\rho U^2$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Calling dynamic pressure a "force pushing sideways on a wall" — a flush wall tap feels only static pressure $p$, never $q$.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+      <article class="qa-card" data-tier="1" data-qa-id="L1-Q2">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-1">Tier 1 · What Is This?</span>
+          <span class="mono muted">L1-Q2</span>
+        </div>
+        <h3 id="q2" class="qa-question">Q2. Gauge vs. Absolute Pressure</h3>
+        <p class="muted">What distinguishes absolute pressure from gauge pressure, and which one does a differential Pitot transducer measure?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>Absolute pressure is referenced to a perfect vacuum ($0\,\text{Pa}$), whereas gauge pressure is referenced to local ambient atmospheric pressure. A differential Pitot transducer measures neither directly — it measures the difference $p_t - p$ across its diaphragm, which automatically cancels ambient atmospheric pressure.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$p_{\text{abs}} = p_{\text{atm}} + p_{\text{gauge}}, \qquad \Delta p_{\text{Pitot}} = p_t - p = q$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Using gauge pressure instead of absolute pressure $p_{\text{atm}}$ when calculating air density $\rho = p_{\text{atm}}/(RT)$.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+      <article class="qa-card" data-tier="1" data-qa-id="L1-Q3">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-1">Tier 1 · What Is This?</span>
+          <span class="mono muted">L1-Q3</span>
+        </div>
+        <h3 id="q3" class="qa-question">Q3. Incompressible Compressibility Limit</h3>
+        <p class="muted">What is the Mach number threshold for treating airflow as incompressible in a wind-tunnel lab?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>The standard engineering threshold is $\mathrm{Ma} = U/a &lt; 0.3$, which corresponds to roughly $100\,\text{m/s}$ in room-temperature air. Below $\mathrm{Ma} = 0.3$, aerodynamic density variations stay below $5\%$, so the incompressible Bernoulli equation remains accurate without isentropic compressibility corrections.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$\mathrm{Ma} = \frac{U}{\sqrt{\gamma R T}} &lt; 0.3$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Assuming air is always incompressible just because it is a gas at low altitude — speed relative to $a \approx 343\,\text{m/s}$ is what controls compressibility.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+<h2 id="tier-2-how-did-we-achieve-this">Tier 2 — How Did We Achieve This?</h2>
+      <article class="qa-card" data-tier="2" data-qa-id="L1-Q4">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-2">Tier 2 · How Did We Achieve This?</span>
+          <span class="mono muted">L1-Q4</span>
+        </div>
+        <h3 id="q4" class="qa-question">Q4. Static Calibration Procedure</h3>
+        <p class="muted">How do we calibrate a differential pressure transducer and check for hysteresis?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>We connect the transducer in parallel with a precision reference pressure calibrator and record output voltage across stepped pressures in both ascending and descending order. A linear least-squares fit gives the sensitivity $S$ and intercept, while the difference between ascending and descending readings at identical pressures quantifies diaphragm hysteresis.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$\Delta p = S \cdot (V - V_0)$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Calibrating only in the ascending direction, which completely hides mechanical hysteresis and zero-return lag.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+      <article class="qa-card" data-tier="2" data-qa-id="L1-Q5">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-2">Tier 2 · How Did We Achieve This?</span>
+          <span class="mono muted">L1-Q5</span>
+        </div>
+        <h3 id="q5" class="qa-question">Q5. Eliminating Zero-Offset Drift</h3>
+        <p class="muted">How did we handle thermal and electronic zero-offset drift during wind-tunnel runs?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>We recorded a zero-flow tare voltage with the tunnel fan completely off immediately before and after each measurement sweep. Subtracting the interpolated zero-flow voltage $V_0$ from every run reading removes systematic baseline drift before converting voltage to Pascals.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$q_{\text{corr}} = S \cdot (V_{\text{run}} - V_{0,\text{tare}})$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Relying on a factory zero offset measured weeks earlier, which introduces a large bias at low speeds where $q$ is small.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+      <article class="qa-card" data-tier="2" data-qa-id="L1-Q6">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-2">Tier 2 · How Did We Achieve This?</span>
+          <span class="mono muted">L1-Q6</span>
+        </div>
+        <h3 id="q6" class="qa-question">Q6. Computing Air Density Accurately</h3>
+        <p class="muted">How do we obtain the air density $\rho$ needed to invert $q$ into freestream speed $U$?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>We measure the lab's absolute barometric pressure $p_{\text{atm}}$ and test-section temperature $T$ in Kelvin, then apply the ideal-gas law $\rho = p_{\text{atm}}/(RT)$ with $R = 287.05\,\text{J/(kg}\cdot\text{K)}$. Using actual lab conditions rather than a textbook $1.225\,\text{kg/m}^3$ prevents a $2\text{–}4\%$ systematic bias on warm or low-pressure days.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$\rho = \frac{p_{\text{atm}}}{R T}, \qquad U = \sqrt{\frac{2q}{\rho}}$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Plugging temperature in Celsius instead of Kelvin into the ideal-gas equation.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+<h2 id="tier-3-why-did-we-write-this">Tier 3 — Why Did We Write This?</h2>
+      <article class="qa-card" data-tier="3" data-qa-id="L1-Q7">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-3">Tier 3 · Why Did We Write This?</span>
+          <span class="mono muted">L1-Q7</span>
+        </div>
+        <h3 id="q7" class="qa-question">Q7. Why Relative Velocity Error Explodes at Low Speed</h3>
+        <p class="muted">Why does the relative uncertainty $u(U)/U$ grow rapidly when the wind-tunnel speed is reduced?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>From error propagation on $U = \sqrt{2q/\rho}$, the relative velocity uncertainty scales as $u(U)/U \approx u(q)/(2q) = u(q)/(\rho U^2)$. Because transducer noise $u(q)$ is roughly fixed while dynamic pressure drops quadratically with $U^2$, the signal-to-noise ratio collapses at low velocities.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$\frac{u(U)}{U} \approx \frac{u(q)}{2q} = \frac{u(q)}{\rho U^2}$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Claiming velocity uncertainty is constant across the full tunnel range simply because the pressure sensor has a constant $\pm 1\,\text{Pa}$ datasheet accuracy.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+      <article class="qa-card" data-tier="3" data-qa-id="L1-Q8">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-3">Tier 3 · Why Did We Write This?</span>
+          <span class="mono muted">L1-Q8</span>
+        </div>
+        <h3 id="q8" class="qa-question">Q8. Why Differential Sensors Beat Two Absolute Sensors</h3>
+        <p class="muted">Why do we wire a Pitot-static probe to one differential transducer instead of subtracting two separate absolute pressure sensors?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>Atmospheric pressure is around $101{,}300\,\text{Pa}$, whereas a $10\,\text{m/s}$ airflow has a dynamic pressure of only $60\,\text{Pa}$. Subtracting two independent $100\,\text{kPa}$ sensors adds their full-scale noise and calibration errors together, completely burying the $60\,\text{Pa}$ signal; a differential sensor cancels $p_{\text{atm}}$ mechanically across one diaphragm.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$u(p_t - p)_{\text{2 sensors}} = \sqrt{u(p_t)^2 + u(p)^2} \gg u(q)_{\text{diff}}$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Thinking digital subtraction in software has the same precision as mechanical differential sensing across a low-range diaphragm.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+      <article class="qa-card" data-tier="3" data-qa-id="L1-Q9">
+        <div class="qa-card-head">
+          <span class="tier-pill tier-3">Tier 3 · Why Did We Write This?</span>
+          <span class="mono muted">L1-Q9</span>
+        </div>
+        <h3 id="q9" class="qa-question">Q9. Why Static Tap Burrs Corrupt Velocity Readings</h3>
+        <p class="muted">Why must a flush wall static tap be sharp-edged, small, and completely burr-free?</p>
+        <div class="qa-actions">
+          <button type="button" class="qa-reveal-btn" aria-expanded="false">Show Model Answer</button>
+        </div>
+        <div class="qa-body">
+          <div class="box-fund">
+            <span class="box-title">30-Second Spoken Answer</span>
+            <p>Any protruding burr or rounded lip disturbs the streamlines grazing the wall, causing local acceleration or tiny flow separation across the orifice. That lowers the measured static pressure $p$, which artificially inflates $q = p_t - p$ and causes us to overestimate the true wind-tunnel speed $U$.</p>
+          </div>
+          <div class="box-note">
+            <span class="box-title">Core Principle &amp; Formula</span>
+            <div class="eq-block">$$p_{\text{meas}} &lt; p_{\text{true}} \implies q_{\text{meas}} &gt; q_{\text{true}} \implies U_{\text{meas}} &gt; U_{\text{true}}$$</div>
+          </div>
+          <div class="box-trap">
+            <span class="box-title">Trap to Avoid</span>
+            <p>Assuming a slightly rough tap only adds random noise — it actually creates a repeatable, directional bias.</p>
+          </div>
+          <label class="mastery-check"><input type="checkbox"> Mastered</label>
+        </div>
+      </article>
+</main>
+</div>
+</body>
+</html>

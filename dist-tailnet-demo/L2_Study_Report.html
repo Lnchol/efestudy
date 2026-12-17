@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L2 — Boundary Layers &amp; Vortex Shedding — Demo Course · efestudy</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/focus-timer.css">
+<script defer src="assets/focus-timer.js"></script>
+  <link rel="stylesheet" href="assets/report.css">
+  <script defer src="assets/report.js"></script>
+<link rel="stylesheet" href="assets/annotations.css">
+<script defer src="assets/annotations.js"></script>
+</head>
+<body>
+  <header class="report-topbar">
+    <div class="topbar-left">
+      <button type="button" id="main-menu-btn" class="menu-toggle-btn" aria-expanded="false" aria-controls="main-menu-drawer" aria-label="Open main menu"><svg class="menu-toggle-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M2.5 4h11M2.5 8h11M2.5 12h7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Menu</span></button>
+      <a href="index.html" class="brand-link" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg></a>
+      <a href="index.html" class="back-link">&larr; efestudy</a>
+      <span class="topbar-title">L2 — Boundary Layers &amp; Vortex Shedding</span>
+    </div>
+    <div class="topbar-right">
+      <nav class="mode-tabs" aria-label="View mode">
+        <a href="L2_Study_Report.html" class="mode-tab active" aria-current="page">Report</a><a href="L2_Slides.html" class="mode-tab">Slides</a><a href="L2_Exam_Questions.html" class="mode-tab">Exam Q&amp;A</a>
+      </nav>
+      <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+      <button type="button" id="toc-mobile-btn" aria-expanded="false" aria-controls="report-toc">Contents</button>
+      <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+      <button type="button" id="print-btn">Print / PDF</button>
+    </div>
+  </header>
+  <div id="main-menu-backdrop" class="main-menu-backdrop" hidden></div>
+  <aside id="main-menu-drawer" class="main-menu-drawer" role="dialog" aria-modal="true" aria-label="Course main menu" hidden>
+    <div class="main-menu-header">
+      <div class="main-menu-brand">
+        <a class="brand-link" href="index.html" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg><span class="brand-wordmark">efe<span class="brand-wordmark-study">study</span></span></a>
+        <div class="main-menu-course">Experimental Fluid Mechanics 101</div>
+          <span class="main-menu-code">Demo Course · efestudy</span>
+      </div>
+      <button type="button" id="main-menu-close-btn" class="main-menu-close" aria-label="Close main menu">Close</button>
+    </div>
+    <nav class="main-menu-body" aria-label="Course navigation">
+      <div class="main-menu-quick">
+        <a href="index.html" class="main-menu-quick-link">Course Hub</a>
+        <a href="index.html#study-progress" class="main-menu-quick-link">Progress</a>
+        <button type="button" id="main-menu-search-btn" class="main-menu-quick-link main-menu-search-trigger">Search</button>
+      </div>
+      <section class="main-menu-section" aria-label="Fundamentals primer">
+        <h2 class="main-menu-section-title">Start Here</h2>
+        <a href="00_Fundamentals_Primer.html" class="main-menu-primer-link"><span class="main-menu-badge main-menu-badge--teal">00</span><span>Fluid Mechanics Fundamentals Primer</span></a>
+      </section>
+      <section class="main-menu-section" aria-label="Course lectures">
+        <h2 class="main-menu-section-title">Lectures</h2>
+        <ul class="main-menu-lectures">
+          <li class="main-menu-lecture" data-accent-idx="0">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L1</span>
+              <span class="main-menu-lecture-title">Pressure &amp; Pitot Measurement Fundamentals</span>
+            </div>
+            <div class="main-menu-modes"><a href="L1_Study_Report.html" class="main-menu-mode">Report</a><a href="L1_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L1_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="1">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L2</span>
+              <span class="main-menu-lecture-title">Boundary Layers, Wakes &amp; Vortex Shedding</span>
+            </div>
+            <div class="main-menu-modes"><a href="L2_Study_Report.html" class="main-menu-mode is-current" aria-current="page">Report</a><a href="L2_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L2_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="2">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L3</span>
+              <span class="main-menu-lecture-title">From Pressure Difference to Airspeed</span>
+            </div>
+            <div class="main-menu-modes"><a href="L3_Study_Report.html" class="main-menu-mode">Report</a><a href="L3_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a></div>
+          </li>
+        </ul>
+      </section>
+    </nav>
+  </aside>
+<div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
+<div class="search-dialog">
+<div class="search-header">
+<input type="search" id="search-input" placeholder="Search reports, slides, and exam Q&amp;A…" autocomplete="off" aria-label="Search course">
+<button type="button" id="search-close-btn" aria-label="Close search">&times;</button>
+</div>
+<div id="search-results" class="search-results" role="listbox"></div>
+</div>
+</div>
+<div class="report-shell">
+    <aside id="report-toc" class="report-toc" aria-label="Table of contents">
+      <div class="toc-heading">Contents</div>
+      <ul>
+        <li><a href="#1-boundary-layers-and-laminar-turbulent-transition">1. Boundary Layers and Laminar–Turbulent Transition</a></li>
+        <li><a href="#2-adverse-pressure-gradient-flow-separation">2. Adverse Pressure Gradient &amp; Flow Separation</a></li>
+        <li><a href="#3-cylinder-vs-airfoil-wakes">3. Cylinder vs. Airfoil Wakes</a></li>
+        <li><a href="#4-strouhal-number-vortex-shedding">4. Strouhal Number &amp; Vortex Shedding</a></li>
+        <li><a href="#5-spectral-measurement-nyquist-criterion-welch-psd">5. Spectral Measurement: Nyquist Criterion &amp; Welch PSD</a></li>
+        <li><a href="#6-oral-defense-prep-what-how-why">6. Oral Defense Prep (What / How / Why)</a></li>
+      </ul>
+    </aside>
+<main class="report-main" data-page-kind="report" data-lesson-id="experimental-fluid-mechanics-101:L2:report" data-content-hash="a70ee6eba47568b1">
+<header class="report-header">
+<span class="kicker">Lecture 2 · Viscous Flows &amp; Spectral Analysis</span>
+<h1>L2 — Boundary Layers, Wakes &amp; Vortex Shedding</h1>
+        <div class="report-meta">
+          <span><strong>Module:</strong> Lecture 2 · Viscous Flows &amp; Spectral Analysis</span>
+          <span><strong>Topics:</strong> Laminar–Turbulent Transition, Separation, Bluff vs. Streamlined Wakes, Strouhal Number, Nyquist &amp; Welch PSD</span>
+          <span><strong>Core Formula:</strong> $\mathrm{St} = f D / U$</span>
+        </div>
+        <div class="study-context" aria-label="Study context">
+          <ul class="topic-tags" aria-label="Topic tags"><li class="topic-tag">boundary-layer</li><li class="topic-tag">separation</li><li class="topic-tag">vortex-shedding</li><li class="topic-tag">strouhal</li><li class="topic-tag">welch-psd</li></ul>
+          <dl class="context-list">
+            <div class="context-row">
+              <dt>Prerequisites</dt>
+              <dd><ul class="context-items"><li><a href="00_Fundamentals_Primer.html#1-what-makes-air-flow">Primer §1 · Pressure gradients and flow acceleration</a></li><li><a href="L1_Study_Report.html#1-measurement-architecture">L1 §1 · Wind-tunnel freestream velocity measurement</a></li></ul></dd>
+            </div>
+            <div class="context-row">
+              <dt>Sources</dt>
+              <dd><ul class="context-items"><li><span class="provenance-chip provenance-verified">Verified</span> <a href="L2_Slides.html#slide-1">L2 Slides · Slides 1–6</a> <span class="context-note">&mdash; Verified slide alignment for §§2–5</span></li><li class="provenance-is-missing"><span class="provenance-chip provenance-missing">Not supplied</span> <span>Original lecture PDF page numbers</span> <span class="context-note">&mdash; Not supplied in this anonymized demo pack</span></li></ul></dd>
+            </div>
+          </dl>
+        </div>
+</header>
+<h2 id="1-boundary-layers-and-laminar-turbulent-transition">1. Boundary Layers and Laminar–Turbulent Transition</h2>
+<p class="source-provenance provenance-is-missing"><span class="provenance-badge provenance-missing">Source not supplied</span> <span class="provenance-note">Flat-plate $\mathrm{Re}_x$ transition table source slide or PDF page not supplied</span></p>
+<p>Whenever a real viscous fluid flows past a solid wall, the <strong>no-slip condition</strong> forces the fluid velocity right at the surface to zero ($u(y=0) = 0$). Velocity recovers to $99\%$ of the freestream value $U$ across a thin <strong>boundary layer</strong> of thickness $\delta(x)$.</p>
+<p>The local Reynolds number governs whether the boundary layer is laminar or turbulent:</p>
+<div class="eq-block">$$\mathrm{Re}_x = \frac{\rho U x}{\mu} = \frac{U x}{\nu}$$</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="report-table"><thead><tr><th>Regime</th><th>Typical $\mathrm{Re}_x$ (Flat Plate)</th><th>Near-Wall Velocity Profile</th><th>Resistance to Separation</th></tr></thead><tbody><tr><td><strong>Laminar</strong></td><td>$&lt; 5 \times 10^5$</td><td>Smooth, parabolic, low near-wall momentum</td><td>Weak — separates easily</td></tr><tr><td><strong>Turbulent</strong></td><td>$&gt; 5 \times 10^5$</td><td>Fuller profile due to eddy mixing</td><td>Strong — delays separation</td></tr></tbody></table></div>
+<h2 id="2-adverse-pressure-gradient-flow-separation">2. Adverse Pressure Gradient &amp; Flow Separation</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L2_Slides.html#slide-2">L2 Slides · Slide 2</a> <span class="provenance-note">&mdash; Separation criterion &amp; drag crisis</span></p>
+<p>When flow moves into a region where static pressure increases in the downstream direction ($\mathrm{d}p/\mathrm{d}x &gt; 0$, an <strong>adverse pressure gradient</strong>), slow fluid near the wall loses momentum until the wall shear stress vanishes:</p>
+<div class="eq-block">$$\left.\frac{\partial u}{\partial y}\right|_{y=0} = 0$$</div>
+<p>Downstream of this separation point, near-wall flow reverses direction and the boundary layer detaches from the surface into a wide, recirculating wake. Because turbulent boundary layers continuously transport high-momentum fluid from the outer flow toward the wall, they withstand stronger adverse pressure gradients before separating — explaining the classic <strong>drag crisis</strong> of a circular cylinder or dimpled golf ball.</p>
+<h2 id="3-cylinder-vs-airfoil-wakes">3. Cylinder vs. Airfoil Wakes</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L2_Slides.html#slide-3">L2 Slides · Slide 3</a> <span class="provenance-note">&mdash; Bluff vs. streamlined wake topology</span></p>
+<p>A bluff body (such as a circular cylinder) and a streamlined airfoil of equal frontal thickness produce drastically different wakes:</p>
+<figure class="sci-fig"><img src="assets/img/diag_wake_flow.svg" alt="Bluff circular cylinder producing early separation and an alternating von Karman vortex street vs. streamlined airfoil maintaining an attached boundary layer and narrow momentum deficit." loading="lazy" decoding="async"><figcaption>Bluff circular cylinder producing early separation and an alternating von Karman vortex street vs. streamlined airfoil maintaining an attached boundary layer and narrow momentum deficit.</figcaption></figure>
+<ul>
+<li><strong>Circular cylinder:</strong> Flow separates early ($\theta \approx 82^\circ$ laminar), creating a low-pressure base region behind the cylinder. <strong>Pressure (form) drag</strong> dominates total drag, and the two unstable shear layers roll up into an alternating <strong>von Kármán vortex street</strong>.</li>
+<li><strong>Streamlined airfoil (low $\alpha$):</strong> Gentle aft tapering keeps the adverse pressure gradient mild so the boundary layer stays attached to the trailing edge. Total drag is roughly an order of magnitude smaller and is dominated by <strong>skin friction</strong>.</li>
+</ul>
+<h2 id="4-strouhal-number-vortex-shedding">4. Strouhal Number &amp; Vortex Shedding</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L2_Slides.html#slide-4">L2 Slides · Slide 4</a> <span class="provenance-note">&mdash; Strouhal scaling &amp; wake probe placement</span></p>
+<p>The alternating shedding frequency $f$ of a von Kármán vortex street collapses onto a dimensionless constant — the <strong>Strouhal number</strong>:</p>
+<div class="eq-block">$$\mathrm{St} = \frac{f D}{U}$$</div>
+<p>For a smooth circular cylinder across the broad subcritical range ($300 \lesssim \mathrm{Re}_D \lesssim 2 \times 10^5$), $\mathrm{St} \approx 0.20$. Knowing $D$ and measuring the dominant spectral peak $f$ in the wake therefore provides a non-intrusive check on flow speed — or lets structural engineers predict resonance hazards on bridges, chimneys, and probe stems.</p>
+<div class="sim-panel" data-widget="karman-shedding"></div>
+<h2 id="5-spectral-measurement-nyquist-criterion-welch-psd">5. Spectral Measurement: Nyquist Criterion &amp; Welch PSD</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L2_Slides.html#slide-5">L2 Slides · Slide 5</a> <span class="provenance-note">&mdash; Nyquist sampling &amp; Welch PSD averaging</span></p>
+<p>To measure the shedding frequency $f$ cleanly with a hot-wire or unsteady pressure sensor, two signal-processing rules are essential:</p>
+<ol>
+<li><strong>Nyquist–Shannon Sampling Theorem:</strong> The sampling rate $f_s$ must exceed twice the highest frequency component present in the signal ($f_s &gt; 2 f_{\max}$), and an analog <strong>anti-aliasing low-pass filter</strong> must attenuate energy above $f_s/2$ before digitization.</li>
+<li><strong>Welch's Power Spectral Density (PSD):</strong> A single raw FFT of a noisy turbulent wake has $100\%$ relative variance at every frequency bin! Welch's method divides the time series into $K$ overlapping, windowed segments (e.g., Hann window, $50\%$ overlap), computes each segment's periodogram, and averages them to reduce variance by roughly a factor of $K$ at the cost of coarser frequency resolution $\Delta f = f_s / N_{\text{seg}}$.</li>
+</ol>
+<details class="explain"><summary>Trade-off between frequency resolution and spectral variance</summary><div class="explain-body">
+<p>With total record duration $T = 10\,\text{s}$:</p>
+<ul>
+<li>Using $1$ block ($T_{\text{seg}} = 10\,\text{s}$) gives fine resolution $\Delta f = 0.1\,\text{Hz}$ but a very noisy spectrum.</li>
+<li>Splitting into $10$ non-overlapping blocks ($T_{\text{seg}} = 1\,\text{s}$) coarsens resolution to $\Delta f = 1.0\,\text{Hz}$ while cutting spectral standard deviation by $\sqrt{10} \approx 3.2\times$.</li>
+</ul>
+</div></details>
+<h2 id="6-oral-defense-prep-what-how-why">6. Oral Defense Prep (What / How / Why)</h2>
+<ul>
+<li><strong>What physically causes boundary-layer separation?</strong> An adverse pressure gradient ($\mathrm{d}p/\mathrm{d}x &gt; 0$) decelerates low-momentum near-wall fluid until $(\partial u/\partial y)_{y=0} = 0$, detaching the shear layer.</li>
+<li><strong>How did we extract a clean shedding frequency peak from noisy wake data?</strong> By sampling well above the Nyquist limit ($f_s &gt; 2 f_{\max}$) with anti-aliasing filtering and computing a Hann-windowed Welch PSD across overlapping segments.</li>
+<li><strong>Why does a turbulent boundary layer often reduce the total drag of a bluff cylinder?</strong> Because turbulent eddy mixing energizes near-wall fluid, delaying separation toward the rear of the cylinder and shrinking the low-pressure wake far more than skin friction increases.</li>
+</ul>
+      <nav class="related-nav" aria-label="Related topics and cross-course links">
+        <div class="related-group">
+          <div class="related-heading">Related in This Course</div>
+          <ul class="related-list">
+          <li><a class="related-link" href="L1_Study_Report.html#5-practical-probe-alignment-rules"><span class="related-label">L1 §5 · Practical Probe Alignment Rules</span><span class="related-note">Relates local separation around wall-tap burrs to static pressure bias.</span></a></li>
+          </ul>
+        </div>
+        <div class="related-group">
+          <div class="related-heading">Cross-Course Connections</div>
+          <div class="xref-grid">
+          <div class="xref-card xref-standalone"><span class="xref-course">Signal Processing &amp; Instrumentation 101</span><span class="xref-title">Nyquist Sampling, Anti-Aliasing &amp; Welch PSD</span><span class="xref-relation">Covers hardware anti-aliasing filters and windowing variance trade-offs.</span><span class="xref-status">Companion course &middot; Not bundled in this standalone pack</span></div>
+          </div>
+        </div>
+      </nav>
+</main>
+</div>
+</body>
+</html>

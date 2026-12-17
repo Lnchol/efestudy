@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L1 — Pressure &amp; Pitot Measurement — Demo Course · efestudy</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/focus-timer.css">
+<script defer src="assets/focus-timer.js"></script>
+  <link rel="stylesheet" href="assets/report.css">
+  <script defer src="assets/report.js"></script>
+<link rel="stylesheet" href="assets/annotations.css">
+<script defer src="assets/annotations.js"></script>
+</head>
+<body>
+  <header class="report-topbar">
+    <div class="topbar-left">
+      <button type="button" id="main-menu-btn" class="menu-toggle-btn" aria-expanded="false" aria-controls="main-menu-drawer" aria-label="Open main menu"><svg class="menu-toggle-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M2.5 4h11M2.5 8h11M2.5 12h7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Menu</span></button>
+      <a href="index.html" class="brand-link" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg></a>
+      <a href="index.html" class="back-link">&larr; efestudy</a>
+      <span class="topbar-title">L1 — Pressure &amp; Pitot Measurement</span>
+    </div>
+    <div class="topbar-right">
+      <nav class="mode-tabs" aria-label="View mode">
+        <a href="L1_Study_Report.html" class="mode-tab active" aria-current="page">Report</a><a href="L1_Slides.html" class="mode-tab">Slides</a><a href="L1_Exam_Questions.html" class="mode-tab">Exam Q&amp;A</a>
+      </nav>
+      <button type="button" id="search-open-btn" aria-label="Search course">Search</button>
+      <button type="button" id="toc-mobile-btn" aria-expanded="false" aria-controls="report-toc">Contents</button>
+      <button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>
+      <button type="button" id="print-btn">Print / PDF</button>
+    </div>
+  </header>
+  <div id="main-menu-backdrop" class="main-menu-backdrop" hidden></div>
+  <aside id="main-menu-drawer" class="main-menu-drawer" role="dialog" aria-modal="true" aria-label="Course main menu" hidden>
+    <div class="main-menu-header">
+      <div class="main-menu-brand">
+        <a class="brand-link" href="index.html" aria-label="efestudy course hub"><svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" focusable="false"><rect class="brand-tile" x="1.5" y="1.5" width="25" height="25" rx="7"></rect><path class="brand-page" d="M5.5 8.5C8.6 7.5 11.6 7.9 14 9.7C16.4 7.9 19.4 7.5 22.5 8.5V19.6C19.5 18.6 16.5 19.0 14 20.7C11.5 19.0 8.5 18.6 5.5 19.6Z"></path><line class="brand-spine" x1="14" y1="9.7" x2="14" y2="20.7"></line><path class="brand-curve" d="M8.5 16.6C10.5 16.6 11.4 11.6 14 11.6C16.6 11.6 17.4 15.2 19.5 11.4"></path><circle class="brand-node" cx="19.7" cy="11.1" r="2.1"></circle></svg><span class="brand-wordmark">efe<span class="brand-wordmark-study">study</span></span></a>
+        <div class="main-menu-course">Experimental Fluid Mechanics 101</div>
+          <span class="main-menu-code">Demo Course · efestudy</span>
+      </div>
+      <button type="button" id="main-menu-close-btn" class="main-menu-close" aria-label="Close main menu">Close</button>
+    </div>
+    <nav class="main-menu-body" aria-label="Course navigation">
+      <div class="main-menu-quick">
+        <a href="index.html" class="main-menu-quick-link">Course Hub</a>
+        <a href="index.html#study-progress" class="main-menu-quick-link">Progress</a>
+        <button type="button" id="main-menu-search-btn" class="main-menu-quick-link main-menu-search-trigger">Search</button>
+      </div>
+      <section class="main-menu-section" aria-label="Fundamentals primer">
+        <h2 class="main-menu-section-title">Start Here</h2>
+        <a href="00_Fundamentals_Primer.html" class="main-menu-primer-link"><span class="main-menu-badge main-menu-badge--teal">00</span><span>Fluid Mechanics Fundamentals Primer</span></a>
+      </section>
+      <section class="main-menu-section" aria-label="Course lectures">
+        <h2 class="main-menu-section-title">Lectures</h2>
+        <ul class="main-menu-lectures">
+          <li class="main-menu-lecture" data-accent-idx="0">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L1</span>
+              <span class="main-menu-lecture-title">Pressure &amp; Pitot Measurement Fundamentals</span>
+            </div>
+            <div class="main-menu-modes"><a href="L1_Study_Report.html" class="main-menu-mode is-current" aria-current="page">Report</a><a href="L1_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L1_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="1">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L2</span>
+              <span class="main-menu-lecture-title">Boundary Layers, Wakes &amp; Vortex Shedding</span>
+            </div>
+            <div class="main-menu-modes"><a href="L2_Study_Report.html" class="main-menu-mode">Report</a><a href="L2_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a><a href="L2_Exam_Questions.html" class="main-menu-mode main-menu-mode--qa">Exam Q&amp;A</a></div>
+          </li>
+          <li class="main-menu-lecture" data-accent-idx="2">
+            <div class="main-menu-lecture-head">
+              <span class="main-menu-badge">L3</span>
+              <span class="main-menu-lecture-title">From Pressure Difference to Airspeed</span>
+            </div>
+            <div class="main-menu-modes"><a href="L3_Study_Report.html" class="main-menu-mode">Report</a><a href="L3_Slides.html" class="main-menu-mode main-menu-mode--slides">Slides</a></div>
+          </li>
+        </ul>
+      </section>
+    </nav>
+  </aside>
+<div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search course" hidden>
+<div class="search-dialog">
+<div class="search-header">
+<input type="search" id="search-input" placeholder="Search reports, slides, and exam Q&amp;A…" autocomplete="off" aria-label="Search course">
+<button type="button" id="search-close-btn" aria-label="Close search">&times;</button>
+</div>
+<div id="search-results" class="search-results" role="listbox"></div>
+</div>
+</div>
+<div class="report-shell">
+    <aside id="report-toc" class="report-toc" aria-label="Table of contents">
+      <div class="toc-heading">Contents</div>
+      <ul>
+        <li><a href="#1-measurement-architecture">1. Measurement Architecture</a></li>
+        <li><a href="#2-static-transducer-calibration">2. Static Transducer Calibration</a></li>
+        <li><a href="#3-zero-offset-drift-and-tare-strategy">3. Zero-Offset Drift and Tare Strategy</a></li>
+        <li><a href="#4-uncertainty-propagation-snr-scaling">4. Uncertainty Propagation &amp; SNR Scaling</a></li>
+        <li><a href="#5-practical-probe-alignment-rules">5. Practical Probe Alignment Rules</a></li>
+        <li><a href="#6-oral-defense-prep-what-how-why">6. Oral Defense Prep (What / How / Why)</a></li>
+      </ul>
+    </aside>
+<main class="report-main" data-page-kind="report" data-lesson-id="experimental-fluid-mechanics-101:L1:report" data-content-hash="a7153e10fdb24ef7">
+<header class="report-header">
+<span class="kicker">Lecture 1 · Wind-Tunnel Metrology</span>
+<h1>L1 — Pressure &amp; Pitot Measurement Fundamentals</h1>
+        <div class="report-meta">
+          <span><strong>Module:</strong> Lecture 1 · Wind-Tunnel Metrology</span>
+          <span><strong>Topics:</strong> Static Calibration, Zero-Offset Drift, Signal-to-Noise Scaling, Pitot-Static Alignment</span>
+          <span><strong>Core Formula:</strong> $U = \sqrt{2(p_t - p)/\rho}$</span>
+        </div>
+        <div class="study-context" aria-label="Study context">
+          <ul class="topic-tags" aria-label="Topic tags"><li class="topic-tag">pitot-static</li><li class="topic-tag">calibration</li><li class="topic-tag">tare-drift</li><li class="topic-tag">uncertainty</li><li class="topic-tag">bernoulli</li></ul>
+          <dl class="context-list">
+            <div class="context-row">
+              <dt>Prerequisites</dt>
+              <dd><ul class="context-items"><li><a href="00_Fundamentals_Primer.html#2-ambient-absolute-and-gauge-pressure">Primer §2 · Ambient, absolute, and gauge pressure</a></li><li><a href="00_Fundamentals_Primer.html#3-static-dynamic-and-total-pressure">Primer §3 · Static, dynamic, and total pressure</a></li><li><a href="00_Fundamentals_Primer.html#4-speed-of-sound-and-the-mach-number">Primer §4 · Speed of sound and the Ma &lt; 0.3 rule</a></li></ul></dd>
+            </div>
+            <div class="context-row">
+              <dt>Sources</dt>
+              <dd><ul class="context-items"><li><span class="provenance-chip provenance-verified">Verified</span> <a href="L1_Slides.html#slide-1">L1 Slides · Slides 1–6</a> <span class="context-note">&mdash; Verified slide alignment for §§1–4 and §5 (wall-tap burr bias only)</span></li><li class="provenance-is-missing"><span class="provenance-chip provenance-missing">Not supplied</span> <span>Original lecture PDF page numbers</span> <span class="context-note">&mdash; Not supplied in this anonymized demo pack</span></li></ul></dd>
+            </div>
+          </dl>
+        </div>
+</header>
+<h2 id="1-measurement-architecture">1. Measurement Architecture</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L1_Slides.html#slide-1">L1 Slides · Slides 1–2</a> <span class="provenance-note">&mdash; Pitot-static architecture &amp; probe physics</span></p>
+<p>In a low-speed wind tunnel ($\mathrm{Ma} &lt; 0.3$), freestream velocity $U$ is rarely measured directly. Instead, a <strong>Pitot-static probe</strong> senses total pressure $p_t$ at its stagnation nose and static pressure $p$ through a ring of side ports (or a flush wall static tap). Connecting both lines to a single differential pressure transducer yields the dynamic pressure:</p>
+<div class="eq-block">$$q = p_t - p = \frac{1}{2}\rho U^2 \quad \Longrightarrow \quad U = \sqrt{\frac{2q}{\rho}}$$</div>
+<p>Air density $\rho$ is computed from ambient barometric pressure $p_{\text{atm}}$ and test-section temperature $T$ via the ideal-gas law:</p>
+<div class="eq-block">$$\rho = \frac{p_{\text{atm}}}{R T}, \qquad R = 287.05\,\text{J/(kg}\cdot\text{K)}$$</div>
+<figure class="sci-fig"><img src="assets/img/diag_pressures.svg" alt="Pitot-static probe geometry, flush wall static tap, and pressure reference scales used in wind-tunnel velocity calibration." loading="lazy" decoding="async"><figcaption>Pitot-static probe geometry, flush wall static tap, and pressure reference scales used in wind-tunnel velocity calibration.</figcaption></figure>
+<h2 id="2-static-transducer-calibration">2. Static Transducer Calibration</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L1_Slides.html#slide-3">L1 Slides · Slide 3</a> <span class="provenance-note">&mdash; Linear calibration &amp; hysteresis check</span></p>
+<p>A piezoelectric or piezoresistive differential pressure transducer outputs a voltage $V$ that is approximately linear with applied pressure $\Delta p$:</p>
+<div class="eq-block">$$\Delta p = S \cdot (V - V_0) = S \cdot V + b$$</div>
+<p>where $S$ is the calibration sensitivity ($\text{Pa/V}$) and $V_0$ is the zero-flow offset voltage. During static calibration against a reference manometer or precision pressure calibrator, we step across both ascending and descending pressure points to quantify:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="report-table"><thead><tr><th>Metric</th><th>Definition</th><th>Physical Meaning</th></tr></thead><tbody><tr><td><strong>Sensitivity $S$</strong></td><td>Slope $\mathrm{d}(\Delta p)/\mathrm{d}V$</td><td>Gain converting voltage to Pascals</td></tr><tr><td><strong>Non-linearity</strong></td><td>$\max |\Delta p_{\text{fit}} - \Delta p_{\text{ref}}|$</td><td>Maximum deviation from a straight line</td></tr><tr><td><strong>Hysteresis</strong></td><td>$\max |V_{\text{up}} - V_{\text{down}}|$ at equal $\Delta p$</td><td>Mechanical memory of the sensor diaphragm</td></tr><tr><td><strong>Zero-offset drift</strong></td><td>$\Delta V_0 = V_{0,\text{after}} - V_{0,\text{before}}$</td><td>Thermal or electronic baseline shift</td></tr></tbody></table></div>
+<h2 id="3-zero-offset-drift-and-tare-strategy">3. Zero-Offset Drift and Tare Strategy</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L1_Slides.html#slide-4">L1 Slides · Slide 4</a> <span class="provenance-note">&mdash; Baseline drift &amp; tare rule</span></p>
+<p>Even a high-grade laboratory transducer drifts slightly as room temperature or bridge excitation warms up. Because the dynamic pressure scales with $U^2$, a tiny zero-offset error $\delta q_0$ causes a disproportionately large velocity error at low tunnel speeds!</p>
+<details class="explain"><summary>Numerical example: why zero-offset drift destroys low-speed accuracy</summary><div class="explain-body">
+<p>Suppose a transducer drifts by just $\delta q_0 = +2.0\,\text{Pa}$.</p>
+<ul>
+<li>At $U = 30\,\text{m/s}$ ($q \approx 540\,\text{Pa}$), a $2\,\text{Pa}$ drift shifts $q$ by $0.37\%$, shifting $U$ by only $0.19\%$.</li>
+<li>At $U = 3\,\text{m/s}$ ($q \approx 5.4\,\text{Pa}$), the exact same $2\,\text{Pa}$ drift shifts $q$ by $37\%$, inflating the calculated velocity by nearly $17\%$!</li>
+</ul>
+<p>Recording a <strong>zero-flow tare</strong> immediately before and after each tunnel run removes systematic baseline drift.</p>
+</div></details>
+<h2 id="4-uncertainty-propagation-snr-scaling">4. Uncertainty Propagation &amp; SNR Scaling</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L1_Slides.html#slide-5">L1 Slides · Slide 5</a> <span class="provenance-note">&mdash; Error propagation &amp; $1/U^2$ collapse</span></p>
+<p>Applying first-order Gaussian error propagation to $U = \sqrt{2q/\rho}$ (assuming independent uncertainties in $q$ and $\rho$):</p>
+<div class="eq-block">$$\frac{u(U)}{U} = \sqrt{\left(\frac{u(q)}{2q}\right)^2 + \left(\frac{u(\rho)}{2\rho}\right)^2}$$</div>
+<p>When transducer noise dominates over barometric/temperature uncertainty, this simplifies to the key <strong>signal-to-noise (SNR) scaling law</strong>:</p>
+<div class="eq-block">$$\frac{u(U)}{U} \approx \frac{u(q)}{2q} = \frac{u(q)}{\rho U^2}$$</div>
+<p>Notice two crucial consequences:</p>
+<ol>
+<li>The factor of $1/2$ comes from the square-root exponent ($U \propto q^{1/2}$): a $2\%$ uncertainty in dynamic pressure produces only a $1\%$ uncertainty in velocity.</li>
+<li>Because $q \propto U^2$, the relative velocity uncertainty grows inversely with $U^2$ as speed drops — making Pitot tubes poorly suited for very low speeds ($U &lt; 2\,\text{m/s}$) unless paired with a dedicated low-range micromanometer.</li>
+</ol>
+<div class="sim-panel" data-widget="pressure-mach"></div>
+<h2 id="5-practical-probe-alignment-rules">5. Practical Probe Alignment Rules</h2>
+<p class="source-provenance"><span class="provenance-badge provenance-verified">Source</span> <a href="L1_Slides.html#slide-6">L1 Slides · Slide 6</a> <span class="provenance-note">&mdash; Wall-tap burr bias checkpoint</span></p>
+<p class="source-provenance provenance-is-missing"><span class="provenance-badge provenance-missing">Source not supplied</span> <span class="provenance-note">Source slide or PDF page numbers for yaw/pitch ($\pm 10^\circ$) and tubing-length rules not supplied</span></p>
+<ul>
+<li><strong>Yaw/pitch alignment:</strong> Standard hemispherical-nose Pitot-static probes stay within $1\%$ accuracy for yaw angles up to roughly $\pm 10^\circ$; beyond that, static ports experience asymmetric flow acceleration and under-read $p$.</li>
+<li><strong>Wall static taps:</strong> Keep the orifice diameter small ($0.5\text{–}1.0\,\text{mm}$), sharp-edged, and completely free of burrs. A protruding burr creates local separation and biases $p$ downward.</li>
+<li><strong>Tubing length:</strong> Keep pressure tubes short and leak-checked; long narrow tubes act as a Helmholtz resonator that damps unsteady fluctuations.</li>
+</ul>
+<h2 id="6-oral-defense-prep-what-how-why">6. Oral Defense Prep (What / How / Why)</h2>
+<ul>
+<li><strong>What is the Pitot-static probe actually measuring?</strong> It measures the differential pressure $q = p_t - p$ between the stagnation nose ($u = 0$) and the side static ports, from which velocity is inferred via Bernoulli's equation.</li>
+<li><strong>How did we suppress systematic baseline error?</strong> By taking zero-flow tare voltages before and after each run and performing an ascending/descending static calibration against a reference pressure standard.</li>
+<li><strong>Why does relative velocity uncertainty blow up at low tunnel speeds?</strong> Because $u(U)/U \approx u(q)/(2q) \propto 1/U^2$; fixed transducer noise $u(q)$ becomes a large fraction of the tiny dynamic pressure $q$ at low $U$.</li>
+</ul>
+      <nav class="related-nav" aria-label="Related topics and cross-course links">
+        <div class="related-group">
+          <div class="related-heading">Related in This Course</div>
+          <ul class="related-list">
+          <li><a class="related-link" href="L3_Study_Report.html#worked-example-and-exam-style-practice"><span class="related-label">L3 · Worked Airspeed Calculation</span><span class="related-note">Step-by-step numerical application of tare subtraction and Bernoulli inversion.</span></a></li>
+          <li><a class="related-link" href="L2_Study_Report.html#2-adverse-pressure-gradient-flow-separation"><span class="related-label">L2 · Adverse Pressure Gradient &amp; Separation</span><span class="related-note">Connects static pressure gradients along walls to boundary-layer separation.</span></a></li>
+          </ul>
+        </div>
+        <div class="related-group">
+          <div class="related-heading">Cross-Course Connections</div>
+          <div class="xref-grid">
+          <div class="xref-card xref-standalone"><span class="xref-course">Thermodynamics 101</span><span class="xref-title">Ideal-Gas State Equation &amp; Air Density</span><span class="xref-relation">Derives $\rho = p_{\text{atm}}/(RT)$ used to convert dynamic pressure into airspeed.</span><span class="xref-status">Companion course &middot; Not bundled in this standalone pack</span></div>
+          </div>
+        </div>
+      </nav>
+</main>
+</div>
+</body>
+</html>
