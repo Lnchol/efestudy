@@ -21,9 +21,11 @@ Use Rust for implementation, automation and tests wherever feasible. Keep browse
 
 These rules override [Smart Routing](.agents/skills/smart-routing/SKILL.md) defaults in every client. Load it for coordination or advisory work. Keep the main model user-controlled. Assign clear ownership to at most two workers, without nesting.
 
-- Before dispatch, replacement or resume, verify live models, context support and per-worker controls. Use the newest eligible unpinned model and explicitly set **high reasoning or higher**, even for reads. If either setting cannot be guaranteed, work inline. Report effective model and effort.
-- For PDFs, extract locally first. Use [PaddleOCR for scans](HOW-TO-USE.md#reading-scanned-pdfs-on-windows). Delegate only bounded mapping, figure selection, transcription or first-pass notes to a lighter document-capable model. Before sharing course material, verify actual model and effort in host metadata and test the same input type on a non-course sample. Keep other PDF work, failed checks and uncertain results inline.
-- For other work use a current general-purpose worker. Specialists require explicit authorization for that assignment.
+- The user-selected main model is the only planner and task assigner. It owns scope, approvals, decisions, and final verification. Never change its model or reasoning setting; workers never delegate or plan the overall task.
+- For read-only lookup, extraction, and mechanical writes with exact instructions, pick the cheapest eligible model from the live client catalog and the lowest suitable supported effort. A change that needs implementation judgment is not a mechanical write.
+- For all other delegated execution (including implementation, debugging, test interpretation, and review), use the verified model one tier below the client's strongest model. Never dispatch the strongest tier for execution, including as a fallback; a role name such as Astra is not authority to use that model. Select the least costly supported effort suitable for that task. If the required tier, input, context, access or effective model and effort cannot be verified, report the blocker; do not silently substitute a stronger model or perform the blocked worker task on the lead.
+- This project policy overrides model names, tier and effort floors in bundled Smart Routing, Smart Office and role defaults. Reuse their scope, permission, context, evidence, and concurrency checks; do not use a dispatch path that cannot honor this override. No new provider or global setting changes.
+- For PDFs, extract locally first. Use [PaddleOCR for scans](HOW-TO-USE.md#reading-scanned-pdfs-on-windows). Before sharing course material, verify effective model and effort in host metadata and test the same input type on a non-course sample. Do not send private materials to a new provider as a fallback.
 
 ## Verify every change
 
