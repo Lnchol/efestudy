@@ -499,6 +499,21 @@ pub fn compile_slides_markdown_with_menu(
     menu_html: &str,
 ) -> (String, Vec<SlideSearchRecord>) {
     let lec_id = if lecture_id.is_empty() { "L1" } else { lecture_id };
+    let report = format!("{lec_id}_Study_Report.html");
+    compile_slides_markdown_for_course(md_text, lecture_id, lecture_title, course_title,
+        course_code, menu_html, Some(&report))
+}
+
+pub(crate) fn compile_slides_markdown_for_course(
+    md_text: &str,
+    lecture_id: &str,
+    lecture_title: &str,
+    course_title: &str,
+    course_code: &str,
+    menu_html: &str,
+    report_href: Option<&str>,
+) -> (String, Vec<SlideSearchRecord>) {
+    let lec_id = if lecture_id.is_empty() { "L1" } else { lecture_id };
     let lec_title = if lecture_title.is_empty() {
         lec_id
     } else {
@@ -559,7 +574,9 @@ pub fn compile_slides_markdown_with_menu(
         });
     }
 
-    let report_href = format!("{lec_id}_Study_Report.html");
+    let report_link = report_href.map(|href| {
+        format!("\n      <a href=\"{}\" class=\"back-link\">Report</a>", html_escape(href))
+    }).unwrap_or_default();
     let slides_html = section_chunks.join("\n");
     let math_check_src = format!("{lec_title}{slides_html}");
     let math_head = math_head_assets(&math_check_src);
@@ -591,8 +608,7 @@ pub fn compile_slides_markdown_with_menu(
     <div class=\"topbar-left\">\n\
       {MENU_TOGGLE_BTN_HTML}\n\
       <a href=\"index.html\" class=\"brand-link\" aria-label=\"efestudy course hub\">{BRAND_LOGO_SVG}</a>\n\
-      <a href=\"index.html\" class=\"back-link\">&larr; efestudy</a>\n\
-      <a href=\"{}\" class=\"back-link\">Report</a>\n\
+      <a href=\"index.html\" class=\"back-link\">&larr; efestudy</a>{report_link}\n\
       <span class=\"deck-title\">{}</span>\n\
     </div>\n\
     <div class=\"topbar-right\">\n\
@@ -620,7 +636,6 @@ pub fn compile_slides_markdown_with_menu(
 </body>\n\
 </html>\n",
         html_escape(&page_title),
-        html_escape(&report_href),
         html_escape(lec_title),
         html_escape(&lesson_id),
     );

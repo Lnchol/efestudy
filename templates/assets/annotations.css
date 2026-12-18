@@ -628,6 +628,20 @@ main.report-main.annot-star-mode .annot-star-btn,
   margin-bottom: 0.55rem;
 }
 
+.annot-ink-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+  color: var(--ink-secondary, #3A4045);
+  font-size: 0.82rem;
+}
+
+.annot-ink-selection[hidden] {
+  display: none;
+}
+
 .annot-swatch {
   display: inline-flex;
   align-items: center;

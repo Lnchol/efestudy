@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::json::{self, JsonValue};
@@ -15,7 +16,7 @@ use crate::output;
 use crate::qa_parser::render_qa_markdown;
 use crate::search_indexer::write_search_index;
 use crate::slides_compiler::{
-    compile_slides_markdown_with_menu, content_hash, math_head_assets, slugify_id,
+    compile_slides_markdown_for_course, content_hash, math_head_assets, slugify_id,
     ANNOTATION_HEAD_ASSETS, BRAND_LOCKUP_HTML, BRAND_LOGO_SVG, MENU_TOGGLE_BTN_HTML,
     SEARCH_MODAL_HTML, STUDY_HEAD_ASSETS,
 };
@@ -1683,7 +1684,8 @@ fn slide_source(
         let s = json_str(lecture, "id");
         if s.is_empty() { "L1" } else { s }
     };
-    let source = if let Some(raw_slides) = lecture.get("slides").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+    let explicit = lecture.get("slides").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+    let source = if let Some(raw_slides) = explicit {
         output::source(course_dir, raw_slides, &[".md", ".html", ".htm"])?
     } else {
         let md_src = output::source(course_dir, &format!("{lecture_id}_Slides.md"), &[".md"])?;
@@ -1694,6 +1696,9 @@ fn slide_source(
         }
     };
     if !source.exists() {
+        if let Some(name) = explicit {
+            return Err(format!("Missing slides source for {lecture_id}: {name}"));
+        }
         return Ok(None);
     }
     let ext = source
@@ -1814,16 +1819,6 @@ fn build_pack(
     let mut search_records: Vec<JsonValue> = Vec::new();
     let mut built_pages: Vec<String> = Vec::new();
 
-    let first_lecture_href = if let Some(first) = lectures_cfg.first() {
-        let fid = {
-            let s = json_str(first, "id");
-            if s.is_empty() { "L1" } else { s }
-        };
-        format!("{fid}_Study_Report.html")
-    } else {
-        String::new()
-    };
-
     let course_title = json_str(course_meta, "title");
     let course_code = json_str(course_meta, "code");
 
@@ -1889,6 +1884,11 @@ fn build_pack(
         primer: nav_primer,
         lectures: nav_lectures,
     };
+    let first_lecture_href = nav_menu.lectures.iter().find_map(|lecture| {
+        [&lecture.report_out, &lecture.slides_out, &lecture.qa_out]
+            .into_iter()
+            .find(|href| !href.is_empty())
+    });
 
     // 3. Build Primer (if defined)
     let mut primer_info: Option<PrimerInfo> = None;
@@ -1920,8 +1920,8 @@ fn build_pack(
                 if s.is_empty() { "Module 00 · Ground-Zero Primer" } else { s }
             };
             let mut p_tabs = BTreeMap::new();
-            if !first_lecture_href.is_empty() {
-                p_tabs.insert("first_lecture".to_string(), first_lecture_href.clone());
+            if let Some(href) = first_lecture_href {
+                p_tabs.insert("first_lecture".to_string(), href.clone());
             }
             let p_tags = normalize_tags(pcfg.get("tags"));
             let dest = output::destination(out_dir, p_out_name)?;
@@ -2123,13 +2123,14 @@ fn build_pack(
                 let md_text = fs::read_to_string(&slides_src)
                     .map_err(|e| format!("Failed to read {}: {}", slides_src.display(), e))?;
                 let slide_menu_html = render_main_menu_drawer(&nav_menu, &slides_out);
-                let (slide_html, slide_recs) = compile_slides_markdown_with_menu(
+                let (slide_html, slide_recs) = compile_slides_markdown_for_course(
                     &md_text,
                     lec_id,
                     lec_title,
                     course_title,
                     course_code,
                     &slide_menu_html,
+                    Some(report_out.as_str()).filter(|href| !href.is_empty()),
                 );
                 fs::write(&dest, slide_html.as_bytes())
                     .map_err(|e| format!("Failed to write {}: {}", dest.display(), e))?;
@@ -2302,10 +2303,6 @@ pub fn build_course(
 
 /// Scaffold a generic, build-ready starter STEM course workspace.
 pub fn init_course(target_dir: &Path, title: &str) -> Result<(), String> {
-    let figures_dir = target_dir.join("figures");
-    fs::create_dir_all(&figures_dir)
-        .map_err(|e| format!("Failed to create {}: {}", figures_dir.display(), e))?;
-
     let mut primer_obj = BTreeMap::new();
     primer_obj.insert("title".to_string(), JsonValue::String("Fundamentals Primer".to_string()));
     primer_obj.insert(
@@ -2371,8 +2368,6 @@ pub fn init_course(target_dir: &Path, title: &str) -> Result<(), String> {
 
     let mut course_json = json::to_string_pretty(&JsonValue::Object(course_obj));
     course_json.push('\n');
-    fs::write(target_dir.join("course.json"), course_json.as_bytes())
-        .map_err(|e| format!("Failed to write course.json: {e}"))?;
 
     let sample_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-label="Control volume schematic">
   <rect width="640" height="260" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
@@ -2387,8 +2382,6 @@ pub fn init_course(target_dir: &Path, title: &str) -> Result<(), String> {
   <text x="505" y="114" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#334155">Outlet</text>
 </svg>
 "##;
-    fs::write(figures_dir.join("sample_diagram.svg"), sample_svg.as_bytes())
-        .map_err(|e| format!("Failed to write sample_diagram.svg: {e}"))?;
 
     let primer_md = format!(
         r#"# {title} — Fundamentals Primer
@@ -2418,8 +2411,6 @@ Since $[\rho] = \mathrm{{kg/m^3}}$ and $[u^2] = \mathrm{{m^2/s^2}}$, the product
 :::
 "#
     );
-    fs::write(target_dir.join("00_Fundamentals_Primer.md"), primer_md.as_bytes())
-        .map_err(|e| format!("Failed to write 00_Fundamentals_Primer.md: {e}"))?;
 
     let report_md = r#"# L1 — Conservation Laws & Dynamic Response
 
@@ -2445,8 +2436,6 @@ $$\frac{\mathrm{d}m_{\mathrm{CV}}}{\mathrm{d}t} = \sum \dot{m}_{\mathrm{in}} - \
 Integrating the one-dimensional Euler equation along a steady, incompressible streamline yields $p + \frac{1}{2}\rho u^2 = \mathrm{const}$.
 :::
 "#;
-    fs::write(target_dir.join("L1_Study_Report.md"), report_md.as_bytes())
-        .map_err(|e| format!("Failed to write L1_Study_Report.md: {e}"))?;
 
     let slides_md = r#":::kicker Lecture 1 · Overview
 # Conservation Laws & Dynamic Response
@@ -2487,8 +2476,6 @@ Forgetting density variations when Mach number exceeds $\mathrm{Ma} \approx 0.3$
 From isentropic stagnation relations, $\rho_0 / \rho = (1 + \frac{\gamma - 1}{2}\mathrm{Ma}^2)^{1/(\gamma - 1)} \approx 1.046$ at $\mathrm{Ma} = 0.3$ for $\gamma = 1.4$.
 :::
 "#;
-    fs::write(target_dir.join("L1_Slides.md"), slides_md.as_bytes())
-        .map_err(|e| format!("Failed to write L1_Slides.md: {e}"))?;
 
     let qa_md = r#"# L1 — Oral Exam Questions
 
@@ -2523,8 +2510,33 @@ From isentropic stagnation relations, $\rho_0 / \rho = (1 + \frac{\gamma - 1}{2}
 - **Core Principle & Formula:** $[q] = [\rho][u^2] = \mathrm{kg/(m\cdot s^2)} = \mathrm{Pa}$
 - **Trap to Avoid:** Substituting gauge pressure in bar directly into formulas expecting Pascals.
 "#;
-    fs::write(target_dir.join("L1_Exam_Questions.md"), qa_md.as_bytes())
-        .map_err(|e| format!("Failed to write L1_Exam_Questions.md: {e}"))?;
+    let files = [
+        ("figures/sample_diagram.svg", sample_svg),
+        ("00_Fundamentals_Primer.md", primer_md.as_str()),
+        ("L1_Study_Report.md", report_md),
+        ("L1_Slides.md", slides_md),
+        ("L1_Exam_Questions.md", qa_md),
+        ("course.json", course_json.as_str()),
+    ];
+    let target_dir = output::checked_path(target_dir)?;
+    for (name, _) in files {
+        let path = output::checked_path(&target_dir.join(name))?;
+        match fs::symlink_metadata(&path) {
+            Ok(_) => return Err(format!("Refusing to overwrite {}", path.display())),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Failed to inspect {}: {error}", path.display())),
+        }
+    }
+
+    let figures_dir = target_dir.join("figures");
+    fs::create_dir_all(&figures_dir)
+        .map_err(|e| format!("Failed to create {}: {e}", figures_dir.display()))?;
+    for (name, contents) in files {
+        let path = target_dir.join(name);
+        fs::File::create_new(&path)
+            .and_then(|mut file| file.write_all(contents.as_bytes()))
+            .map_err(|e| format!("Failed to create {}: {e}", path.display()))?;
+    }
 
     Ok(())
 }

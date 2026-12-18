@@ -256,6 +256,8 @@ test('ink contentHash mismatch detection on rebuild', () => {
 test('shouldCapturePointer distinguishes pen, mouse, touch, and palmGuardActive', () => {
   assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 0 }, false), true);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 0 }, true), true);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 2, buttons: 2 }, false), false);
+  assert.equal(annot.shouldCapturePointer({ pointerType: 'pen', button: 5, buttons: 32 }, false), true);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'mouse', button: 0 }, false), true);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'mouse', button: 2 }, false), false);
   assert.equal(annot.shouldCapturePointer({ pointerType: 'touch', button: 0 }, false), false);

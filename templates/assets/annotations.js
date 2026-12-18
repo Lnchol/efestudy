@@ -193,6 +193,7 @@
       contentHash: typeof raw.contentHash === 'string' ? raw.contentHash : empty.contentHash,
       updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : empty.updatedAt,
       hidden: Boolean(raw.hidden),
+      ...(raw.legacySlideNotesCopied === true ? { legacySlideNotesCopied: true } : {}),
       marks: marks,
       stars: stars,
       ink: {
@@ -326,24 +327,19 @@
       anchoredStars.push({ star: star, blockId: block.id });
     }
 
-    const strokes = record && record.ink && Array.isArray(record.ink.strokes)
-      ? record.ink.strokes
-      : [];
-    const inkHash = record && record.ink && typeof record.ink.contentHash === 'string'
-      ? record.ink.contentHash
-      : '';
-    const currHash = typeof currentContentHash === 'string' ? currentContentHash : '';
-    const inkContentChanged = Boolean(
-      strokes.length > 0 && inkHash && currHash && inkHash !== currHash
-    );
-
     return {
       anchoredMarks: anchoredMarks,
       detachedMarks: detachedMarks,
       anchoredStars: anchoredStars,
       detachedStars: detachedStars,
-      inkContentChanged: inkContentChanged
+      inkContentChanged: hasStaleInk(record && record.ink, currentContentHash)
     };
+  }
+
+  function hasStaleInk(ink, currentHash) {
+    return Boolean(ink && Array.isArray(ink.strokes) && ink.strokes.length &&
+      typeof ink.contentHash === 'string' && ink.contentHash &&
+      typeof currentHash === 'string' && currentHash && ink.contentHash !== currentHash);
   }
 
   function distToSegment(px, py, ax, ay, bx, by) {
@@ -379,6 +375,109 @@
     return false;
   }
 
+  function segmentsIntersect(a, b, c, d) {
+    if (Math.max(a[0], b[0]) < Math.min(c[0], d[0]) ||
+        Math.max(c[0], d[0]) < Math.min(a[0], b[0]) ||
+        Math.max(a[1], b[1]) < Math.min(c[1], d[1]) ||
+        Math.max(c[1], d[1]) < Math.min(a[1], b[1])) return false;
+    const side = function (p, q, r) {
+      return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    };
+    return side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0;
+  }
+
+  function pointBounds(points) {
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const [x, y] of points) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    return { left, right, top, bottom };
+  }
+
+  const cachedStrokeBounds = new WeakMap();
+  function strokeBounds(stroke) {
+    let bounds = cachedStrokeBounds.get(stroke);
+    if (!bounds) {
+      bounds = pointBounds(stroke.points);
+      cachedStrokeBounds.set(stroke, bounds);
+    }
+    return bounds;
+  }
+
+  function strokeNearPath(stroke, from, to, rect, radius) {
+    const w = rect.width;
+    const h = rect.height;
+    const bounds = strokeBounds(stroke);
+    if (bounds.right * w + radius < Math.min(from[0], to[0]) * w ||
+        bounds.left * w - radius > Math.max(from[0], to[0]) * w ||
+        bounds.bottom * h + radius < Math.min(from[1], to[1]) * h ||
+        bounds.top * h - radius > Math.max(from[1], to[1]) * h) return false;
+    const a = [from[0] * w, from[1] * h];
+    const b = [to[0] * w, to[1] * h];
+    let c = [stroke.points[0][0] * w, stroke.points[0][1] * h];
+    if (distToSegment(c[0], c[1], a[0], a[1], b[0], b[1]) <= radius) return true;
+    for (let i = 1; i < stroke.points.length; i += 1) {
+      const d = [stroke.points[i][0] * w, stroke.points[i][1] * h];
+      if (segmentsIntersect(a, b, c, d) ||
+          distToSegment(d[0], d[1], a[0], a[1], b[0], b[1]) <= radius ||
+          distToSegment(a[0], a[1], c[0], c[1], d[0], d[1]) <= radius ||
+          distToSegment(b[0], b[1], c[0], c[1], d[0], d[1]) <= radius) return true;
+      c = d;
+    }
+    return false;
+  }
+
+  function strokeInLasso(stroke, path, lassoBounds) {
+    const bounds = strokeBounds(stroke);
+    if (bounds.right < lassoBounds.left || bounds.left > lassoBounds.right ||
+        bounds.bottom < lassoBounds.top || bounds.top > lassoBounds.bottom) return false;
+    return stroke.points.some(function (point, index) {
+      const previous = stroke.points[Math.max(0, index - 1)];
+      let inside = false;
+      for (let i = 0, j = path.length - 1; i < path.length; j = i, i += 1) {
+        const [ax, ay] = path[j];
+        const [bx, by] = path[i];
+        if (segmentsIntersect(previous, point, path[j], path[i])) return true;
+        if ((ay > point[1]) !== (by > point[1]) &&
+            point[0] < ax + ((point[1] - ay) * (bx - ax)) / (by - ay)) inside = !inside;
+      }
+      return inside;
+    });
+  }
+
+  function hasLassoArea(points, rect) {
+    if (points.length < 3) return false;
+    const [startX, startY] = points[0];
+    let dx = 0;
+    let dy = 0;
+    let lengthSquared = 0;
+    for (const [x, y] of points) {
+      const offsetX = (x - startX) * rect.width;
+      const offsetY = (y - startY) * rect.height;
+      const distanceSquared = offsetX * offsetX + offsetY * offsetY;
+      if (distanceSquared > lengthSquared) {
+        dx = offsetX;
+        dy = offsetY;
+        lengthSquared = distanceSquared;
+      }
+    }
+    if (lengthSquared === 0) return false;
+    const minCrossProduct = 6 * Math.sqrt(lengthSquared);
+    return points.some(function ([x, y]) {
+      return Math.abs(dx * (y - startY) * rect.height - dy * (x - startX) * rect.width) >= minCrossProduct;
+    });
+  }
+
+  function isPenEraser(ev) {
+    return ev.pointerType === 'pen' && (ev.button === 5 || ((ev.buttons || 0) & 32) !== 0);
+  }
+
   function isStylusTouch(touch) {
     return Boolean(touch && touch.touchType === 'stylus');
   }
@@ -398,8 +497,8 @@
   function shouldCapturePointer(eventLike, fingerDrawEnabled, palmGuardActive) {
     if (!eventLike || typeof eventLike !== 'object') return false;
     const type = eventLike.pointerType || '';
-    if (type === 'pen') return true;
-    if (type === 'mouse') {
+    if (type === 'pen' || type === 'mouse') {
+      if (isPenEraser(eventLike)) return true;
       return eventLike.button === 0 || eventLike.button === undefined;
     }
     if (type === 'touch') {
@@ -903,29 +1002,40 @@
 
   /* --- Safe Storage Helpers --- */
 
-  function readRecordFromStorage(storage, lessonId, contentHash) {
-    const key = storageKeyForLesson(lessonId);
+  function readStoredValue(storage, key) {
     try {
-      if (!storage || typeof storage.getItem !== 'function') {
-        return createEmptyRecord(lessonId, contentHash);
-      }
-      const rawStr = storage.getItem(key);
-      if (!rawStr) return createEmptyRecord(lessonId, contentHash);
-      const parsed = JSON.parse(rawStr);
-      return sanitizeRecord(parsed, lessonId, contentHash);
+      return storage && typeof storage.getItem === 'function' ? storage.getItem(key) : undefined;
+    } catch (_err) {
+      return undefined;
+    }
+  }
+
+  function parseStoredRecord(raw, lessonId, contentHash) {
+    try {
+      return sanitizeRecord(raw ? JSON.parse(raw) : null, lessonId, contentHash);
     } catch (_err) {
       return createEmptyRecord(lessonId, contentHash);
     }
   }
 
+  function readRecordFromStorage(storage, lessonId, contentHash) {
+    return parseStoredRecord(readStoredValue(storage, storageKeyForLesson(lessonId)), lessonId, contentHash);
+  }
+
   function writeRecordToStorage(storage, record) {
-    if (!storage || typeof storage.setItem !== 'function' || !record) return false;
+    return saveStoredRecord(storage, record, record && storageKeyForLesson(record.lessonId)) !== undefined;
+  }
+
+  function saveStoredRecord(storage, record, key) {
+    if (!storage || typeof storage.setItem !== 'function' || !record) return undefined;
     try {
-      record.updatedAt = new Date().toISOString();
-      storage.setItem(storageKeyForLesson(record.lessonId), JSON.stringify(record));
-      return true;
+      const updatedAt = new Date().toISOString();
+      const raw = JSON.stringify({ ...record, updatedAt });
+      storage.setItem(key, raw);
+      record.updatedAt = updatedAt;
+      return raw;
     } catch (_err) {
-      return false;
+      return undefined;
     }
   }
 
@@ -1245,11 +1355,21 @@
       }
     })();
 
-    const lessonId = main.getAttribute('data-lesson-id') ||
-      'page:' + (win.location ? win.location.pathname.replace(/\/$/, '/index.html') : 'index.html');
+    const pathname = win.location && win.location.pathname;
+    const originalLessonId = main.getAttribute('data-lesson-id') ||
+      'page:' + (pathname ? pathname.replace(/\/$/, '/index.html') : 'index.html');
+    // Older decks derive their ID from the course title. The delivered page path
+    // distinguishes same-titled courses, including decks already sealed for hosting.
+    const lessonId = isSlides && pathname ? 'slide-page:' + pathname : originalLessonId;
+    const legacyKey = lessonId !== originalLessonId ? storageKeyForLesson(originalLessonId) : null;
+    let legacyValue;
+    let legacySnapshot = null;
     const contentHash = main.getAttribute('data-content-hash') || '';
 
-    const record = readRecordFromStorage(storage, lessonId, contentHash);
+    const recordKey = storageKeyForLesson(lessonId);
+    let savedValue = readStoredValue(storage, recordKey);
+    const record = parseStoredRecord(savedValue, lessonId, contentHash);
+    record.lessonId = lessonId;
     if (contentHash && !record.contentHash) {
       record.contentHash = contentHash;
     }
@@ -1492,6 +1612,16 @@
       'class': 'annot-btn',
       'aria-pressed': 'false'
     }, 'Eraser');
+    const selectBtn = createEl(doc, 'button', {
+      type: 'button',
+      class: 'annot-btn',
+      'aria-pressed': 'false',
+      'aria-describedby': 'annot-ink-selection-status'
+    }, 'Select Ink');
+    const deleteInkBtn = createEl(doc, 'button', {
+      type: 'button',
+      class: 'annot-btn annot-btn--danger'
+    }, 'Delete Selected');
 
     const swatchInk = createEl(doc, 'button', {
       'type': 'button',
@@ -1617,6 +1747,7 @@
     inkToolbar.appendChild(penBtn);
     inkToolbar.appendChild(markerBtn);
     inkToolbar.appendChild(eraserBtn);
+    inkToolbar.appendChild(selectBtn);
     inkToolbar.appendChild(createEl(doc, 'span', { 'class': 'annot-divider', 'aria-hidden': 'true' }));
     inkToolbar.appendChild(sizeGroup);
     inkToolbar.appendChild(swatchInk);
@@ -1641,9 +1772,30 @@
     inkToolbar.appendChild(fingerLabel);
     inkToolbar.appendChild(inkDoneBtn);
     inkPanel.appendChild(inkToolbar);
+    const selectionControls = createEl(doc, 'div', {
+      class: 'annot-ink-selection',
+      hidden: true
+    });
+    const selectionStatus = createEl(doc, 'span', {
+      id: 'annot-ink-selection-status',
+      role: 'status'
+    }, 'Tap a stroke or draw around several.');
+    deleteInkBtn.disabled = true;
+    selectionControls.appendChild(selectionStatus);
+    selectionControls.appendChild(deleteInkBtn);
+    inkPanel.appendChild(selectionControls);
     const saveWarning = createEl(doc, 'div', { role: 'alert', hidden: true },
       'Not saved on this device. Export your notes before leaving.');
     inkPanel.appendChild(saveWarning);
+
+    const legacyNotice = createEl(doc, 'div', { class: 'annot-ink-notice', hidden: true });
+    const legacyNoticeText = createEl(doc, 'span', { id: 'annot-legacy-note-description' });
+    const legacyCopyBtn = createEl(doc, 'button', {
+      type: 'button', class: 'annot-btn', 'aria-describedby': 'annot-legacy-note-description'
+    }, 'Copy Earlier Notes');
+    legacyNotice.appendChild(legacyNoticeText);
+    legacyNotice.appendChild(legacyCopyBtn);
+    inkPanel.appendChild(legacyNotice);
 
     const inkNotice = createEl(doc, 'div', {
       'class': 'annot-ink-notice',
@@ -1754,6 +1906,8 @@
       redoBtn.disabled = !canRedoNow;
       inkRedoBtn.disabled = !canRedoNow;
       inkPanel.setAttribute('data-empty', record.ink.strokes.length === 0 ? 'true' : 'false');
+      inkNotice.hidden = !hasStaleInk(record.ink, contentHash);
+      updateLegacyNotice();
     }
 
     function renderAllMarksAndStars() {
@@ -1793,7 +1947,6 @@
         }
       }
 
-      inkNotice.hidden = !reconciled.inkContentChanged;
       updateCountsAndButtons();
       if (state.drawerOpen) {
         renderDrawer();
@@ -2008,8 +2161,20 @@
     }
 
     function saveRecord() {
-      saveWarning.hidden = writeRecordToStorage(storage, record);
-      if (!saveWarning.hidden) setStatus('Not saved');
+      const currentValue = readStoredValue(storage, recordKey);
+      const conflict = currentValue !== undefined && savedValue !== undefined && currentValue !== savedValue;
+      const written = savedValue === undefined || currentValue === undefined || conflict
+        ? undefined
+        : saveStoredRecord(storage, record, recordKey);
+      saveWarning.hidden = written !== undefined;
+      if (saveWarning.hidden) {
+        savedValue = written;
+      } else {
+        saveWarning.textContent = conflict
+          ? 'Another tab changed these notes. Export this tab’s ink before reloading.'
+          : 'Not saved on this device. Export your notes before leaving.';
+        setStatus(conflict ? 'Another tab changed these notes. This tab has unsaved changes.' : 'Not saved');
+      }
       return saveWarning.hidden;
     }
 
@@ -2019,10 +2184,62 @@
       if (saved && statusMessage) setStatus(statusMessage);
     }
 
+    function availableLegacyNotes() {
+      if (!legacyKey || record.legacySlideNotesCopied) return null;
+      const raw = readStoredValue(storage, legacyKey);
+      if (!raw) return null;
+      if (raw !== legacyValue) {
+        legacyValue = raw;
+        const earlier = parseStoredRecord(raw, originalLessonId, '');
+        legacySnapshot = earlier.ink.strokes.length || earlier.marks.length || earlier.stars.length ? earlier : null;
+      }
+      return legacySnapshot;
+    }
+
+    function updateLegacyNotice() {
+      const earlier = availableLegacyNotes();
+      legacyNotice.hidden = !earlier;
+      if (!earlier) return;
+      const earlierHash = earlier.ink.strokes.length ? earlier.ink.contentHash : earlier.contentHash;
+      legacyNoticeText.textContent = earlierHash && earlierHash === contentHash
+        ? 'Earlier notes match this slide version. Copy them here if they belong to this course.'
+        : 'Earlier notes may be from another version or course. Copy them here only if they belong to this deck.';
+    }
+
+    function copyEarlierNotes() {
+      const earlier = availableLegacyNotes();
+      if (!earlier) {
+        updateLegacyNotice();
+        return;
+      }
+      finishPointerGesture({ type: 'pointercancel' });
+      if (selectedInk.size) setSelectedInk(new Set());
+      const merge = function (current, older) {
+        const ids = new Set(current.map(function (item) { return item.id; }));
+        return current.concat(older.filter(function (item) { return !ids.has(item.id); }));
+      };
+      const before = { marks: record.marks, stars: record.stars, ink: record.ink };
+      const strokes = merge(record.ink.strokes, earlier.ink.strokes);
+      const keepCurrentHash = strokes.length === record.ink.strokes.length || hasStaleInk(record.ink, contentHash);
+      const after = {
+        marks: merge(record.marks, earlier.marks),
+        stars: merge(record.stars, earlier.stars),
+        ink: {
+          ...record.ink,
+          contentHash: keepCurrentHash ? record.ink.contentHash : earlier.ink.contentHash,
+          strokes: strokes
+        }
+      };
+      Object.assign(record, after, { legacySlideNotesCopied: true });
+      pushUndo({ type: 'legacy-slide-copy', before: before, after: after });
+      renderCanvas();
+      persistAndRender('Earlier notes copied. The original is still saved.');
+    }
+
     /* --- Mark & Star Mutations --- */
 
-    function addMarkFromSelection(kind) {
-      const selInfo = getSelectionQuoteInBlock(doc, win, blockMap);
+    function addMarkFromSelection(kind, capturedSelection) {
+      const selInfo = capturedSelection || getSelectionQuoteInBlock(doc, win, blockMap);
       if (!selInfo) {
         setStatus('Select text inside a single paragraph first.');
         return false;
@@ -2105,7 +2322,10 @@
     let lastRawTime = 0;
     let lastRawPoint = null;
     let predictedPoints = [];
-    let erasedInGesture = [];
+    const erasePreview = new Set();
+    let selectedInk = new Set();
+    let lasso = null;
+    let erasePoint = null;
     let hoverCursor = null;
     let liveRafId = null;
     let activeRect = null;
@@ -2213,7 +2433,8 @@
       bctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, 0, 0);
       bctx.clearRect(0, 0, metrics.cssW, metrics.cssH);
       for (let i = 0; i < record.ink.strokes.length; i += 1) {
-        drawSingleStroke(bctx, record.ink.strokes[i], metrics.cssW, metrics.cssH);
+        const stroke = record.ink.strokes[i];
+        if (!erasePreview.has(stroke.id)) drawSingleStroke(bctx, stroke, metrics.cssW, metrics.cssH);
       }
       backingDirty = false;
     }
@@ -2253,8 +2474,31 @@
         ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, 0, 0);
         ctx.clearRect(0, 0, metrics.cssW, metrics.cssH);
         for (let i = 0; i < record.ink.strokes.length; i += 1) {
-          drawSingleStroke(ctx, record.ink.strokes[i], metrics.cssW, metrics.cssH);
+          const stroke = record.ink.strokes[i];
+          if (!erasePreview.has(stroke.id)) drawSingleStroke(ctx, stroke, metrics.cssW, metrics.cssH);
         }
+      }
+
+      if (selectedInk.size || lasso) {
+        ctx.save();
+        ctx.strokeStyle = resolveInkStrokeColor('accent');
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        for (const stroke of record.ink.strokes) {
+          if (!selectedInk.has(stroke.id) || erasePreview.has(stroke.id)) continue;
+          traceSelectionPath(ctx, stroke.points, metrics);
+          if (stroke.points.length === 1) {
+            const [x, y] = stroke.points[0];
+            ctx.arc(x * metrics.cssW, y * metrics.cssH, 5, 0, Math.PI * 2);
+          }
+          ctx.stroke();
+        }
+        if (lasso && lasso.length > 1) {
+          traceSelectionPath(ctx, lasso, metrics);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       if (activeStroke) {
@@ -2273,8 +2517,9 @@
 
       if (hoverCursor && activePointerId === null) {
         ctx.save();
-        ctx.strokeStyle = hoverCursor.isEraser ? '#A63A1F' : resolveInkStrokeColor(state.inkColor);
-        ctx.globalAlpha = hoverCursor.isEraser ? 0.72 : 0.45;
+        ctx.strokeStyle = resolveInkStrokeColor(hoverCursor.tool === 'eraser' ? 'trap' :
+          hoverCursor.tool === 'select' ? 'accent' : state.inkColor);
+        ctx.globalAlpha = 0.75;
         ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.arc(
@@ -2286,6 +2531,14 @@
         );
         ctx.stroke();
         ctx.restore();
+      }
+    }
+
+    function traceSelectionPath(ctx, points, metrics) {
+      ctx.beginPath();
+      ctx.moveTo(points[0][0] * metrics.cssW, points[0][1] * metrics.cssH);
+      for (let i = 1; i < points.length; i += 1) {
+        ctx.lineTo(points[i][0] * metrics.cssW, points[i][1] * metrics.cssH);
       }
     }
 
@@ -2307,28 +2560,85 @@
       });
     }
 
-    function getRawNormalizedPoint(ev, rect) {
+    function getRawNormalizedPoint(ev, rect, clampToCanvas = true) {
       const r = rect || (canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 400 });
       const w = r.width || 1;
       const h = r.height || 1;
-      const x = clamp01((ev.clientX - r.left) / w);
-      const y = clamp01((ev.clientY - r.top) / h);
+      const x = (ev.clientX - r.left) / w;
+      const y = (ev.clientY - r.top) / h;
       const rawP = Number(ev.pressure);
-      return [x, y, Number.isFinite(rawP) ? rawP : 0.5];
+      return [clampToCanvas ? clamp01(x) : x, clampToCanvas ? clamp01(y) : y,
+        Number.isFinite(rawP) ? rawP : 0.5];
     }
 
-    function eraseAtPoint(xNorm, yNorm) {
-      let changed = false;
-      for (let i = record.ink.strokes.length - 1; i >= 0; i -= 1) {
-        if (hitTestStroke(record.ink.strokes[i], xNorm, yNorm, 0.028)) {
-          const removed = record.ink.strokes.splice(i, 1)[0];
-          erasedInGesture.push(removed);
-          changed = true;
+    function moveEraser(point) {
+      const sizeBefore = erasePreview.size;
+      const radius = eraserRadius(activeRect);
+      for (const stroke of record.ink.strokes) {
+        if (!erasePreview.has(stroke.id) &&
+            strokeNearPath(stroke, erasePoint || point, point, activeRect, radius)) {
+          erasePreview.add(stroke.id);
         }
       }
-      if (changed) {
-        renderCanvas();
+      erasePoint = point;
+      if (sizeBefore !== erasePreview.size) {
+        backingDirty = true;
+        scheduleLiveRender();
       }
+    }
+
+    function eraserRadius(rect) {
+      return Math.max(6, Math.min(16, rect.width * 0.018));
+    }
+
+    function setSelectedInk(ids) {
+      selectedInk = ids;
+      const count = ids.size;
+      deleteInkBtn.disabled = count === 0;
+      selectionControls.hidden = state.inkTool !== 'select';
+      selectionStatus.textContent = count
+        ? count + (count === 1 ? ' stroke selected.' : ' strokes selected.')
+        : 'Tap a stroke or draw around several.';
+      scheduleLiveRender();
+    }
+
+    function removeInk(ids) {
+      const removed = [];
+      record.ink.strokes = record.ink.strokes.filter(function (stroke, index) {
+        if (!ids.has(stroke.id)) return true;
+        removed.push({ stroke: stroke, index: index });
+        return false;
+      });
+      if (!removed.length) return;
+      pushUndo({ type: 'ink-erase', removed: removed });
+      setSelectedInk(new Set());
+      saveRecord();
+      updateCountsAndButtons();
+      renderCanvas();
+    }
+
+    function finishSelection() {
+      const start = lasso[0];
+      const isDrag = lasso.some(function (point) {
+        return Math.hypot((point[0] - start[0]) * activeRect.width,
+          (point[1] - start[1]) * activeRect.height) > 8;
+      });
+      const ids = new Set();
+      if (isDrag) {
+        if (hasLassoArea(lasso, activeRect)) {
+          const bounds = pointBounds(lasso);
+          for (const stroke of record.ink.strokes) {
+            if (strokeInLasso(stroke, lasso, bounds)) ids.add(stroke.id);
+          }
+        }
+      } else {
+        const end = lasso[lasso.length - 1];
+        const stroke = record.ink.strokes.findLast(function (item) {
+          return strokeNearPath(item, end, end, activeRect, 10);
+        });
+        if (stroke) ids.add(stroke.id);
+      }
+      setSelectedInk(ids);
     }
 
     function appendSampleToActiveStroke(sampleEv) {
@@ -2364,15 +2674,17 @@
       const withinCooldown = (Date.now() - lastPenEndTime) < 350;
       const palmGuardActive = activePointerType === 'pen' || withinCooldown;
       if (!shouldCapturePointer(ev, state.fingerDraw, palmGuardActive)) {
-        return; // Allow native touch scroll & pinch-zoom!
+        return;
+      }
+      if (activePointerId !== null) {
+        if (ev.pointerType !== 'pen' || activePointerType !== 'touch') return;
+        finishPointerGesture({ type: 'pointercancel', pointerId: activePointerId });
       }
       ev.preventDefault();
       hoverCursor = null;
       activePointerId = ev.pointerId;
       activePointerType = ev.pointerType || '';
-      const isStylusEraser = ev.pointerType === 'pen' &&
-        (ev.button === 5 || ((ev.buttons || 0) & 32) !== 0);
-      activeToolForGesture = isStylusEraser ? 'eraser' : state.inkTool;
+      activeToolForGesture = isPenEraser(ev) ? 'eraser' : state.inkTool;
       activeRect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 400 };
       predictedPoints = [];
 
@@ -2386,8 +2698,11 @@
 
       const raw = getRawNormalizedPoint(ev, activeRect);
       if (activeToolForGesture === 'eraser') {
-        erasedInGesture = [];
-        eraseAtPoint(raw[0], raw[1]);
+        moveEraser(raw);
+        scheduleLiveRender();
+      } else if (activeToolForGesture === 'select') {
+        lasso = [raw];
+        scheduleLiveRender();
       } else {
         const initPressure = computeDynamicPressure(raw[2], ev.pointerType, 0, 0.5, computeTiltMultiplier(ev));
         const startPt = [raw[0], raw[1], initPressure];
@@ -2405,35 +2720,61 @@
       }
     }, { passive: false });
 
+    function updateHover(ev) {
+      if (activePointerId !== null) return;
+      const tool = isPenEraser(ev) ? 'eraser' : state.inkTool;
+      const isPen = ev.pointerType === 'pen';
+      const isMouseTool = ev.pointerType === 'mouse' && (tool === 'eraser' || tool === 'select');
+      if ((!isPen && !isMouseTool) || ((ev.buttons || 0) & 1) || ev.pressure > 0) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const [x, y] = getRawNormalizedPoint(ev, rect);
+      const rPx = tool === 'eraser' ? eraserRadius(rect) : tool === 'select' ? 5 :
+        state.inkWidth * (tool === 'highlighter' ? 1.7 : 0.65) * computeTiltMultiplier(ev);
+      hoverCursor = { xNorm: x, yNorm: y, rPx: rPx, tool: tool };
+      scheduleLiveRender();
+    }
+
+    function clearHover() {
+      if (!hoverCursor) return;
+      hoverCursor = null;
+      scheduleLiveRender();
+    }
+
+    function canvasGeometryChanged() {
+      if (!activeRect) return false;
+      const rect = canvas.getBoundingClientRect();
+      return Math.abs(rect.left - activeRect.left) > 0.5 ||
+        Math.abs(rect.top - activeRect.top) > 0.5 ||
+        Math.abs(rect.width - activeRect.width) > 0.5 ||
+        Math.abs(rect.height - activeRect.height) > 0.5;
+    }
+
+    canvas.addEventListener('pointerenter', updateHover);
     canvas.addEventListener('pointermove', function (ev) {
       if (activePointerId === null) {
-        if (ev.pointerType === 'pen' || state.inkTool === 'eraser') {
-          const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
-          if (rect && rect.width > 0) {
-            const rawHover = getRawNormalizedPoint(ev, rect);
-            const isEraser = state.inkTool === 'eraser';
-            const rPx = isEraser
-              ? Math.max(6, rect.width * 0.028)
-              : (state.inkTool === 'highlighter' ? (state.inkWidth || 2.8) * 1.7 : (state.inkWidth || 2.8) * 0.65);
-            hoverCursor = { xNorm: rawHover[0], yNorm: rawHover[1], rPx: rPx, isEraser: isEraser };
-            scheduleLiveRender();
-          }
-        }
+        updateHover(ev);
         return;
       }
       if (ev.pointerId !== activePointerId) return;
       ev.preventDefault();
-      activeRect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : activeRect;
-
-      if (activeToolForGesture === 'eraser') {
-        const raw = getRawNormalizedPoint(ev, activeRect);
-        eraseAtPoint(raw[0], raw[1]);
+      if (canvasGeometryChanged()) {
+        finishPointerGesture({ type: 'pointercancel' });
         return;
       }
 
-      if (!activeStroke) return;
       const coalesced = typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : null;
       const samples = coalesced && coalesced.length > 0 ? coalesced : [ev];
+      if (activeToolForGesture === 'eraser' || lasso) {
+        for (const sample of samples) {
+          const point = getRawNormalizedPoint(sample, activeRect, false);
+          if (lasso) lasso.push(point);
+          else moveEraser(point);
+        }
+        if (lasso) scheduleLiveRender();
+        return;
+      }
+      if (!activeStroke) return;
       let added = false;
       for (let i = 0; i < samples.length; i += 1) {
         if (appendSampleToActiveStroke(samples[i])) {
@@ -2441,6 +2782,7 @@
         }
       }
 
+      const hadPrediction = predictedPoints.length > 0;
       predictedPoints = [];
       if (ev.pointerType === 'pen' && typeof ev.getPredictedEvents === 'function' && activeRect) {
         const preds = ev.getPredictedEvents();
@@ -2451,7 +2793,7 @@
         }
       }
 
-      if (added || predictedPoints.length > 0) {
+      if (added || hadPrediction || predictedPoints.length > 0) {
         scheduleLiveRender();
       }
     }, { passive: false });
@@ -2459,11 +2801,17 @@
     function finishPointerGesture(ev) {
       const eventType = ev && ev.type ? ev.type : '';
       if (activePointerId === null) return;
-      if (eventType !== 'lostpointercapture' && ev && ev.pointerId !== undefined && ev.pointerId !== activePointerId) {
+      if (ev && ev.pointerId !== undefined && ev.pointerId !== activePointerId) {
         return;
       }
       const finishedId = activePointerId;
       const finishedTool = activeToolForGesture;
+      const completed = eventType === 'pointerup' && !canvasGeometryChanged();
+      if (completed) {
+        if (finishedTool === 'eraser') moveEraser(getRawNormalizedPoint(ev, activeRect, false));
+        else if (lasso) lasso.push(getRawNormalizedPoint(ev, activeRect, false));
+        else appendSampleToActiveStroke(ev);
+      }
       if (activePointerType === 'pen') {
         lastPenEndTime = Date.now();
       }
@@ -2486,25 +2834,39 @@
       }
 
       if (finishedTool === 'eraser') {
-        if (erasedInGesture.length > 0) {
-          pushUndo({ type: 'ink-erase', strokes: erasedInGesture.slice() });
-          erasedInGesture = [];
-          saveRecord();
-          updateCountsAndButtons();
-        }
+        const ids = new Set(erasePreview);
+        erasePreview.clear();
+        erasePoint = null;
         activeRect = null;
+        if (completed && ids.size) removeInk(ids);
+        else renderCanvas();
+        return;
+      }
+
+      if (lasso) {
+        if (completed) finishSelection();
+        lasso = null;
+        activeRect = null;
+        paintVisibleCanvas(false);
         return;
       }
 
       if (activeStroke) {
+        if (!completed) {
+          activeStroke = null;
+          lastRawPoint = null;
+          activeRect = null;
+          paintVisibleCanvas(false);
+          return;
+        }
         // Flush final pen-lift position so quick flicks don't lose their tails
-        if (eventType !== 'pointercancel' && lastRawPoint && activeRect && activeStroke.points.length > 0) {
+        if (lastRawPoint && activeRect && activeStroke.points.length > 0) {
           const tail = activeStroke.points[activeStroke.points.length - 1];
           const w = activeRect.width || 640;
           const h = activeRect.height || 400;
           const tailDistPx = Math.hypot((lastRawPoint[0] - tail[0]) * w, (lastRawPoint[1] - tail[1]) * h);
           if (tailDistPx >= 0.4) {
-            activeStroke.points.push(smoothPoint(tail, lastRawPoint, 0.25));
+            activeStroke.points.push(lastRawPoint);
           }
         }
         const committed = state.autoBeautify && activeStroke.mode === 'pen'
@@ -2514,16 +2876,19 @@
         lastRawPoint = null;
         activeRect = null;
 
-        if (eventType === 'pointercancel' && committed.points.length < 2) {
-          paintVisibleCanvas(false);
-          return;
-        }
+        const previousInkHash = record.ink.contentHash;
         if (record.ink.strokes.length === 0 && contentHash) {
           record.ink.contentHash = contentHash;
         }
         record.ink.strokes.push(committed);
         appendStrokeToBacking(committed);
-        pushUndo({ type: 'ink-add', strokeId: committed.id, stroke: committed });
+        pushUndo({
+          type: 'ink-add',
+          strokeId: committed.id,
+          stroke: committed,
+          previousInkHash: previousInkHash,
+          inkHash: record.ink.contentHash
+        });
         saveRecord();
         updateCountsAndButtons();
         paintVisibleCanvas(false);
@@ -2536,12 +2901,7 @@
     canvas.addEventListener('pointerup', finishPointerGesture);
     canvas.addEventListener('pointercancel', finishPointerGesture);
     canvas.addEventListener('lostpointercapture', finishPointerGesture);
-    canvas.addEventListener('pointerleave', function () {
-      if (hoverCursor) {
-        hoverCursor = null;
-        scheduleLiveRender();
-      }
-    });
+    canvas.addEventListener('pointerleave', clearHover);
 
     // Non-passive iPadOS WebKit touch guards: block native scroll/slide on stylus or active stroke
     function handleCanvasTouchGuard(ev) {
@@ -2572,8 +2932,10 @@
     /* --- Undo & Redo Actions --- */
 
     function performUndo() {
+      finishPointerGesture({ type: 'pointercancel' });
       const action = undoStack.pop();
       if (!action) return;
+      if (selectedInk.size) setSelectedInk(new Set());
 
       if (action.type === 'mark-add') {
         const idx = record.marks.findIndex(function (m) { return m.id === action.markId; });
@@ -2600,11 +2962,12 @@
         if (idx !== -1) {
           action.stroke = record.ink.strokes[idx];
           record.ink.strokes.splice(idx, 1);
+          record.ink.contentHash = action.previousInkHash;
         }
         renderCanvas();
       } else if (action.type === 'ink-erase') {
-        for (let i = 0; i < action.strokes.length; i += 1) {
-          record.ink.strokes.push(action.strokes[i]);
+        for (const item of action.removed) {
+          record.ink.strokes.splice(item.index, 0, item.stroke);
         }
         renderCanvas();
       } else if (action.type === 'ink-clear') {
@@ -2616,6 +2979,10 @@
           return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
         });
         renderCanvas();
+      } else if (action.type === 'legacy-slide-copy') {
+        Object.assign(record, action.before);
+        delete record.legacySlideNotesCopied;
+        renderCanvas();
       }
 
       redoStack.push(action);
@@ -2623,8 +2990,10 @@
     }
 
     function performRedo() {
+      finishPointerGesture({ type: 'pointercancel' });
       const action = redoStack.pop();
       if (!action) return;
+      if (selectedInk.size) setSelectedInk(new Set());
 
       if (action.type === 'mark-add' && action.mark) {
         record.marks.push(action.mark);
@@ -2638,9 +3007,10 @@
         if (idx !== -1) record.stars.splice(idx, 1);
       } else if (action.type === 'ink-add' && action.stroke) {
         record.ink.strokes.push(action.stroke);
+        record.ink.contentHash = action.inkHash;
         renderCanvas();
       } else if (action.type === 'ink-erase') {
-        const ids = new Set(action.strokes.map(function (st) { return st.id; }));
+        const ids = new Set(action.removed.map(function (item) { return item.stroke.id; }));
         record.ink.strokes = record.ink.strokes.filter(function (st) { return !ids.has(st.id); });
         renderCanvas();
       } else if (action.type === 'ink-clear') {
@@ -2651,6 +3021,9 @@
         record.ink.strokes = action.nextStrokes.map(function (st) {
           return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
         });
+        renderCanvas();
+      } else if (action.type === 'legacy-slide-copy') {
+        Object.assign(record, action.after, { legacySlideNotesCopied: true });
         renderCanvas();
       }
 
@@ -2687,6 +3060,11 @@
     }
 
     function setInkOpen(open) {
+      if (!open) {
+        finishPointerGesture({ type: 'pointercancel' });
+        clearHover();
+        if (selectedInk.size) setSelectedInk(new Set());
+      }
       state.inkOpen = Boolean(open);
       inkPanel.hidden = !state.inkOpen;
       inkToggleBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
@@ -2698,6 +3076,7 @@
         expandBtn.textContent = state.inkExpanded ? 'Compact' : 'Full Screen';
       }
       if (state.inkOpen) {
+        updateLegacyNotice();
         if (record.hidden) {
           record.hidden = false;
           updateHiddenUI();
@@ -2708,6 +3087,8 @@
     }
 
     function setInkExpanded(expanded) {
+      finishPointerGesture({ type: 'pointercancel' });
+      clearHover();
       state.inkExpanded = Boolean(expanded);
       moveBtn.hidden = state.inkExpanded;
       inkPanel.classList.toggle('annot-ink-panel--expanded', state.inkExpanded);
@@ -2722,8 +3103,10 @@
     }
 
     function setInkTool(tool) {
-      if (tool === 'eraser') {
-        state.inkTool = 'eraser';
+      finishPointerGesture({ type: 'pointercancel' });
+      clearHover();
+      if (tool === 'eraser' || tool === 'select') {
+        state.inkTool = tool;
       } else if (tool === 'highlighter') {
         state.inkTool = 'highlighter';
         if (state.inkColor === 'ink') {
@@ -2735,6 +3118,8 @@
       penBtn.setAttribute('aria-pressed', state.inkTool === 'pen' ? 'true' : 'false');
       markerBtn.setAttribute('aria-pressed', state.inkTool === 'highlighter' ? 'true' : 'false');
       eraserBtn.setAttribute('aria-pressed', state.inkTool === 'eraser' ? 'true' : 'false');
+      selectBtn.setAttribute('aria-pressed', state.inkTool === 'select' ? 'true' : 'false');
+      setSelectedInk(new Set());
     }
 
     function setInkColor(color, keepTool) {
@@ -2771,6 +3156,7 @@
     }
 
     function applyBeautifyAll() {
+      finishPointerGesture({ type: 'pointercancel' });
       if (record.ink.strokes.length === 0) {
         setStatus('Write some notes first.');
         return;
@@ -2871,6 +3257,7 @@
     }
 
     function setInkWidth(widthVal) {
+      clearHover();
       const parsed = Number(widthVal);
       state.inkWidth = Number.isFinite(parsed) && parsed > 0 ? parsed : 2.8;
       const sizeBtns = [sizeSmallBtn, sizeMedBtn, sizeLargeBtn];
@@ -2892,7 +3279,9 @@
     }
 
     function clearInkStrokes() {
+      finishPointerGesture({ type: 'pointercancel' });
       if (record.ink.strokes.length === 0) return;
+      setSelectedInk(new Set());
       pushUndo({
         type: 'ink-clear',
         strokes: record.ink.strokes.slice(),
@@ -2915,12 +3304,17 @@
     });
     quickHideBtn.addEventListener('click', toggleHidden);
     hideBtn.addEventListener('click', toggleHidden);
-    highlightBtn.addEventListener('click', function () {
-      addMarkFromSelection('highlight');
-    });
-    underlineBtn.addEventListener('click', function () {
-      addMarkFromSelection('underline');
-    });
+    for (const [button, kind] of [[highlightBtn, 'highlight'], [underlineBtn, 'underline']]) {
+      let capturedSelection = null;
+      button.addEventListener('pointerdown', function () {
+        capturedSelection = getSelectionQuoteInBlock(doc, win, blockMap);
+      });
+      button.addEventListener('pointercancel', function () { capturedSelection = null; });
+      button.addEventListener('click', function (ev) {
+        addMarkFromSelection(kind, ev.detail ? capturedSelection : null);
+        capturedSelection = null;
+      });
+    }
     starModeBtn.addEventListener('click', function () {
       setStarMode(!state.starMode);
     });
@@ -2938,6 +3332,12 @@
     penBtn.addEventListener('click', function () { setInkTool('pen'); });
     markerBtn.addEventListener('click', function () { setInkTool('highlighter'); });
     eraserBtn.addEventListener('click', function () { setInkTool('eraser'); });
+    selectBtn.addEventListener('click', function () { setInkTool('select'); });
+    deleteInkBtn.addEventListener('click', function () {
+      finishPointerGesture({ type: 'pointercancel' });
+      removeInk(selectedInk);
+      selectBtn.focus();
+    });
     swatchInk.addEventListener('click', function () { setInkColor('ink'); });
     swatchAccent.addEventListener('click', function () { setInkColor('accent'); });
     swatchTrap.addEventListener('click', function () { setInkColor('trap'); });
@@ -2952,10 +3352,15 @@
     expandBtn.addEventListener('click', function () { setInkExpanded(!state.inkExpanded); });
     inkClearBtn.addEventListener('click', clearInkStrokes);
     inkNoticeClearBtn.addEventListener('click', clearInkStrokes);
+    legacyCopyBtn.addEventListener('click', copyEarlierNotes);
 
     doc.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
-        if (state.inkExpanded) {
+        if (activePointerId !== null) {
+          finishPointerGesture({ type: 'pointercancel' });
+        } else if (state.inkOpen && selectedInk.size) {
+          setSelectedInk(new Set());
+        } else if (state.inkExpanded) {
           setInkExpanded(false);
         } else if (state.inkOpen) {
           setInkOpen(false);
@@ -3101,6 +3506,8 @@
     // Re-render canvas cleanly on resize / orientationchange / theme toggle
     let viewportRaf = null;
     function handleViewportChange() {
+      if (canvasGeometryChanged()) finishPointerGesture({ type: 'pointercancel' });
+      clearHover();
       if (typeof win.requestAnimationFrame === 'function') {
         if (viewportRaf) return;
         viewportRaf = win.requestAnimationFrame(function () {
@@ -3114,6 +3521,10 @@
       if (state.inkOpen) renderCanvas();
     }
     if (typeof win.addEventListener === 'function') {
+      win.addEventListener('blur', function () {
+        finishPointerGesture({ type: 'pointercancel' });
+        clearHover();
+      });
       win.addEventListener('resize', handleViewportChange);
       win.addEventListener('orientationchange', handleViewportChange);
     }
