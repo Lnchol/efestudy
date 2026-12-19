@@ -70,6 +70,7 @@ pub const STUDY_HEAD_ASSETS: &str = "\
   <link rel=\"stylesheet\" href=\"assets/fonts/fonts.css\">\n\
   <link rel=\"stylesheet\" href=\"assets/theme.css\">\n\
   <link rel=\"stylesheet\" href=\"assets/focus-timer.css\">\n\
+  <script defer src=\"assets/search.js\"></script>\n\
   <script defer src=\"assets/focus-timer.js\"></script>";
 
 pub const MATH_HEAD_ASSETS: &str = "\

@@ -1449,6 +1449,54 @@ details.explain > p:not(summary) {
   }
 }
 
+/* Keep navigation and actions on one row on portrait tablets. */
+@media screen and (max-width: 1080px) {
+  .report-topbar {
+    gap: 0.35rem;
+    padding-inline: 0.65rem;
+  }
+
+  .report-topbar .topbar-left :is(.brand-link, .topbar-title) {
+    display: none;
+  }
+
+  .report-topbar :is(.topbar-left, .topbar-right) {
+    gap: 0.35rem;
+  }
+
+  .report-topbar .mode-tabs a {
+    padding-inline: 0.55rem;
+  }
+}
+
+@media screen and (min-width: 430px) and (max-width: 745px) {
+  .report-topbar .topbar-right:has(.mode-tabs) {
+    display: contents;
+  }
+}
+
+/* Keep the last visible row clear of the movable notes dock and timer. */
+@media screen and (any-pointer: coarse) and (min-width: 480px) and (min-height: 540px) {
+  html:has(body > .annot-root) {
+    overflow: hidden;
+  }
+
+  body:has(> .annot-root) {
+    height: calc(100dvh - var(--study-tools-height, 5rem) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+
+  .report-toc {
+    max-height: calc(100dvh - var(--sticky-header-height, var(--topbar-h)) - var(--study-tools-height, 5rem) - 2.5rem);
+  }
+}
+
+@media screen and (any-pointer: coarse) and (max-width: 680px) {
+  body:has(main[data-page-kind="report"]) {
+    --study-tools-height: 9rem;
+  }
+}
+
 /* --- Print Styles --- */
 
 @media print {

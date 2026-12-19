@@ -12,6 +12,7 @@ use crate::urls::{parse_link, parse_sibling_course_link};
 
 pub const REQUIRED_ASSETS: &[&str] = &[
     "assets/search-index.js",
+    "assets/search.js",
     "assets/theme.css",
     "assets/focus-timer.css",
     "assets/focus-timer.js",

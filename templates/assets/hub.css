@@ -345,8 +345,32 @@
 .hub-progress {
   border-top: 3px solid var(--teal);
 }
-.checklist-item { display: flex; align-items: baseline; gap: .45rem; }
-.checklist-item input { flex: 0 0 auto; accent-color: var(--teal); }
+.hub-page .checklist-grid .checklist-item {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: .65rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.checklist-item input {
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.checklist-item:has(input:checked) {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+#checklist-progress {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
 
 .deploy-preview {
   display: flex;

@@ -250,4 +250,6 @@ Organize oral defense questions into three progressive tiers:
 2. Click **Shuffle Oral Drill** to randomize question order.
 3. Say your 30-second answer out loud *before* clicking **Show Model Answer**.
 4. Mark mastered cards as you go, then switch to **Unmastered Only** on your final pass before exam day.
-5. Use **Export Progress** on `index.html` to back up your local checklist and mastery state.
+5. Use **Export Progress** on `index.html` to back up the current course's local checklist and exam mastery. **Reset** clears only those two records after confirmation. Notes, timers, slide practice and other courses are preserved.
+
+Older exam marks did not identify a course. When **Import older marks** appears on an exam page, use it only if the matching question numbers belong to that lesson. It copies marks without changing the original records. Progress is browser-local. If your browser isolates individual `file://` pages, the hub can export or reset only the records it can access.

@@ -1018,6 +1018,34 @@ details.explain > :not(summary) {
   }
 }
 
+@media screen and (max-width: 1080px) {
+  .deck-page .topbar {
+    gap: 0.35rem;
+    padding-inline: 0.65rem;
+  }
+
+  .deck-page .topbar-left :is(.brand-link, .deck-title) {
+    display: none;
+  }
+
+  .deck-page .topbar :is(.topbar-left, .topbar-right) {
+    gap: 0.35rem;
+  }
+}
+
+@media screen and (any-pointer: coarse) {
+  .deck-page main.deck > .slide {
+    padding-bottom: var(--study-tools-height, 5rem);
+    scroll-padding-bottom: var(--study-tools-height, 5rem);
+  }
+}
+
+@media screen and (any-pointer: coarse) and (max-width: 680px) {
+  .deck-page {
+    --study-tools-height: 9rem;
+  }
+}
+
 @media print {
   .topbar,
   .quiz-card .reveal-btn,

@@ -3,6 +3,45 @@ const issues = [];
 addEventListener('securitypolicyviolation', e => issues.push('blocked resource ' + e.blockedURI));
 addEventListener('error', e => issues.push(e.message || 'failed resource ' + e.target.localName), true);
 
+async function checkStickyDraft() {
+  const main = document.querySelector('main[data-course-id]');
+  const key = 'efestudy-course-notes-v1:' + main.dataset.courseId;
+  const previous = localStorage.getItem(key);
+  const panel = document.querySelector('.annot-course-notes');
+  try {
+    // Exercise the synchronous storage fallback under Chrome's virtual clock.
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+    localStorage.setItem(key, JSON.stringify({ version: 1, notes: [{ id: 'test', text: 'Original' }] }));
+    document.querySelector('.annot-course-notes-toggle').click();
+    panel.querySelector('.annot-sticky-edit').click();
+    const field = panel.querySelector('textarea');
+    field.value = 'Draft';
+    const handle = panel.querySelector('.annot-sticky-handle');
+    // Synthetic pen events have no native pointer capture.
+    handle.setPointerCapture = () => {};
+    const rect = main.querySelector('h1, h2, [data-annot-id]').getBoundingClientRect();
+    for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+      handle.dispatchEvent(new PointerEvent(type, {
+        pointerId: 7, isPrimary: true, pointerType: 'pen',
+        clientX: rect.left + (type === 'pointerdown' ? 25 : 5), clientY: rect.top + 5
+      }));
+    }
+    await Promise.resolve();
+    const pinned = JSON.parse(localStorage.getItem(key)).notes[0];
+    if (!pinned.pin || pinned.text !== 'Original' || panel.hidden || field.value !== 'Draft')
+      throw new Error('drag lost or prematurely saved the draft');
+    panel.querySelector('[type=submit]').click();
+    const saved = JSON.parse(localStorage.getItem(key)).notes[0];
+    if (saved.text !== 'Draft' || saved.pin?.anchor !== pinned.pin.anchor)
+      throw new Error('saving draft lost sticky placement');
+  } finally {
+    delete navigator.locks;
+    panel.querySelector('[aria-label="Close course notes"]').click();
+    if (previous === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, previous);
+  }
+}
+
 function checkPencilNotes() {
   const main = document.querySelector('[data-lesson-id]');
   const key = window.EFESTUDY_ANNOTATIONS.storageKeyForLesson(main.dataset.lessonId);
@@ -182,6 +221,41 @@ function checkDeckPractice() {
   click('Close');
 }
 
+function checkStudyControls() {
+  const hub = document.querySelector('.hub-main');
+  if (hub && innerWidth === 820) {
+    const box = hub.querySelector('.study-check');
+    const key = 'efestudy-checks:' + hub.dataset.courseId;
+    const before = hub.querySelector('#checklist-progress').textContent;
+    box.click();
+    if (before === hub.querySelector('#checklist-progress').textContent ||
+        JSON.parse(localStorage.getItem(key))?.[box.dataset.checkId] !== box.checked)
+      throw new Error('checklist did not update and persist');
+    box.click();
+  }
+  if (location.pathname.endsWith('/L1_Slides.html')) {
+    const slides = document.querySelectorAll('main.deck > .slide');
+    document.querySelector('#next-btn').click();
+    document.querySelector('#grid-btn').click();
+    const thumbs = document.querySelectorAll('.slide-thumb');
+    if (thumbs.length !== slides.length || !thumbs[1].classList.contains('current'))
+      throw new Error('slide overview out of sync');
+    thumbs[0].click();
+    if (!slides[0].classList.contains('active') || document.querySelectorAll('.slide.active').length !== 1)
+      throw new Error('slide overview navigation failed');
+  }
+  if (location.pathname.endsWith('/L1_Exam_Questions.html')) {
+    const action = document.querySelector('#reveal-all-btn');
+    document.querySelector('.tier-btn[data-tier="1"]').click();
+    action.click();
+    document.querySelector('.tier-btn[data-tier="2"]').click();
+    if (action.textContent !== 'Reveal All') throw new Error('stale reveal label after tier change');
+    document.querySelector('.tier-btn[data-tier="1"]').click();
+    action.click();
+    document.querySelector('.tier-btn[data-tier="all"]').click();
+  }
+}
+
 addEventListener('load', async () => {
   try {
     await document.fonts.ready;
@@ -201,9 +275,13 @@ addEventListener('load', async () => {
     }
     if (location.pathname.endsWith('/L3_Study_Report.html') && !document.querySelector('.katex'))
       issues.push('bundled math did not render');
-    if (innerWidth === 820 && location.pathname.endsWith('/L1_Study_Report.html')) checkPencilNotes();
+    if (innerWidth === 820 && location.pathname.endsWith('/L1_Study_Report.html')) {
+      checkPencilNotes();
+      await checkStickyDraft();
+    }
     if (innerWidth === 820 && location.pathname.endsWith('/L1_Slides.html')) checkSlideNoteRecovery();
     if (location.pathname.endsWith('/L3_Slides.html')) checkDeckPractice();
+    checkStudyControls();
     const reveal = document.querySelector('.reveal-btn, .qa-reveal-btn');
     if (!reveal && location.pathname.endsWith('/L3_Slides.html')) issues.push('missing answer reveal');
     if (reveal) {
@@ -225,6 +303,18 @@ addEventListener('load', async () => {
     for (let i = 0; i < 50 && !window.EFESTUDY_INDEX; i++)
       await new Promise(resolve => setTimeout(resolve, 50));
     if (!document.querySelector('#search-results .search-item')) issues.push('offline pressure search failed');
+    const results = document.querySelector('#search-results');
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    const more = document.querySelector('#search-modal .search-footer button');
+    if (!more || more.hidden || results.children.length !== 30) throw new Error('missing search pagination');
+    more.click();
+    if (results.children.length !== window.EFESTUDY_INDEX.length) throw new Error('missing search results');
+    results.scrollTop = 500;
+    input.value = 'e';
+    input.dispatchEvent(new Event('input'));
+    if (results.scrollTop !== 0 || !results.firstElementChild.querySelector('.active'))
+      throw new Error('search did not return to first match');
   } catch (error) {
     issues.push(error.message);
   }

@@ -140,7 +140,7 @@ fn cli_build_and_validate_fluids_101_public_demo() {
         let page = entry.unwrap().path();
         if page.extension().is_some_and(|ext| ext == "html") {
             let html = fs::read_to_string(&page).unwrap();
-            for asset in ["annotations.js", "annotations.css"] {
+            for asset in ["annotations.js", "annotations.css", "search.js"] {
                 let reference = format!("\"assets/{asset}\"");
                 assert_eq!(html.matches(&reference).count(), 1, "{}", page.display());
             }

@@ -1568,13 +1568,14 @@
       let best = null;
       let distance = 84;
       for (const target of targets.values()) {
-        if (!visibleTarget(target)) continue;
         const bounds = target.element.getBoundingClientRect();
+        if (!bounds.width && !bounds.height) continue;
         if (x < bounds.left - 52 || x > bounds.right + 52) continue;
         const gap = Math.max(bounds.top - y, y - bounds.bottom, 0);
         if (gap < distance) {
           best = target;
           distance = gap;
+          if (!gap) break;
         }
       }
       return best;
@@ -1582,10 +1583,26 @@
 
     function cancelDrag() {
       if (!drag) return;
+      if (drag.frame != null) win.cancelAnimationFrame(drag.frame);
       drag.target?.element.classList.remove('annot-sticky-target');
       drag = null;
       ghost.hidden = true;
       panel.classList.remove('annot-sticky-dragging');
+    }
+
+    function previewDrag() {
+      drag.frame = null;
+      const { x, y } = drag;
+      const target = dropTarget(x, y);
+      // Flip the preview near the screen edges so the grip stays visible.
+      const left = x + 14 + drag.width <= win.innerWidth ? x + 14 : Math.max(0, x - drag.width - 14);
+      const top = y + 13 + drag.height <= win.innerHeight ? y + 13 : Math.max(0, y - drag.height - 13);
+      ghost.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
+      if (target !== drag.target) {
+        drag.target?.element.classList.remove('annot-sticky-target');
+        target?.element.classList.add('annot-sticky-target');
+        drag.target = target;
+      }
     }
 
     function startDrag(handle, note) {
@@ -1600,18 +1617,18 @@
       });
       handle.addEventListener('pointermove', (event) => {
         if (drag?.id !== event.pointerId) return;
-        if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
-        drag.moved = true;
-        panel.classList.add('annot-sticky-dragging');
-        ghost.textContent = note.text;
-        ghost.hidden = false;
-        ghost.style.transform = 'translate(' + (event.clientX + 14) + 'px, ' + (event.clientY + 13) + 'px)';
-        const target = dropTarget(event.clientX, event.clientY);
-        if (target !== drag.target) {
-          drag.target?.element.classList.remove('annot-sticky-target');
-          target?.element.classList.add('annot-sticky-target');
-          drag.target = target;
+        if (!drag.moved) {
+          if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+          drag.moved = true;
+          panel.classList.add('annot-sticky-dragging');
+          ghost.textContent = note.text;
+          ghost.hidden = false;
+          drag.width = ghost.offsetWidth;
+          drag.height = ghost.offsetHeight;
         }
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        if (drag.frame == null) drag.frame = win.requestAnimationFrame(previewDrag);
       });
       handle.addEventListener('pointerup', (event) => {
         if (drag?.id !== event.pointerId) return;
@@ -1627,7 +1644,15 @@
         const pin = { page: lesson, anchor: target.anchor, hash: target.hash };
         const updated = notes.notes.map((item) => item.id === note.id ? { ...item, pin } : item);
         void saveNotes(updated, 'Note pinned.', false).then((saved) => {
-          if (saved && !unsaved()) setOpen(false, false);
+          if (!saved) return;
+          // A later text save must keep the placement just saved by dragging.
+          if (editingId === note.id) {
+            if (!Array.from(position.options).some(option => option.value === target.anchor)) {
+              position.appendChild(createEl(doc, 'option', { value: target.anchor }, target.label));
+            }
+            position.value = originalPosition = target.anchor;
+          }
+          if (!unsaved()) setOpen(false, false);
         });
       });
       const cancelPointer = (event) => {

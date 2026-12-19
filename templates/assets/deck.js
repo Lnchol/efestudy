@@ -435,231 +435,6 @@
     };
   }
 
-  /* --- Global Ctrl+K / `/` Search Modal (window.EFESTUDY_INDEX) --- */
-
-  function initSearch() {
-    var openBtn = document.getElementById('search-open-btn');
-    var modal = document.getElementById('search-modal');
-
-    if (!modal && !openBtn && !window.EFESTUDY_INDEX) return null;
-
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'search-modal';
-      modal.setAttribute('role', 'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-label', 'Search course index');
-      modal.innerHTML =
-        '<div class="search-dialog">' +
-        '  <div class="search-header">' +
-        '    <input id="search-input" type="search" placeholder="Search lectures, slides, Q&A..." autocomplete="off" />' +
-        '    <button type="button" id="search-close-btn" aria-label="Close search">&times;</button>' +
-        '  </div>' +
-        '  <ul id="search-results" role="listbox"></ul>' +
-        '  <div class="search-footer">' +
-        '    <span class="search-hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open</span>' +
-        '    <span id="search-count"></span>' +
-        '  </div>' +
-        '</div>';
-      document.body.appendChild(modal);
-    }
-
-    var input = modal.querySelector('#search-input');
-    var resultsEl = modal.querySelector('#search-results');
-    var countEl = modal.querySelector('#search-count');
-    if (!input || !resultsEl) return null;
-
-    var activeIndex = -1;
-    var currentMatches = [];
-    var loadingIndex = false;
-
-    function getItems() {
-      var idx = window.EFESTUDY_INDEX;
-      if (Array.isArray(idx)) return idx;
-      if (idx && Array.isArray(idx.items)) return idx.items;
-      return [];
-    }
-
-    function scoreItem(item, tokens) {
-      var title = (item.title || '').toLowerCase();
-      var snippet = (item.snippet || item.text || '').toLowerCase();
-      var fullText = (item.text || '').toLowerCase();
-      var kind = (item.kind || item.type || '').toLowerCase();
-      var tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
-      var haystack = title + ' ' + snippet + ' ' + kind + ' ' + tags + ' ' + fullText;
-      var score = 0;
-      for (var i = 0; i < tokens.length; i++) {
-        var tok = tokens[i];
-        if (haystack.indexOf(tok) === -1) return -1;
-        if (title.indexOf(tok) !== -1) score += 10;
-        if (kind.indexOf(tok) !== -1) score += 5;
-        if (tags.indexOf(tok) !== -1) score += 4;
-        if (snippet.indexOf(tok) !== -1) score += 2;
-      }
-      return score;
-    }
-
-    function renderResults(query) {
-      var items = getItems();
-      var q = (query || '').trim().toLowerCase();
-      var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
-
-      if (!items.length) {
-        currentMatches = [];
-        resultsEl.innerHTML =
-          '<li class="search-empty">' + (loadingIndex ? 'Loading search…' : 'Search index unavailable.') + '</li>';
-        if (countEl) countEl.textContent = '';
-        return;
-      }
-
-      var scored = [];
-      for (var i = 0; i < items.length; i++) {
-        if (!tokens.length) {
-          scored.push({ item: items[i], score: 1 });
-        } else {
-          var sc = scoreItem(items[i], tokens);
-          if (sc >= 0) scored.push({ item: items[i], score: sc });
-        }
-      }
-
-      if (tokens.length) {
-        scored.sort(function (a, b) {
-          return b.score - a.score;
-        });
-      }
-
-      currentMatches = scored.slice(0, 30).map(function (s) {
-        return s.item;
-      });
-      activeIndex = currentMatches.length ? 0 : -1;
-
-      if (countEl) {
-        countEl.textContent =
-          scored.length + ' result' + (scored.length === 1 ? '' : 's');
-      }
-
-      if (!currentMatches.length) {
-        resultsEl.innerHTML =
-          '<li class="search-empty">No matching entries for "' +
-          escapeHTML(query) +
-          '".</li>';
-        return;
-      }
-
-      var html = '';
-      for (var j = 0; j < currentMatches.length; j++) {
-        var it = currentMatches[j];
-        var kind = (it.kind || it.type || 'note').toLowerCase();
-        var href = it.url || '#';
-        html +=
-          '<li role="option">' +
-          '<a class="search-item' +
-          (j === activeIndex ? ' active' : '') +
-          '" href="' +
-          escapeHTML(href) +
-          '">' +
-          '<span class="search-item-head">' +
-          '<span class="search-item-title">' +
-          escapeHTML(it.title || 'Untitled') +
-          '</span>' +
-          '<span class="search-kind" data-kind="' +
-          escapeHTML(kind) +
-          '">' +
-          escapeHTML(kind) +
-          '</span>' +
-          '</span>' +
-          (it.snippet || it.text
-            ? '<span class="search-item-snippet">' +
-              escapeHTML(it.snippet || it.text) +
-              '</span>'
-            : '') +
-          '</a>' +
-          '</li>';
-      }
-      resultsEl.innerHTML = html;
-    }
-
-    function updateHighlight() {
-      var links = resultsEl.querySelectorAll('.search-item');
-      for (var i = 0; i < links.length; i++) {
-        var isAct = i === activeIndex;
-        links[i].classList.toggle('active', isAct);
-        if (isAct && typeof links[i].scrollIntoView === 'function') {
-          links[i].scrollIntoView({ block: 'nearest' });
-        }
-      }
-    }
-
-    function open() {
-      modal.hidden = false;
-      modal.classList.add('open');
-      if (!window.EFESTUDY_INDEX && !loadingIndex) {
-        loadingIndex = true;
-        var indexScript = document.createElement('script');
-        indexScript.src = 'assets/search-index.js';
-        indexScript.onload = indexScript.onerror = function () {
-          loadingIndex = false;
-          indexScript.remove();
-          if (!modal.hidden) renderResults(input.value);
-        };
-        document.head.appendChild(indexScript);
-      }
-      renderResults(input.value);
-      input.focus();
-      input.select();
-    }
-
-    function close() {
-      modal.classList.remove('open');
-      modal.hidden = true;
-      if (openBtn) openBtn.focus();
-    }
-
-    if (openBtn) openBtn.addEventListener('click', open);
-    var closeBtn = modal.querySelector('#search-close-btn');
-    if (closeBtn) closeBtn.addEventListener('click', close);
-
-    modal.addEventListener('click', function (e) {
-      if (e.target === modal) close();
-    });
-
-    input.addEventListener('input', function () {
-      renderResults(input.value);
-    });
-
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (currentMatches.length) {
-          activeIndex = (activeIndex + 1) % currentMatches.length;
-          updateHighlight();
-        }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (currentMatches.length) {
-          activeIndex =
-            (activeIndex - 1 + currentMatches.length) % currentMatches.length;
-          updateHighlight();
-        }
-      } else if (e.key === 'Enter') {
-        if (activeIndex >= 0 && currentMatches[activeIndex]) {
-          e.preventDefault();
-          var url = currentMatches[activeIndex].url;
-          close();
-          if (url) window.location.href = url;
-        }
-      }
-    });
-
-    return {
-      isOpen: function () {
-        return modal.classList.contains('open');
-      },
-      open: open,
-      close: close
-    };
-  }
-
   /* --- Slide Deck Controller, TOC Drawer & Grid Overview --- */
 
   function initPractice(gridBtn) {
@@ -839,7 +614,7 @@
       }).observe(topbar);
     }
 
-    var current = 0;
+    var current = -1;
 
     function setTocOpen(open) {
       if (!open && tocBtn && tocDrawer.contains(document.activeElement)) tocBtn.focus();
@@ -849,6 +624,10 @@
     }
 
     function setGridOpen(open) {
+      if (open && !gridThumbs.length) {
+        populateGrid();
+        gridThumbs.forEach((card, idx) => card.classList.toggle('current', idx === current));
+      }
       if (!open && gridBtn && gridOverlay.contains(document.activeElement)) gridBtn.focus();
       gridOverlay.classList.toggle('open', open);
       gridOverlay.hidden = !open;
@@ -948,7 +727,17 @@
     var gridClose = gridOverlay.querySelector('.grid-close');
     var gridThumbs = [];
 
-    if (gridList && !gridList.children.length) {
+    function populateGrid() {
+      if (gridList.children.length) {
+        gridThumbs = Array.from(gridList.querySelectorAll('.slide-thumb'));
+        gridThumbs.forEach((card, idx) => {
+          card.addEventListener('click', () => {
+            goTo(idx);
+            setGridOpen(false);
+          });
+        });
+        return;
+      }
       for (var g = 0; g < slides.length; g++) {
         (function (idx) {
           var card = document.createElement('button');
@@ -977,10 +766,6 @@
           gridThumbs.push(card);
         })(g);
       }
-    } else if (gridList) {
-      gridThumbs = Array.prototype.slice.call(
-        gridList.querySelectorAll('.slide-thumb')
-      );
     }
 
     function parseHashSlide() {
@@ -994,15 +779,25 @@
     function goTo(index, skipHash) {
       var previous = current;
       current = Math.max(0, Math.min(slides.length - 1, index));
-      var slideChanged = !skipHash && current !== previous;
+      if (previous === current) return;
+      var slideChanged = !skipHash && previous >= 0;
       if (slideChanged) {
         slides[current].style.setProperty('--slide-offset', current > previous ? '12px' : '-12px');
       }
 
-      for (var i = 0; i < slides.length; i++) {
-        slides[i].classList.toggle('active', i === current);
-        slides[i].classList.toggle('slide-enter', slideChanged && i === current);
+      if (previous < 0) {
+        // Clear initial markup, including decks opened from a deep link.
+        for (const slide of slides) slide.classList.remove('active', 'slide-enter');
+        for (const item of tocItems) item.classList.remove('active');
+      } else {
+        slides[previous].classList.remove('active', 'slide-enter');
+        tocItems[previous]?.classList.remove('active');
+        gridThumbs[previous]?.classList.remove('current');
       }
+      slides[current].classList.add('active');
+      slides[current].classList.toggle('slide-enter', slideChanged);
+      tocItems[current]?.classList.add('active');
+      gridThumbs[current]?.classList.add('current');
       slides[current].scrollTop = 0;
 
       if (counterEl) {
@@ -1017,14 +812,6 @@
 
       if (prevBtn) prevBtn.disabled = current === 0;
       if (nextBtn) nextBtn.disabled = current === slides.length - 1;
-
-      for (var j = 0; j < tocItems.length; j++) {
-        tocItems[j].classList.toggle('active', j === current);
-      }
-
-      for (var k = 0; k < gridThumbs.length; k++) {
-        gridThumbs[k].classList.toggle('current', k === current);
-      }
 
       if (!skipHash && window.history && window.history.replaceState) {
         try {
@@ -1175,183 +962,6 @@
     goTo(parseHashSlide());
   }
 
-  /* --- Hub Features: Study Checklist, Export/Reset & Live Exam Countdown --- */
-
-  function initHub() {
-    /* 1. Persistent Study Checklist ([data-check-id]) */
-    var CHECKS_KEY = 'efestudy-checks';
-    var checkNodes = Array.prototype.slice.call(
-      document.querySelectorAll('[data-check-id]')
-    );
-
-    var checksMap = storageGetJSON(CHECKS_KEY, {});
-    var progressEl =
-      document.getElementById('checklist-progress') ||
-      document.querySelector('[data-checklist-progress]') ||
-      document.querySelector('.roadmap-progress');
-
-    function resolveCheckbox(node) {
-      if (node.tagName === 'INPUT' && node.type === 'checkbox') return node;
-      return node.querySelector('input[type="checkbox"]');
-    }
-
-    function updateCheckProgress() {
-      if (!checkNodes.length) return;
-      var done = 0;
-      for (var i = 0; i < checkNodes.length; i++) {
-        var cb = resolveCheckbox(checkNodes[i]);
-        if (cb && cb.checked) done++;
-      }
-      if (progressEl) {
-        var pct = Math.round((done / checkNodes.length) * 100);
-        progressEl.textContent =
-          done + ' / ' + checkNodes.length + ' completed (' + pct + '%)';
-      }
-    }
-
-    for (var i = 0; i < checkNodes.length; i++) {
-      (function (node) {
-        var id = node.getAttribute('data-check-id');
-        var cb = resolveCheckbox(node);
-        if (!id || !cb) return;
-        var wrapper = node.closest('.study-check') || node;
-        cb.checked = !!checksMap[id];
-        wrapper.classList.toggle('checked', cb.checked);
-
-        cb.addEventListener('change', function () {
-          checksMap[id] = cb.checked;
-          wrapper.classList.toggle('checked', cb.checked);
-          storageSet(CHECKS_KEY, JSON.stringify(checksMap));
-          updateCheckProgress();
-        });
-      })(checkNodes[i]);
-    }
-    updateCheckProgress();
-
-    /* 2. Export Progress JSON (#export-progress-btn) */
-    var exportBtn = document.getElementById('export-progress-btn');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', function () {
-        var data = {};
-        try {
-          for (var k = 0; k < window.localStorage.length; k++) {
-            var key = window.localStorage.key(k);
-            if (key && key.indexOf('efestudy-') === 0) {
-              var raw = window.localStorage.getItem(key);
-              try {
-                data[key] = JSON.parse(raw);
-              } catch (_) {
-                data[key] = raw;
-              }
-            }
-          }
-        } catch (_) {
-          /* Ignore storage enumeration errors */
-        }
-
-        var payload = {
-          exportedAt: new Date().toISOString(),
-          version: 1,
-          data: data
-        };
-        var blob = new Blob([JSON.stringify(payload, null, 2)], {
-          type: 'application/json'
-        });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        var stamp = new Date().toISOString().slice(0, 10);
-        a.href = url;
-        a.download = 'efestudy-progress-' + stamp + '.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.setTimeout(function () {
-          URL.revokeObjectURL(url);
-        }, 1000);
-      });
-    }
-
-    /* 3. Reset Progress (#reset-progress-btn) */
-    var resetBtn = document.getElementById('reset-progress-btn');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', function () {
-        if (
-          !window.confirm(
-            'Reset all saved checklist and exam Q&A mastery progress?'
-          )
-        ) {
-          return;
-        }
-        try {
-          var toRemove = [];
-          for (var k = 0; k < window.localStorage.length; k++) {
-            var key = window.localStorage.key(k);
-            if (
-              key &&
-              key.indexOf('efestudy-') === 0 &&
-              key !== 'efestudy-theme' &&
-              key !== 'efestudy-focus-timer-v1' &&
-              key.indexOf('efestudy-annotations-v1:') !== 0
-            ) {
-              toRemove.push(key);
-            }
-          }
-          for (var r = 0; r < toRemove.length; r++) {
-            window.localStorage.removeItem(toRemove[r]);
-          }
-        } catch (_) {
-          /* Ignore storage errors */
-        }
-
-        checksMap = {};
-        for (var j = 0; j < checkNodes.length; j++) {
-          var cb = resolveCheckbox(checkNodes[j]);
-          var wrapper = checkNodes[j].closest('.study-check') || checkNodes[j];
-          if (cb) cb.checked = false;
-          wrapper.classList.remove('checked');
-        }
-        updateCheckProgress();
-      });
-    }
-
-    /* 4. Live Exam Countdown ([data-exam-date]) */
-    var countdownHost =
-      document.querySelector('[data-exam-date]') ||
-      document.getElementById('exam-countdown');
-    if (countdownHost) {
-      var dateStr = countdownHost.getAttribute('data-exam-date');
-      var targetEl = document.getElementById('exam-countdown') || countdownHost;
-
-      if (dateStr) {
-        var parsed = new Date(
-          dateStr.indexOf('T') === -1 ? dateStr + 'T09:00:00' : dateStr
-        );
-        if (!isNaN(parsed.getTime())) {
-          var renderCountdown = function () {
-            var now = new Date();
-            var diffMs = parsed.getTime() - now.getTime();
-            if (diffMs <= 0) {
-              var daysPast = Math.floor(Math.abs(diffMs) / 86400000);
-              targetEl.textContent =
-                daysPast === 0
-                  ? 'Exam day — good luck!'
-                  : 'Exam date passed (' + daysPast + 'd ago)';
-              return;
-            }
-            var totalMins = Math.floor(diffMs / 60000);
-            var days = Math.floor(totalMins / 1440);
-            var hours = Math.floor((totalMins % 1440) / 60);
-            var mins = totalMins % 60;
-            targetEl.textContent =
-              days + 'd ' + hours + 'h ' + mins + 'm until exam';
-          };
-          renderCountdown();
-          window.setInterval(renderCountdown, 60000);
-        }
-      }
-    }
-  }
-
   /* --- Persistent Course Main Menu Drawer (#main-menu-drawer) --- */
 
   function initMainMenu(lightboxApi, searchApi) {
@@ -1464,13 +1074,24 @@
   /* --- Bootstrap --- */
 
   function init() {
+    // Trusted HTML decks are copied verbatim and may predate the shared script.
+    if (!window.initCourseSearch && document.getElementById('search-open-btn')) {
+      const script = document.createElement('script');
+      script.src = 'assets/search.js';
+      script.onload = script.onerror = start;
+      document.head.appendChild(script);
+      return;
+    }
+    start();
+  }
+
+  function start() {
     initTheme();
     initMath();
     var lightboxApi = initLightbox();
-    var searchApi = initSearch();
+    var searchApi = window.initCourseSearch?.(escapeHTML);
     initMainMenu(lightboxApi, searchApi);
     initDeck(lightboxApi, searchApi);
-    initHub();
   }
 
   if (document.readyState === 'loading') {

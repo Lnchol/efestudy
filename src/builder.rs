@@ -1176,6 +1176,7 @@ fn render_report_page(
 fn render_qa_page(
     md_path: &Path,
     out_path: &Path,
+    course_slug: &str,
     lec_id: &str,
     kicker: &str,
     short_title: &str,
@@ -1252,7 +1253,7 @@ fn render_qa_page(
 {SEARCH_MODAL_HTML}\n\
   <div class=\"report-shell\">\n\
 {toc_html}\n\
-    <main class=\"report-main\" data-page-kind=\"qa\">\n\
+    <main class=\"report-main\" data-page-kind=\"qa\" data-progress-course=\"{course_slug}\">\n\
       <header class=\"report-header\">\n\
         <span class=\"kicker\">{}</span>\n\
         <h1>{}</h1>\n\
@@ -1381,6 +1382,7 @@ fn render_hub_page(
         "    <section id=\"study-progress\" class=\"hub-progress\" aria-label=\"Study progress checklist\">\n\
          \x20     <div class=\"hub-section-head\">\n\
          \x20       <h2>Study Progress</h2>\n\
+         \x20       <span id=\"checklist-progress\" role=\"status\"></span>\n\
          \x20       <div class=\"progress-actions\">\n\
          \x20         <button type=\"button\" id=\"export-progress-btn\" class=\"tool-btn\">Export Progress</button>\n\
          \x20         <button type=\"button\" id=\"reset-progress-btn\" class=\"tool-btn\">Reset</button>\n\
@@ -2095,6 +2097,7 @@ fn build_pack(
             let mut recs = render_qa_page(
                 &qa_src,
                 &dest,
+                &course_slug,
                 lec_id,
                 &qa_kicker,
                 &qa_short,

@@ -475,7 +475,9 @@
         return;
       }
       state = nextState;
-      render();
+      // Only the displayed second changes during a running tick.
+      var remaining = formatRemaining(state.remainingMs);
+      if (timeEl.textContent !== remaining) timeEl.textContent = remaining;
     }
 
     function handleResync(fromStorageEvent) {

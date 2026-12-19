@@ -20,8 +20,9 @@
   function storageSet(key, value) {
     try {
       window.localStorage.setItem(key, value);
+      return true;
     } catch (_) {
-      /* Ignore quota or restricted file:// storage errors */
+      return false;
     }
   }
 
@@ -459,13 +460,6 @@
         targets.push(target);
       }
       links[i].addEventListener('click', function () {
-        var heading = document.getElementById(decodeURIComponent(this.hash.slice(1)));
-        if (heading && heading.closest('.qa-card.hidden-by-filter')) {
-          var allTiers = document.querySelector('.tier-btn[data-tier="all"]');
-          if (allTiers) allTiers.click();
-          var unmastered = document.querySelector('#unmastered-btn[aria-pressed="true"]');
-          if (unmastered && heading.closest('.qa-card.hidden-by-filter')) unmastered.click();
-        }
         setContentsOpen(false);
       });
     }
@@ -568,234 +562,14 @@
     });
   }
 
-  /* --- Global Ctrl+K / `/` Search Modal (window.EFESTUDY_INDEX) --- */
-
   function initSearch() {
-    var openBtn = document.getElementById('search-open-btn');
-    var modal = document.getElementById('search-modal');
-
-    if (!modal && !openBtn && !window.EFESTUDY_INDEX) return;
-
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'search-modal';
-      modal.setAttribute('role', 'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-label', 'Search course index');
-      modal.innerHTML =
-        '<div class="search-dialog">' +
-        '  <div class="search-header">' +
-        '    <input id="search-input" type="search" placeholder="Search lectures, equations, Q&A..." autocomplete="off" />' +
-        '    <button type="button" id="search-close-btn" aria-label="Close search">&times;</button>' +
-        '  </div>' +
-        '  <ul id="search-results" role="listbox"></ul>' +
-        '  <div class="search-footer">' +
-        '    <span class="search-hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open</span>' +
-        '    <span id="search-count"></span>' +
-        '  </div>' +
-        '</div>';
-      document.body.appendChild(modal);
-    }
-
-    var input = modal.querySelector('#search-input');
-    var resultsEl = modal.querySelector('#search-results');
-    var countEl = modal.querySelector('#search-count');
-    if (!input || !resultsEl) return;
-
-    var activeIndex = -1;
-    var currentMatches = [];
-    var loadingIndex = false;
-
-    function getItems() {
-      var idx = window.EFESTUDY_INDEX;
-      if (Array.isArray(idx)) return idx;
-      if (idx && Array.isArray(idx.items)) return idx.items;
-      return [];
-    }
-
-    function scoreItem(item, tokens) {
-      var title = (item.title || '').toLowerCase();
-      var snippet = (item.snippet || item.text || '').toLowerCase();
-      var fullText = (item.text || '').toLowerCase();
-      var kind = (item.kind || item.type || '').toLowerCase();
-      var tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
-      var haystack = title + ' ' + snippet + ' ' + kind + ' ' + tags + ' ' + fullText;
-      var score = 0;
-      for (var i = 0; i < tokens.length; i++) {
-        var tok = tokens[i];
-        if (haystack.indexOf(tok) === -1) return -1;
-        if (title.indexOf(tok) !== -1) score += 10;
-        if (kind.indexOf(tok) !== -1) score += 5;
-        if (tags.indexOf(tok) !== -1) score += 4;
-        if (snippet.indexOf(tok) !== -1) score += 2;
-      }
-      return score;
-    }
-
-    function renderResults(query) {
-      var items = getItems();
-      var q = (query || '').trim().toLowerCase();
-      var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
-
-      if (!items.length) {
-        currentMatches = [];
-        resultsEl.innerHTML =
-          '<li class="search-empty">' + (loadingIndex ? 'Loading search…' : 'Search index unavailable.') + '</li>';
-        if (countEl) countEl.textContent = '';
-        return;
-      }
-
-      var scored = [];
-      for (var i = 0; i < items.length; i++) {
-        if (!tokens.length) {
-          scored.push({ item: items[i], score: 1 });
-        } else {
-          var sc = scoreItem(items[i], tokens);
-          if (sc >= 0) scored.push({ item: items[i], score: sc });
-        }
-      }
-
-      if (tokens.length) {
-        scored.sort(function (a, b) {
-          return b.score - a.score;
-        });
-      }
-
-      currentMatches = scored.slice(0, 30).map(function (s) {
-        return s.item;
-      });
-      activeIndex = currentMatches.length ? 0 : -1;
-
-      if (countEl) {
-        countEl.textContent =
-          scored.length + ' result' + (scored.length === 1 ? '' : 's');
-      }
-
-      if (!currentMatches.length) {
-        resultsEl.innerHTML =
-          '<li class="search-empty">No matching entries for "' +
-          escapeHTML(query) +
-          '".</li>';
-        return;
-      }
-
-      var html = '';
-      for (var j = 0; j < currentMatches.length; j++) {
-        var it = currentMatches[j];
-        var kind = (it.kind || it.type || 'note').toLowerCase();
-        var href = it.url || '#';
-        html +=
-          '<li role="option">' +
-          '<a class="search-item' +
-          (j === activeIndex ? ' active' : '') +
-          '" href="' +
-          escapeHTML(href) +
-          '" data-idx="' +
-          j +
-          '">' +
-          '<span class="search-item-head">' +
-          '<span class="search-item-title">' +
-          escapeHTML(it.title || 'Untitled') +
-          '</span>' +
-          '<span class="search-kind" data-kind="' +
-          escapeHTML(kind) +
-          '">' +
-          escapeHTML(kind) +
-          '</span>' +
-          '</span>' +
-          (it.snippet || it.text
-            ? '<span class="search-item-snippet">' +
-              escapeHTML(it.snippet || it.text) +
-              '</span>'
-            : '') +
-          '</a>' +
-          '</li>';
-      }
-      resultsEl.innerHTML = html;
-    }
-
-    function updateHighlight() {
-      var links = resultsEl.querySelectorAll('.search-item');
-      for (var i = 0; i < links.length; i++) {
-        var isAct = i === activeIndex;
-        links[i].classList.toggle('active', isAct);
-        if (isAct && typeof links[i].scrollIntoView === 'function') {
-          links[i].scrollIntoView({ block: 'nearest' });
-        }
-      }
-    }
-
-    function openSearch() {
-      modal.hidden = false;
-      modal.classList.add('open');
-      if (!window.EFESTUDY_INDEX && !loadingIndex) {
-        loadingIndex = true;
-        var indexScript = document.createElement('script');
-        indexScript.src = 'assets/search-index.js';
-        indexScript.onload = indexScript.onerror = function () {
-          loadingIndex = false;
-          indexScript.remove();
-          if (!modal.hidden) renderResults(input.value);
-        };
-        document.head.appendChild(indexScript);
-      }
-      renderResults(input.value);
-      input.focus();
-      input.select();
-    }
-
-    function closeSearch() {
-      modal.classList.remove('open');
-      modal.hidden = true;
-      if (openBtn) openBtn.focus();
-    }
-
-    if (openBtn) {
-      openBtn.addEventListener('click', openSearch);
-    }
-    var closeBtn = modal.querySelector('#search-close-btn');
-    if (closeBtn) closeBtn.addEventListener('click', closeSearch);
-
-    modal.addEventListener('click', function (e) {
-      if (e.target === modal) closeSearch();
-    });
-
-    input.addEventListener('input', function () {
-      renderResults(input.value);
-    });
-
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (currentMatches.length) {
-          activeIndex = (activeIndex + 1) % currentMatches.length;
-          updateHighlight();
-        }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (currentMatches.length) {
-          activeIndex =
-            (activeIndex - 1 + currentMatches.length) % currentMatches.length;
-          updateHighlight();
-        }
-      } else if (e.key === 'Enter') {
-        if (activeIndex >= 0 && currentMatches[activeIndex]) {
-          e.preventDefault();
-          var targetUrl = currentMatches[activeIndex].url;
-          closeSearch();
-          if (targetUrl) window.location.href = targetUrl;
-        }
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        closeSearch();
-      }
-    });
-
+    const search = window.initCourseSearch?.(escapeHTML);
+    if (!search) return;
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (modal.classList.contains('open')) closeSearch();
-        else openSearch();
+        if (search.isOpen()) search.close();
+        else search.open();
         return;
       }
       if (
@@ -806,16 +580,102 @@
         !isTypingTarget(document.activeElement)
       ) {
         e.preventDefault();
-        openSearch();
+        search.open();
         return;
       }
-      if (e.key === 'Escape' && modal.classList.contains('open')) {
+      if (e.key === 'Escape' && search.isOpen()) {
         var lb = document.getElementById('img-lightbox');
         if (!lb || !lb.classList.contains('open')) {
-          closeSearch();
+          search.close();
         }
       }
     });
+  }
+
+  function progressKey(kind) {
+    const main = document.querySelector('main');
+    const course = main?.dataset.progressCourse || main?.dataset.courseId;
+    return 'efestudy-' + kind + (course ? ':' + course : '');
+  }
+
+  function initHub() {
+    const hub = document.querySelector('.hub-main');
+    if (!hub) return;
+    const checksKey = progressKey('checks');
+    const masteryKey = progressKey('mastery');
+    const boxes = Array.from(hub.querySelectorAll('input[data-check-id]'));
+    const counter = document.getElementById('checklist-progress');
+    let checks = storageGetJSON(checksKey, {}) || {};
+
+    function updateProgress() {
+      const completed = boxes.filter(box => box.checked).length;
+      if (counter) counter.textContent = completed + ' / ' + boxes.length + ' completed';
+    }
+
+    for (const box of boxes) {
+      const id = box.dataset.checkId;
+      box.checked = checks[id] === true;
+      box.addEventListener('change', () => {
+        checks = storageGetJSON(checksKey, checks) || {};
+        checks[id] = box.checked;
+        updateProgress();
+        if (!storageSet(checksKey, JSON.stringify(checks)) && counter) {
+          counter.textContent += ' · Browser storage unavailable';
+        }
+      });
+    }
+    updateProgress();
+    window.addEventListener('storage', event => {
+      if (event.key !== checksKey && event.key !== null) return;
+      checks = storageGetJSON(checksKey, {}) || {};
+      for (const box of boxes) box.checked = checks[box.dataset.checkId] === true;
+      updateProgress();
+    });
+
+    document.getElementById('export-progress-btn')?.addEventListener('click', () => {
+      // Only include this course's checklist and mastery, never notes or credentials.
+      const data = { [checksKey]: checks, [masteryKey]: storageGetJSON(masteryKey, {}) };
+      const payload = { exportedAt: new Date().toISOString(), version: 1, data };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'efestudy-progress-' + hub.dataset.courseId + '.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+
+    document.getElementById('reset-progress-btn')?.addEventListener('click', () => {
+      if (!window.confirm('Reset this course’s checklist and exam mastery in this browser?')) return;
+      if (!storageSet(masteryKey, '{}') || !storageSet(checksKey, '{}')) {
+        if (counter) counter.textContent = 'Could not finish resetting progress. Reload to check.';
+        return;
+      }
+      checks = {};
+      for (const box of boxes) box.checked = false;
+      updateProgress();
+    });
+
+    const exam = hub.querySelector('[data-exam-date]');
+    const date = exam?.dataset.examDate;
+    if (!date) return;
+    const deadline = new Date(date.includes('T') ? date : date + 'T09:00:00').getTime();
+    if (!Number.isFinite(deadline)) return;
+    const countdown = document.createElement('span');
+    exam.appendChild(countdown);
+    function tick() {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        countdown.textContent = '';
+        return;
+      }
+      const minutes = Math.ceil(remaining / 60000);
+      countdown.textContent = ' · ' + Math.floor(minutes / 1440) + 'd ' +
+        Math.floor(minutes / 60) % 24 + 'h ' + minutes % 60 + 'm remaining';
+      window.setTimeout(tick, Math.min(60000, remaining));
+    }
+    tick();
   }
 
   /* --- Upgraded Exam Q&A Controller (.qa-card) --- */
@@ -826,10 +686,10 @@
     );
     if (!cards.length) return;
 
-    var STORAGE_KEY = 'efestudy-mastery';
+    var STORAGE_KEY = progressKey('mastery');
     var pagePrefix =
       window.location.pathname.split('/').pop() || 'report';
-    var masteryMap = storageGetJSON(STORAGE_KEY, {});
+    var masteryMap = storageGetJSON(STORAGE_KEY, {}) || {};
 
     var tierBtns = Array.prototype.slice.call(
       document.querySelectorAll('.tier-btn')
@@ -842,8 +702,21 @@
 
     var activeTier = 'all';
     var unmasteredOnly = false;
-    var allRevealed = false;
     var lastShuffledCard = null;
+
+    // Reveal filtered destinations before the browser follows a local fragment.
+    document.addEventListener('click', event => {
+      const link = event.target.closest('.report-toc a, #search-results a');
+      if (!link || link.pathname !== location.pathname || !link.hash ||
+          event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+      const card = heading?.closest('.qa-card.hidden-by-filter');
+      if (!card) return;
+      if (activeTier !== 'all' && card.dataset.tier !== activeTier) {
+        document.querySelector('.tier-btn[data-tier="all"]')?.click();
+      }
+      if (unmasteredOnly && card.classList.contains('hidden-by-filter')) unmasteredBtn.click();
+    });
 
     var shuffleBanner = document.getElementById('shuffle-banner');
     if (!shuffleBanner && toolbar && toolbar.parentNode) {
@@ -877,6 +750,17 @@
       }
     }
 
+    function updateRevealAction() {
+      const visible = cards.filter(card => !card.classList.contains('hidden-by-filter'));
+      const allOpen = visible.length > 0 && visible.every(card => card.querySelector('.qa-body.open'));
+      if (revealAllBtn) {
+        revealAllBtn.disabled = !visible.length;
+        revealAllBtn.textContent = allOpen ? 'Hide All' : 'Reveal All';
+      }
+      if (shuffleBtn) shuffleBtn.disabled = !visible.length;
+      return allOpen;
+    }
+
     function updateCounter() {
       var masteredCount = 0;
       for (var i = 0; i < cards.length; i++) {
@@ -899,6 +783,48 @@
         var masteryMatch = !unmasteredOnly || !isMastered;
         card.classList.toggle('hidden-by-filter', !(tierMatch && masteryMatch));
       }
+      if (lastShuffledCard?.classList.contains('hidden-by-filter')) clearShuffleHighlight();
+      updateRevealAction();
+    }
+
+    function restoreMastery() {
+      masteryMap = storageGetJSON(STORAGE_KEY, {}) || {};
+      cards.forEach((card, index) => {
+        const checked = masteryMap[cardKey(card, index)] === true;
+        const box = card.querySelector('.mastery-check input');
+        if (box) box.checked = checked;
+        card.classList.toggle('mastered', checked);
+      });
+      updateCounter();
+      applyFilters();
+    }
+
+    window.addEventListener('storage', event => {
+      if (event.key === STORAGE_KEY || event.key === null) restoreMastery();
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) restoreMastery();
+    });
+
+    // Older packs reused question IDs across courses. Let the student decide
+    // whether those unscoped marks belong to this lesson.
+    const legacy = storageGetJSON('efestudy-mastery', {}) || {};
+    const legacyKeys = cards.map(cardKey).filter(key => legacy[key] === true);
+    if (toolbar && STORAGE_KEY !== 'efestudy-mastery' && legacyKeys.length &&
+        !legacyKeys.some(key => key in masteryMap) && storageGet(STORAGE_KEY, null) !== '{}') {
+      const copy = document.createElement('button');
+      copy.className = 'tool-btn';
+      copy.textContent = 'Import older marks (' + legacyKeys.length + ')';
+      copy.onclick = () => {
+        if (!window.confirm('Older marks have no course name. Copy matching question numbers into this lesson?')) return;
+        const next = storageGetJSON(STORAGE_KEY, {}) || {};
+        for (const key of legacyKeys) if (!(key in next)) next[key] = true;
+        if (storageSet(STORAGE_KEY, JSON.stringify(next))) {
+          restoreMastery();
+          copy.remove();
+        }
+      };
+      toolbar.appendChild(copy);
     }
 
     for (var i = 0; i < cards.length; i++) {
@@ -906,10 +832,8 @@
         var key = cardKey(card, idx);
         var cb = card.querySelector('.mastery-check input');
         if (cb) {
-          var checked = !!masteryMap[key];
-          cb.checked = checked;
-          card.classList.toggle('mastered', checked);
           cb.addEventListener('change', function () {
+            masteryMap = storageGetJSON(STORAGE_KEY, masteryMap) || {};
             masteryMap[key] = cb.checked;
             card.classList.toggle('mastered', cb.checked);
             storageSet(STORAGE_KEY, JSON.stringify(masteryMap));
@@ -924,6 +848,7 @@
           revBtn.addEventListener('click', function () {
             var open = !body.classList.contains('open');
             setCardBodyOpen(card, open);
+            updateRevealAction();
           });
         }
       })(cards[i], i);
@@ -957,13 +882,13 @@
 
     if (revealAllBtn) {
       revealAllBtn.addEventListener('click', function () {
-        allRevealed = !allRevealed;
+        const reveal = !updateRevealAction();
         for (var j = 0; j < cards.length; j++) {
           if (!cards[j].classList.contains('hidden-by-filter')) {
-            setCardBodyOpen(cards[j], allRevealed);
+            setCardBodyOpen(cards[j], reveal);
           }
         }
-        revealAllBtn.textContent = allRevealed ? 'Hide All' : 'Reveal All';
+        updateRevealAction();
       });
     }
 
@@ -1000,6 +925,7 @@
       }
 
       setCardBodyOpen(picked, false);
+      updateRevealAction();
       picked.classList.add('shuffle-highlight');
       lastShuffledCard = picked;
 
@@ -1031,8 +957,7 @@
       if (exitBtn) exitBtn.addEventListener('click', clearShuffleHighlight);
     }
 
-    updateCounter();
-    applyFilters();
+    restoreMastery();
   }
 
   /* --- Built-in Generic Interactive Physics Widgets ([data-widget]) --- */
@@ -1359,6 +1284,7 @@
     initLightbox();
     initSearch();
     initReportQuiz();
+    initHub();
     initQA();
     initWidgets();
   }
