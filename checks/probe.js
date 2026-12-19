@@ -50,6 +50,18 @@ function checkPencilNotes() {
   open.click();
   const panel = document.querySelector('.annot-ink-panel');
   const canvas = panel.querySelector('canvas');
+  for (const control of document.querySelectorAll('.annot-bar [data-icon], .annot-ink-toolbar [data-icon]')) {
+    const rect = control.getBoundingClientRect();
+    if (!control.querySelector('svg path') || !control.getAttribute('aria-label') ||
+        rect.width < 44 || rect.height < 44) throw new Error('inaccessible writing tool');
+  }
+  const styles = panel.querySelector('[aria-controls="annot-ink-style"]');
+  const more = panel.querySelector('[aria-controls="annot-ink-more"]');
+  more.click();
+  if (panel.querySelector('#annot-ink-more').hidden) throw new Error('missing extra writing tools');
+  styles.click();
+  if (!panel.querySelector('#annot-ink-more').hidden || panel.querySelector('#annot-ink-style').hidden)
+    throw new Error('writing tool panels overlap');
   const previous = localStorage.getItem(key);
   const button = label => Array.from(panel.querySelectorAll('button')).find(el => el.textContent === label);
   const stored = () => JSON.parse(localStorage.getItem(key)).ink.strokes;
@@ -282,6 +294,17 @@ addEventListener('load', async () => {
     if (innerWidth === 820 && location.pathname.endsWith('/L1_Slides.html')) checkSlideNoteRecovery();
     if (location.pathname.endsWith('/L3_Slides.html')) checkDeckPractice();
     checkStudyControls();
+    const menu = document.getElementById('main-menu-btn');
+    if (menu) {
+      menu.click();
+      const drawer = document.getElementById('main-menu-drawer');
+      for (const action of drawer.querySelectorAll('.main-menu-quick > *, .main-menu-mode, .main-menu-close')) {
+        const rect = action.getBoundingClientRect();
+        if (!action.querySelector('svg path[d]') || !action.getAttribute('aria-label') ||
+            rect.width < 44 || rect.height < 44) throw new Error('inaccessible menu action ' + action.textContent);
+      }
+      drawer.querySelector('#main-menu-close-btn').click();
+    }
     const reveal = document.querySelector('.reveal-btn, .qa-reveal-btn');
     if (!reveal && location.pathname.endsWith('/L3_Slides.html')) issues.push('missing answer reveal');
     if (reveal) {

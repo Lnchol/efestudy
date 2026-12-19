@@ -1040,7 +1040,7 @@ details.explain > :not(summary) {
   }
 }
 
-@media screen and (any-pointer: coarse) and (max-width: 680px) {
+@media screen and (any-pointer: coarse) and (max-width: 479px) {
   .deck-page {
     --study-tools-height: 9rem;
   }

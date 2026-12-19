@@ -38,7 +38,7 @@ pub const MENU_TOGGLE_BTN_HTML: &str = "\
 <button type=\"button\" id=\"main-menu-btn\" class=\"menu-toggle-btn\" aria-expanded=\"false\" aria-controls=\"main-menu-drawer\" aria-label=\"Open main menu\">\
 <svg class=\"menu-toggle-icon\" viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" aria-hidden=\"true\" focusable=\"false\">\
 <path d=\"M2.5 4h11M2.5 8h11M2.5 12h7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path>\
-</svg><span>Menu</span></button>";
+</svg></button>";
 
 pub fn slugify_id(value: &str, fallback: &str) -> String {
     let mut out = String::new();
@@ -603,6 +603,11 @@ pub(crate) fn compile_slides_markdown_for_course(
     let lesson_id = format!("{resolved_course}:{lec_id}:slides");
     let slide_digest = content_hash(md_text);
 
+    let standalone_theme = if !menu_html.contains("id=\"theme-toggle\"") {
+        r#"<button type="button" id="theme-toggle" aria-pressed="false">Dark Mode</button>"#
+    } else {
+        ""
+    };
     let full_html = format!(
         "<!DOCTYPE html>\n\
 <html lang=\"en\">\n\
@@ -619,13 +624,12 @@ pub(crate) fn compile_slides_markdown_for_course(
   <header class=\"topbar\">\n\
     <div class=\"topbar-left\">\n\
       {MENU_TOGGLE_BTN_HTML}\n\
-      <a href=\"index.html\" class=\"brand-link\" aria-label=\"efestudy course hub\">{BRAND_LOGO_SVG}</a>\n\
-      <a href=\"index.html\" class=\"back-link\">&larr; efestudy</a>{report_link}\n\
+      <a href=\"index.html\" class=\"back-link\">{BRAND_LOGO_SVG}efestudy</a>{report_link}\n\
       <span class=\"deck-title\">{}</span>\n\
     </div>\n\
     <div class=\"topbar-right\">\n\
       <button type=\"button\" id=\"search-open-btn\" aria-label=\"Search course\">Search</button>\n\
-      <button type=\"button\" id=\"theme-toggle\" aria-pressed=\"false\">Dark Mode</button>\n\
+      {standalone_theme}\n\
       <span id=\"slide-counter\" aria-live=\"polite\">1 / {total}</span>\n\
       <button type=\"button\" id=\"grid-btn\" aria-expanded=\"false\" aria-controls=\"slide-grid-overlay\">Grid</button>\n\
       <button type=\"button\" id=\"toc-btn\" aria-expanded=\"false\" aria-controls=\"toc-drawer\">Contents</button>\n\
@@ -642,7 +646,6 @@ pub(crate) fn compile_slides_markdown_for_course(
 \n\
   <footer class=\"controls\">\n\
     <button type=\"button\" id=\"prev-btn\">&larr; Previous</button>\n\
-    <span class=\"key-hint\">&larr; / &rarr; &middot; M menu &middot; T contents &middot; G grid &middot; Ctrl+K search</span>\n\
     <button type=\"button\" id=\"next-btn\">Next &rarr;</button>\n\
   </footer>\n\
 </body>\n\

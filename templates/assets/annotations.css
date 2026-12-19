@@ -86,16 +86,16 @@ main.report-main[data-page-kind="report"] {
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: 1px;
   min-width: 0;
   max-width: 100%;
-  padding: 0.32rem 0.45rem 0.32rem 0.32rem;
+  padding: 3px;
   border-radius: 9999px;
   background: var(--annot-glass-bg);
   border: 1px solid var(--annot-glass-rim);
   outline: 1px solid var(--annot-glass-border);
   outline-offset: -2px;
-  box-shadow: var(--annot-glass-shadow);
+  box-shadow: inset 0 1px 0 var(--annot-glass-border), 0 3px 12px #17222c12;
   -webkit-backdrop-filter: blur(22px) saturate(185%);
   backdrop-filter: blur(22px) saturate(185%);
 }
@@ -279,15 +279,26 @@ main.report-main[data-page-kind="report"] {
 }
 
 .annot-status {
+  position: absolute;
+  bottom: calc(100% + .5rem);
+  left: 0;
+  padding: .4rem .7rem;
+  border-radius: .75rem;
+  background: var(--surface, var(--annot-glass-bg));
+  box-shadow: var(--annot-glass-shadow);
+  pointer-events: none;
+  width: max-content;
   font-size: 0.78rem;
   color: var(--ink-muted, #5A6472);
-  padding-right: 0.25rem;
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
 }
+
+.annot-dock--right .annot-status { left: auto; right: 0; }
+.annot-dock--top .annot-status { bottom: auto; top: calc(100% + .5rem); }
 
 .annot-status:empty {
   display: none;
@@ -1104,6 +1115,112 @@ body.annot-expanded-lock {
   outline-offset: 2px;
 }
 
+/* The glass belongs to the toolbar. Only selected tools get a filled circle. */
+.annot-root .annot-btn[data-icon] {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-secondary, var(--ink, #364152));
+}
+
+.annot-btn[data-icon] svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.annot-btn[data-icon="more"] svg { stroke-width: 3.5; }
+.annot-root .annot-btn[data-icon]:is([aria-pressed="true"], [aria-expanded="true"], :active, :focus-visible),
+.annot-root .annot-btn[data-icon="done"] {
+  background: var(--accent-soft, #2563eb19);
+  color: var(--accent, #1d4ed8);
+}
+
+.annot-btn[data-has-ink="true"]::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  bottom: 4px;
+  background: var(--accent, #1d4ed8);
+}
+
+.annot-icon-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.annot-bar .annot-drag-handle {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.annot-ink-toolbar, .annot-controls {
+  gap: 2px;
+}
+
+.annot-ink-toolbar {
+  justify-content: center;
+  padding-bottom: .4rem;
+  border-bottom: 1px solid var(--annot-glass-rim);
+  margin-bottom: .25rem;
+}
+
+.annot-ink-options {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+  padding: .2rem 0 .45rem;
+}
+
+.annot-ink-options .annot-swatch {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+  font-size: 0;
+}
+
+.annot-ink-options .annot-swatch::before { width: 18px; height: 18px; }
+.annot-ink-options .annot-swatch[aria-pressed="true"] { border-width: 2px; }
+
+.annot-tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+
+.annot-root .annot-ink-panel, .annot-bar, .annot-controls {
+  background-color: color-mix(in srgb, var(--annot-glass-bg) 24%, var(--annot-canvas-bg));
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .annot-root .annot-ink-panel, .annot-bar, .annot-controls {
+    background-color: var(--annot-canvas-bg);
+  }
+}
+
 /* --- Print Styles --- */
 
 @media print {
@@ -1136,4 +1253,70 @@ body.annot-expanded-lock {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+}
+
+/* Shared navigation icons retain their full names for assistive technology. */
+:is(.main-menu-drawer, .course-heading, .course-card-links) [data-icon],
+.semester-menu[data-icon], .semester-manage-btn[data-icon] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  box-sizing: border-box;
+}
+:is(.semester-menu, .semester-manage-btn, .main-menu-drawer *, .course-heading *, .course-mini-link)[data-icon] > svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.course-heading .action[data-icon]:not([data-icon="search"]),
+.course-card-links .course-mini-link[data-icon="markup"] { padding-inline: .85rem; }
+:is(.course-heading .action:not([data-icon="search"]), .course-card-links [data-icon="markup"], .main-menu-quick) .annot-icon-label {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.main-menu-drawer .main-menu-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+  gap: 4px;
+}
+.main-menu-drawer .main-menu-quick > :is(#theme-toggle, #print-btn, [data-icon]) {
+  height: auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  font-size: 11px;
+  line-height: 1.25;
+  border-radius: 13px;
+  box-shadow: none;
+}
+.main-menu-drawer .main-menu-body { background: color-mix(in srgb, var(--surface) 66%, transparent); }
+.main-menu-drawer .main-menu-lectures { gap: 0; }
+.main-menu-lectures .main-menu-lecture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: .55rem 0;
+}
+.main-menu-lecture .main-menu-lecture-head { margin: 0; }
+.main-menu-lecture .main-menu-lecture-title { overflow-wrap: anywhere; }
+.main-menu-lecture .main-menu-modes { gap: 2px; }
+.main-menu-lecture .main-menu-mode[data-icon]:not(.is-current):not(:hover) {
+  background: transparent;
+  border-color: transparent;
 }

@@ -760,7 +760,12 @@ struct CourseNavMenu {
     lectures: Vec<NavLecture>,
 }
 
-fn render_main_menu_drawer(nav: &CourseNavMenu, current_page: &str) -> String {
+fn render_main_menu_drawer(nav: &CourseNavMenu, current_page: &str, printable: bool) -> String {
+    let print_action = if printable {
+        r#"<button type="button" id="print-btn">Print / PDF</button>"#
+    } else {
+        ""
+    };
     let course_title = if nav.course_title.is_empty() {
         "Course Study Hub"
     } else {
@@ -861,6 +866,7 @@ fn render_main_menu_drawer(nav: &CourseNavMenu, current_page: &str) -> String {
          \x20       <a href=\"index.html\" class=\"main-menu-quick-link{hub_current}\">Course Hub</a>\n\
          \x20       <a href=\"index.html#study-progress\" class=\"main-menu-quick-link\">Progress</a>\n\
          \x20       <button type=\"button\" id=\"main-menu-search-btn\" class=\"main-menu-quick-link main-menu-search-trigger\">Search</button>\n\
+         \x20     <button type=\"button\" id=\"theme-toggle\" aria-pressed=\"false\">Dark Mode</button>{print_action}\n\
          \x20     </div>\n\
          {primer_html}{lectures_html}\x20   </nav>\n\
          \x20 </aside>",
@@ -905,8 +911,7 @@ fn build_topbar(
         "  <header class=\"report-topbar\">\n\
          \x20   <div class=\"topbar-left\">\n\
          \x20     {MENU_TOGGLE_BTN_HTML}\n\
-         \x20     <a href=\"index.html\" class=\"brand-link\" aria-label=\"efestudy course hub\">{BRAND_LOGO_SVG}</a>\n\
-         \x20     <a href=\"index.html\" class=\"back-link\">&larr; efestudy</a>\n\
+         \x20     <a href=\"index.html\" class=\"back-link\">{BRAND_LOGO_SVG}efestudy</a>\n\
          \x20     <span class=\"topbar-title\">{}</span>\n\
          \x20   </div>\n\
          \x20   <div class=\"topbar-right\">\n\
@@ -915,8 +920,6 @@ fn build_topbar(
          \x20     </nav>\n\
          \x20     <button type=\"button\" id=\"search-open-btn\" aria-label=\"Search course\">Search</button>\n\
          \x20     <button type=\"button\" id=\"toc-mobile-btn\" aria-expanded=\"false\" aria-controls=\"report-toc\">Contents</button>\n\
-         \x20     <button type=\"button\" id=\"theme-toggle\" aria-pressed=\"false\">Dark Mode</button>\n\
-         \x20     <button type=\"button\" id=\"print-btn\">Print / PDF</button>\n\
          \x20   </div>\n\
          \x20 </header>",
         html_escape(short_title)
@@ -1121,7 +1124,7 @@ fn render_report_page(
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("report.html");
-    let menu_html = render_main_menu_drawer(nav_menu, filename);
+    let menu_html = render_main_menu_drawer(nav_menu, filename, true);
 
     let page = format!(
         "<!DOCTYPE html>\n\
@@ -1234,7 +1237,7 @@ fn render_qa_page(
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("qa.html");
-    let menu_html = render_main_menu_drawer(nav_menu, filename);
+    let menu_html = render_main_menu_drawer(nav_menu, filename, true);
 
     let page = format!(
         "<!DOCTYPE html>\n\
@@ -1564,7 +1567,7 @@ fn render_hub_page(
         "      <div class=\"hub-hero-meta\">\n{}\n      </div>",
         hero_pills.join("\n")
     );
-    let menu_html = render_main_menu_drawer(nav_menu, "index.html");
+    let menu_html = render_main_menu_drawer(nav_menu, "index.html", false);
 
     let code_badge = if course_code.is_empty() {
         String::new()
@@ -1587,26 +1590,6 @@ fn render_hub_page(
     } else {
         ""
     };
-    let has_preview = ["deploy-preview.css", "deploy-preview.js", "deploy-preview-loader.js"]
-        .iter()
-        .all(|f| out_dir.join("assets").join(f).is_file());
-    let preview_head = if has_preview {
-        "  <script defer src=\"assets/deploy-preview-loader.js\"></script>"
-    } else {
-        ""
-    };
-    let preview_section = if has_preview {
-        "    <section class=\"deploy-preview\" id=\"deploy-preview\" aria-labelledby=\"deploy-title\">\n\
-         \x20     <div>\n\
-         \x20       <h2 id=\"deploy-title\">Deployment preview</h2>\n\
-         \x20       <p id=\"deployment-preview-description\">Try the button states locally. This preview does not publish the site.</p>\n\
-         \x20     </div>\n\
-         \x20     <div data-deploy-preview></div>\n\
-         \x20   </section>"
-    } else {
-        ""
-    };
-
     let hub_html = format!(
         "<!DOCTYPE html>\n\
 <html lang=\"en\">\n\
@@ -1618,13 +1601,11 @@ fn render_hub_page(
 {report_head}\n\
 {ANNOTATION_HEAD_ASSETS}\n\
 {hub_style}\n\
-{preview_head}\n\
 </head>\n\
 <body class=\"hub-page\">\n\
   <header class=\"report-topbar\">\n\
     <div class=\"topbar-left\">\n\
       {MENU_TOGGLE_BTN_HTML}\n\
-      <a class=\"brand-link\" href=\"index.html\" aria-label=\"efestudy course hub\">{BRAND_LOGO_SVG}</a>\n\
       <a class=\"hub-wordmark\" href=\"index.html\">efestudy</a>\n\
     </div>\n\
     <div class=\"topbar-right\">\n\
@@ -1632,7 +1613,6 @@ fn render_hub_page(
         {hub_nav_html}\n\
       </nav>\n\
       <button type=\"button\" id=\"search-open-btn\" aria-label=\"Search course\">Search</button>\n\
-      <button type=\"button\" id=\"theme-toggle\" aria-pressed=\"false\">Dark Mode</button>\n\
     </div>\n\
   </header>\n\
 {menu_html}\n\
@@ -1652,7 +1632,6 @@ fn render_hub_page(
     </section>\n\
 {cross_course_section}\n\
 {checklist_html}\n\
-{preview_section}\n\
   </main>\n\
 </body>\n\
 </html>\n",
@@ -2126,7 +2105,7 @@ fn build_pack(
             if is_md {
                 let md_text = fs::read_to_string(&slides_src)
                     .map_err(|e| format!("Failed to read {}: {}", slides_src.display(), e))?;
-                let slide_menu_html = render_main_menu_drawer(&nav_menu, &slides_out);
+                let slide_menu_html = render_main_menu_drawer(&nav_menu, &slides_out, false);
                 let (slide_html, slide_recs) = compile_slides_markdown_for_course(
                     &md_text,
                     lec_id,

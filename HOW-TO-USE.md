@@ -2,7 +2,7 @@
 
 This guide covers setting up a study hub, writing weekly lessons and lab reports, and using the oral exam drills.
 
-The semester homepage uses Liquid Glass for **Browse courses** and the **Pomodoro session** card. The **Deployment preview** runs the button sequence locally. To rebuild the glass assets after editing their wrapper, run `npm ci --prefix ui/deploy-preview` and `npm run build --prefix ui/deploy-preview`. The Rust build copies the prebuilt assets.
+The study pages use glass navigation controls. Open the menu for the light or dark theme and, on reports, **Print / PDF**. The deployment demo is kept separately in `ui/deploy-preview`.
 
 ## Regular Course workflow
 
@@ -106,6 +106,12 @@ not restrict access on a host.
   one. Validate that same directory. Never add files after validation.
 
 ### iPad Safari preview
+
+On a lesson or slide, the floating glass toolbar has three shortcuts. The pencil
+opens handwriting, the lined pencil opens markup, and the folded note opens
+**Course notes**. Drag the dotted grip to move the toolbar. On the writing sheet,
+use the sliders for color and thickness, **…** for paper, finger drawing and
+export, and the checkmark to close. The stopwatch starts a 25-minute session.
 
 Open **Course notes** from a lesson, write a note, then save it as a yellow
 card. Drag the card's move handle onto the relevant text or figure, or select

@@ -502,9 +502,9 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  height: 34px;
-  padding: 0 0.78rem;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid var(--lg-border);
   border-radius: 9999px;
   background: var(--lg-bg);
@@ -535,8 +535,8 @@ button {
 }
 
 .menu-toggle-icon {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   flex: 0 0 auto;
   display: block;
 }

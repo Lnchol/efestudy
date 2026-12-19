@@ -1353,6 +1353,95 @@
     };
   }
 
+  // Shared 24px line icons. Keep the text as the accessible name and fallback.
+  const toolPaths = {
+    home: 'M3 10 12 3l9 7v11h-7v-7h-4v7H3z',
+    book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+    slides: 'M3 4h18v13H3z M12 17v4M8 21h8M7 9h10M7 12h6',
+    search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0 M16 16l5 5',
+    progress: 'M4 20v-6M12 20V9M20 20V4',
+    print: 'M6 8V3h12v5 M6 17H2V8h20v9h-4M6 14h12v7H6z M17 11h1',
+    moon: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11z',
+    sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+    sources: 'M3 6V4h7l2 3h9v13H3z',
+    pencil: 'M4 16 16.5 3.5a2.8 2.8 0 0 1 4 4L8 20l-5 1z M14.5 5.5l4 4 M13 21h8',
+    markup: 'M4 4h16M4 9h11M4 14h6M4 19h4 M12 17l7-7 3 3-7 7-4 1z',
+    sticky: 'M14 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8z M14 21v-5a2 2 0 0 1 2-2h5 M7 8h10M7 12h5',
+    marker: 'M5 14 16 3l5 5-11 11z M6 15l-3 5h6l1-1 M12 7l5 5 M13 21h8',
+    underline: 'M6 3v8a6 6 0 0 0 12 0V3 M4 21h16',
+    star: 'M12 3l3 6 6.5 1-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 10 9 9z',
+    eraser: 'M3 14 14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21H7l-4-4a2 2 0 0 1 0-3z M8 9l7 7 M10 21h11',
+    select: 'M3 8V5a2 2 0 0 1 2-2h3 M12 3h4 M20 4q1 0 1 2v3 M3 12v4 M4 20q0 1 2 1h3 M12 11l9 4-4 2-2 4z',
+    undo: 'M9 5 3 11l6 6 M3 11h11a6 6 0 0 1 6 6v2',
+    redo: 'M15 5l6 6-6 6 M21 11H10a6 6 0 0 0-6 6v2',
+    eye: 'M2 12Q12-3 22 12 12 27 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
+    more: 'M5 12h.2M12 12h.2M19 12h.2',
+    style: 'M3 7h3m6 0h9M3 17h9m6 0h3 M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    up: 'M4 4h16 M12 21V9m-6 6 6-6 6 6',
+    down: 'M4 20h16 M12 3v12m-6-6 6 6 6-6',
+    expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
+    compact: 'M4 10h6V4M14 4v6h6M20 14h-6v6M10 20v-6H4',
+    done: 'M4 12l5 5L20 6',
+    close: 'M6 6l12 12M18 6 6 18'
+  };
+
+  function toolIcon(button, icon, label) {
+    const doc = button.ownerDocument;
+    const name = label || button.getAttribute('aria-label') || button.textContent;
+    if (!doc?.createElementNS) {
+      button.textContent = name;
+      return;
+    }
+    if (button.dataset.icon === icon && button.title === name) return;
+    button.title = name;
+    button.setAttribute('aria-label', name);
+    button.dataset.icon = icon;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = doc.createElementNS(ns, 'path');
+    path.setAttribute('d', toolPaths[icon]);
+    svg.appendChild(path);
+    button.replaceChildren(svg, createEl(doc, 'span', { class: 'annot-icon-label' }, name));
+  }
+
+  function navigationIcons(doc) {
+    if (!doc.createElementNS) return;
+    const icons = new Map([
+      ['Home', 'home'], ['Close', 'close'], ['Course Hub', 'book'], ['Progress', 'progress'],
+      ['Search', 'search'], ['Course search', 'search'], ['Print / PDF', 'print'],
+      ['Exam Q&A', 'markup'], ['Report', 'book'], ['Slides', 'slides'], ['Fundamentals primer', 'book'],
+      ['Source references', 'sources'], ['Exam Prep', 'markup']
+    ]);
+    const short = { 'Fundamentals primer': 'Primer', 'Source references': 'Sources', 'Course Hub': 'Course', 'Print / PDF': 'Print' };
+    doc.querySelectorAll('.semester-menu, .course-heading .action, .course-mini-link, .main-menu-close, .main-menu-quick > :not(#theme-toggle), .main-menu-modes a').forEach(button => {
+      const name = button.textContent.trim();
+      if (!icons.has(name)) return;
+      toolIcon(button, icons.get(name), name);
+      if (short[name]) button.lastChild.textContent = short[name];
+    });
+    const manage = doc.querySelector('.semester-manage-btn');
+    if (manage) {
+      const syncManage = () => {
+        const active = manage.getAttribute('aria-pressed') === 'true';
+        toolIcon(manage, active ? 'done' : 'style', active ? 'Done' : 'Manage');
+      };
+      syncManage();
+      manage.addEventListener('click', syncManage);
+    }
+    const theme = doc.querySelector('.main-menu-quick #theme-toggle');
+    if (theme) {
+      const sync = () => {
+        const dark = theme.getAttribute('aria-pressed') === 'true';
+        toolIcon(theme, dark ? 'sun' : 'moon', dark ? 'Light' : 'Dark');
+      };
+      sync();
+      new MutationObserver(sync).observe(theme, { attributes: true, attributeFilter: ['aria-pressed'] });
+    }
+  }
+
   /* --- Course Sticky Notes --- */
 
   function stickyTargets(main, blocks) {
@@ -1391,9 +1480,11 @@
         !location.pathname.endsWith('/index.html')) {
       // Some browsers assign a different localStorage area to every file URL.
       // Use the canonical course hub in every offline entry point.
-      placement.appendChild(createEl(doc, 'a', {
+      const link = createEl(doc, 'a', {
         href: 'index.html' + hubHash, class: 'annot-btn annot-course-notes-toggle'
-      }, 'Course notes'));
+      }, 'Course notes');
+      if ((placement.classList.contains('annot-bar') || placement.classList.contains('actions'))) toolIcon(link, 'sticky');
+      placement.appendChild(link);
       return null;
     }
 
@@ -1421,6 +1512,8 @@
     const header = createEl(doc, 'div', { class: 'annot-course-note-actions' });
     const title = createEl(doc, 'h2', { id: 'annot-course-notes-title' }, 'Course notes');
     const close = button('Close', { 'aria-label': 'Close course notes' });
+    toolIcon(close, 'close');
+    if ((placement.classList.contains('annot-bar') || placement.classList.contains('actions'))) toolIcon(toggle, 'sticky');
     append(header, title, close);
 
     const scope = createEl(doc, 'div', {
@@ -2001,6 +2094,7 @@
     if (!main) return null;
     if (main.getAttribute('data-annot-initialized') === '1') return null;
     main.setAttribute('data-annot-initialized', '1');
+    navigationIcons(doc);
     const isSlides = main.getAttribute('data-page-kind') === 'slides';
 
     const storage = opts.storage || (function () {
@@ -2144,13 +2238,6 @@
       'aria-controls': 'annot-controls'
     }, 'Notes & Marks');
 
-    const quickHideBtn = createEl(doc, 'button', {
-      'type': 'button',
-      'class': 'annot-btn annot-btn--subtle',
-      'aria-pressed': record.hidden ? 'true' : 'false',
-      'hidden': true
-    }, record.hidden ? 'Show marks' : 'Hide marks');
-
     const statusEl = createEl(doc, 'span', {
       'class': 'annot-status',
       'role': 'status',
@@ -2161,7 +2248,6 @@
     bar.appendChild(quickInkBtn);
     if (!inkOnly) {
       bar.appendChild(toggleBtn);
-      bar.appendChild(quickHideBtn);
     }
     bar.appendChild(statusEl);
     dockEl.appendChild(bar);
@@ -2190,13 +2276,6 @@
       'aria-pressed': 'false'
     }, 'Star');
 
-    const inkToggleBtn = createEl(doc, 'button', {
-      'type': 'button',
-      'class': 'annot-btn',
-      'aria-pressed': 'false',
-      'aria-controls': 'annot-ink-panel'
-    }, 'Pencil Notes');
-
     const undoBtn = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-btn',
@@ -2222,10 +2301,13 @@
       'aria-controls': 'annot-drawer'
     }, 'Manage');
 
+    for (const [button, icon] of [[highlightBtn, 'marker'], [underlineBtn, 'underline'],
+      [starModeBtn, 'star'], [undoBtn, 'undo'], [redoBtn, 'redo'], [manageBtn, 'list']]) {
+      toolIcon(button, icon);
+    }
     controls.appendChild(highlightBtn);
     controls.appendChild(underlineBtn);
     controls.appendChild(starModeBtn);
-    controls.appendChild(inkToggleBtn);
     controls.appendChild(undoBtn);
     controls.appendChild(redoBtn);
     controls.appendChild(hideBtn);
@@ -2292,21 +2374,21 @@
     const swatchAccent = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-swatch annot-swatch--accent',
-      'aria-label': 'Green emphasis color',
+      'aria-label': 'Blue emphasis color',
       'aria-pressed': 'false',
       'data-ink-color': 'accent'
-    }, 'Green');
+    }, 'Blue');
     const swatchTrap = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-swatch annot-swatch--trap',
-      'aria-label': 'Slate color',
+      'aria-label': 'Red emphasis color',
       'aria-pressed': 'false',
       'data-ink-color': 'trap'
-    }, 'Slate');
+    }, 'Red');
     const swatchHl = createEl(doc, 'button', {
       'type': 'button',
       'class': 'annot-swatch annot-swatch--hl',
-      'aria-label': 'Green marker color',
+      'aria-label': 'Amber marker color',
       'aria-pressed': 'false',
       'data-ink-color': 'hl'
     }, 'Highlight');
@@ -2403,34 +2485,48 @@
       'aria-label': 'Close notes sheet'
     }, 'Done');
 
-    inkToolbar.appendChild(penBtn);
-    inkToolbar.appendChild(markerBtn);
-    inkToolbar.appendChild(eraserBtn);
-    inkToolbar.appendChild(selectBtn);
-    inkToolbar.appendChild(createEl(doc, 'span', { 'class': 'annot-divider', 'aria-hidden': 'true' }));
-    inkToolbar.appendChild(sizeGroup);
-    inkToolbar.appendChild(swatchInk);
-    inkToolbar.appendChild(swatchAccent);
-    inkToolbar.appendChild(swatchTrap);
-    inkToolbar.appendChild(swatchHl);
-    inkToolbar.appendChild(createEl(doc, 'span', { 'class': 'annot-divider', 'aria-hidden': 'true' }));
-    inkToolbar.appendChild(paperBtn);
-    inkToolbar.appendChild(autoBeautifyBtn);
-    inkToolbar.appendChild(beautifyAllBtn);
-    inkToolbar.appendChild(inkUndoBtn);
-    inkToolbar.appendChild(inkRedoBtn);
-    inkToolbar.appendChild(inkClearBtn);
-    inkToolbar.appendChild(exportBtn);
     const moveBtn = createEl(doc, 'button', { type: 'button', class: 'annot-btn' }, 'Move up');
+    const styleBtn = createEl(doc, 'button', { type: 'button', class: 'annot-btn',
+      'aria-controls': 'annot-ink-style' }, 'Color and thickness');
+    const moreBtn = createEl(doc, 'button', { type: 'button', class: 'annot-btn',
+      'aria-controls': 'annot-ink-more' }, 'More writing tools');
+    const styleRow = createEl(doc, 'div', { id: 'annot-ink-style', class: 'annot-ink-options', hidden: true });
+    const moreRow = createEl(doc, 'div', { id: 'annot-ink-more', class: 'annot-ink-options', hidden: true });
+    for (const el of [sizeGroup, swatchInk, swatchAccent, swatchTrap, swatchHl]) styleRow.appendChild(el);
+    for (const el of [paperBtn, autoBeautifyBtn, beautifyAllBtn, fingerLabel, exportBtn, inkClearBtn]) moreRow.appendChild(el);
+
+    function showOptions(row) {
+      for (const [button, panel] of [[styleBtn, styleRow], [moreBtn, moreRow]]) {
+        panel.hidden = panel !== row;
+        button.setAttribute('aria-expanded', String(panel === row));
+      }
+      if (state.inkOpen) {
+        finishPointerGesture({ type: 'pointercancel' });
+        renderCanvas();
+      }
+    }
+    styleBtn.addEventListener('click', () => showOptions(styleRow.hidden ? styleRow : null));
+    moreBtn.addEventListener('click', () => showOptions(moreRow.hidden ? moreRow : null));
     moveBtn.addEventListener('click', function () {
       const top = inkPanel.classList.toggle('annot-ink-panel--top');
-      moveBtn.textContent = top ? 'Move down' : 'Move up';
+      toolIcon(moveBtn, top ? 'down' : 'up', top ? 'Move down' : 'Move up');
     });
-    inkToolbar.appendChild(moveBtn);
-    inkToolbar.appendChild(expandBtn);
-    inkToolbar.appendChild(fingerLabel);
-    inkToolbar.appendChild(inkDoneBtn);
+    function addToolGroup(label, buttons) {
+      const group = createEl(doc, 'div', { class: 'annot-tool-group', role: 'group', 'aria-label': label });
+      for (const [button, icon] of buttons) {
+        toolIcon(button, icon);
+        group.appendChild(button);
+      }
+      inkToolbar.appendChild(group);
+    }
+    addToolGroup('Writing tools', [[penBtn, 'pencil'], [markerBtn, 'marker'], [eraserBtn, 'eraser'],
+      [selectBtn, 'select'], [styleBtn, 'style']]);
+    addToolGroup('Sheet actions', [[inkUndoBtn, 'undo'], [inkRedoBtn, 'redo'],
+      [moreBtn, 'more'], [moveBtn, 'up'], [expandBtn, 'expand'], [inkDoneBtn, 'done']]);
+    showOptions(null);
     inkPanel.appendChild(inkToolbar);
+    inkPanel.appendChild(styleRow);
+    inkPanel.appendChild(moreRow);
     const selectionControls = createEl(doc, 'div', {
       class: 'annot-ink-selection',
       hidden: true
@@ -2557,20 +2653,18 @@
       main.classList.toggle('annot-hidden', Boolean(record.hidden));
       const label = record.hidden ? 'Show marks' : 'Hide marks';
       const pressed = record.hidden ? 'true' : 'false';
-      hideBtn.textContent = label;
+      toolIcon(hideBtn, 'eye', label);
       hideBtn.setAttribute('aria-pressed', pressed);
-      quickHideBtn.textContent = label;
-      quickHideBtn.setAttribute('aria-pressed', pressed);
     }
 
     function updateNotesLabel() {
-      quickInkBtn.textContent = state.inkOpen ? 'Close Notes' : (record.ink.strokes.length ? 'Open Notes' : 'Take Notes');
+      toolIcon(quickInkBtn, 'pencil', state.inkOpen ? 'Close Notes' : (record.ink.strokes.length ? 'Open Notes' : 'Take Notes'));
+      quickInkBtn.setAttribute('data-has-ink', String(record.ink.strokes.length > 0));
     }
 
     function updateCountsAndButtons() {
       const total = record.marks.length + record.stars.length + (record.ink.strokes.length > 0 ? 1 : 0);
-      toggleBtn.textContent = total > 0 ? 'Notes & Marks (' + total + ')' : 'Notes & Marks';
-      quickHideBtn.hidden = total === 0;
+      toolIcon(toggleBtn, 'markup', total > 0 ? 'Notes & Marks (' + total + ')' : 'Notes & Marks');
       updateNotesLabel();
       const canUndoNow = undoStack.canUndo();
       const canRedoNow = redoStack.canUndo();
@@ -3801,6 +3895,7 @@
 
     function setToolbarOpen(open) {
       if (open) closeCourseNotes?.();
+      if (open && state.inkOpen) setInkOpen(false);
       state.toolbarOpen = Boolean(open);
       controls.hidden = !state.toolbarOpen;
       toggleBtn.setAttribute('aria-expanded', state.toolbarOpen ? 'true' : 'false');
@@ -3834,14 +3929,15 @@
         if (selectedInk.size) setSelectedInk(new Set());
       }
       state.inkOpen = Boolean(open);
+      if (!open) showOptions(null);
+      if (open && state.toolbarOpen) setToolbarOpen(false);
       inkPanel.hidden = !state.inkOpen;
-      inkToggleBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
       quickInkBtn.setAttribute('aria-pressed', state.inkOpen ? 'true' : 'false');
       updateNotesLabel();
       if (!state.inkOpen && state.inkExpanded) {
         setInkExpanded(false);
       } else {
-        expandBtn.textContent = state.inkExpanded ? 'Compact' : 'Full Screen';
+        toolIcon(expandBtn, state.inkExpanded ? 'compact' : 'expand', state.inkExpanded ? 'Compact' : 'Full Screen');
       }
       if (state.inkOpen) {
         updateLegacyNotice();
@@ -3861,7 +3957,7 @@
       moveBtn.hidden = state.inkExpanded;
       inkPanel.classList.toggle('annot-ink-panel--expanded', state.inkExpanded);
       expandBtn.setAttribute('aria-pressed', state.inkExpanded ? 'true' : 'false');
-      expandBtn.textContent = state.inkExpanded ? 'Compact' : 'Full Screen';
+      toolIcon(expandBtn, state.inkExpanded ? 'compact' : 'expand', state.inkExpanded ? 'Compact' : 'Full Screen');
       if (doc.body && doc.body.classList) {
         doc.body.classList.toggle('annot-expanded-lock', state.inkExpanded);
       }
@@ -4080,7 +4176,6 @@
     toggleBtn.addEventListener('click', function () {
       setToolbarOpen(!state.toolbarOpen);
     });
-    quickHideBtn.addEventListener('click', toggleHidden);
     hideBtn.addEventListener('click', toggleHidden);
     for (const [button, kind] of [[highlightBtn, 'highlight'], [underlineBtn, 'underline']]) {
       let capturedSelection = null;
@@ -4095,9 +4190,6 @@
     }
     starModeBtn.addEventListener('click', function () {
       setStarMode(!state.starMode);
-    });
-    inkToggleBtn.addEventListener('click', function () {
-      setInkOpen(!state.inkOpen);
     });
     undoBtn.addEventListener('click', performUndo);
     inkUndoBtn.addEventListener('click', performUndo);
@@ -4141,6 +4233,9 @@
       if (ev.key === 'Escape') {
         if (activePointerId !== null) {
           finishPointerGesture({ type: 'pointercancel' });
+        } else if (!styleRow.hidden || !moreRow.hidden) {
+          (styleRow.hidden ? moreBtn : styleBtn).focus();
+          showOptions(null);
         } else if (state.inkOpen && selectedInk.size) {
           setSelectedInk(new Set());
         } else if (state.inkExpanded) {
@@ -4149,6 +4244,8 @@
           setInkOpen(false);
         } else if (state.drawerOpen) {
           setDrawerOpen(false);
+        } else if (state.toolbarOpen) {
+          setToolbarOpen(false);
         }
       }
     });

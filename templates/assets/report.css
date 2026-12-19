@@ -1491,12 +1491,6 @@ details.explain > p:not(summary) {
   }
 }
 
-@media screen and (any-pointer: coarse) and (max-width: 680px) {
-  body:has(main[data-page-kind="report"]) {
-    --study-tools-height: 9rem;
-  }
-}
-
 /* --- Print Styles --- */
 
 @media print {

@@ -233,29 +233,24 @@
     }
   }
 
-  function createClockPlayIcon(doc) {
+  function createTimerIcon(doc, kind, pathData) {
     if (typeof doc.createElementNS !== 'function') {
       return null;
     }
     var svg = doc.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'focus-timer__icon');
-    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('class', 'focus-timer__icon focus-timer__icon--' + kind);
+    svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
 
-    var circle = doc.createElementNS(SVG_NS, 'circle');
-    circle.setAttribute('cx', '10');
-    circle.setAttribute('cy', '10');
-    circle.setAttribute('r', '7.75');
-    circle.setAttribute('stroke', 'currentColor');
-    circle.setAttribute('stroke-width', '1.6');
-    svg.appendChild(circle);
-
-    var play = doc.createElementNS(SVG_NS, 'path');
-    play.setAttribute('d', 'M8.4 6.9L13.4 10L8.4 13.1V6.9Z');
-    play.setAttribute('fill', 'currentColor');
-    svg.appendChild(play);
+    var path = doc.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', pathData);
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.8');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
 
     return svg;
   }
@@ -334,11 +329,13 @@
     primaryBtn.type = 'button';
     primaryBtn.className = 'focus-timer__btn focus-timer__btn--primary';
 
-    var primaryIcon = createClockPlayIcon(doc);
+    var primaryIcon = createTimerIcon(doc, 'start', 'M9 2h6M12 2v3M19 7l1.5-1.5 M20.5 13.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0 M10.5 10.5l4.5 3-4.5 3z');
     var primaryLabel = doc.createElement('span');
     primaryLabel.className = 'focus-timer__btn-label';
     if (primaryIcon) {
       primaryBtn.appendChild(primaryIcon);
+      primaryBtn.appendChild(createTimerIcon(doc, 'pause', 'M9 6v12M15 6v12'));
+      primaryBtn.appendChild(createTimerIcon(doc, 'resume', 'M7 5l11 7-11 7z'));
     }
     primaryBtn.appendChild(primaryLabel);
 
@@ -346,6 +343,12 @@
     resetBtn.type = 'button';
     resetBtn.className = 'focus-timer__btn focus-timer__btn--secondary';
     resetBtn.textContent = 'Reset';
+    if (primaryIcon) {
+      resetBtn.textContent = '';
+      resetBtn.setAttribute('aria-label', 'Reset');
+      resetBtn.title = 'Reset focus timer';
+      resetBtn.appendChild(createTimerIcon(doc, 'reset', 'M4 10a8 8 0 1 1 1 7M4 4v6h6'));
+    }
 
     actions.appendChild(primaryBtn);
     actions.appendChild(resetBtn);
@@ -394,6 +397,8 @@
 
     function render() {
       aside.setAttribute('data-state', state.status);
+      primaryBtn.title = state.status === 'running' ? 'Pause focus timer' :
+        state.status === 'paused' ? 'Resume focus timer' : 'Start 25-minute focus timer';
 
       if (state.status === 'idle') {
         setHidden(readout, true);

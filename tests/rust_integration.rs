@@ -140,6 +140,14 @@ fn cli_build_and_validate_fluids_101_public_demo() {
         let page = entry.unwrap().path();
         if page.extension().is_some_and(|ext| ext == "html") {
             let html = fs::read_to_string(&page).unwrap();
+            assert!(!html.contains("deploy-preview"), "{}", page.display());
+            assert_eq!(html.matches("id=\"theme-toggle\"").count(), 1);
+            let drawer = html.split_once("id=\"main-menu-drawer\"").unwrap().1;
+            let drawer = drawer.split_once("</aside>").unwrap().0;
+            assert!(drawer.contains("id=\"theme-toggle\""));
+            if html.contains("id=\"print-btn\"") {
+                assert!(drawer.contains("id=\"print-btn\""));
+            }
             for asset in ["annotations.js", "annotations.css", "search.js"] {
                 let reference = format!("\"assets/{asset}\"");
                 assert_eq!(html.matches(&reference).count(), 1, "{}", page.display());
