@@ -73,6 +73,13 @@ fn cli_init_build_validate_roundtrip() {
     assert!(course_dir.join("L1_Study_Report.md").is_file());
     assert!(course_dir.join("L1_Slides.md").is_file());
     assert!(course_dir.join("L1_Exam_Questions.md").is_file());
+    let course_config = course_dir.join("course.json");
+    let mut config = efestudy::json::parse(&fs::read_to_string(&course_config).unwrap()).unwrap();
+    config.as_object_mut().unwrap().insert(
+        "id".into(),
+        efestudy::json::JsonValue::String("thermo-class".into()),
+    );
+    fs::write(course_config, efestudy::json::to_string_pretty(&config)).unwrap();
 
     let rc_build = cli::run(&[
         "efestudy".to_string(),
@@ -88,6 +95,10 @@ fn cli_init_build_validate_roundtrip() {
     assert!(dist_dir.join("L1_Slides.html").is_file());
     assert!(dist_dir.join("L1_Exam_Questions.html").is_file());
     assert!(dist_dir.join("manifest.json").is_file());
+    for page in ["index.html", "L1_Study_Report.html", "L1_Slides.html"] {
+        let html = fs::read_to_string(dist_dir.join(page)).unwrap();
+        assert!(html.contains("data-course-id=\"thermo-class\""), "{page}");
+    }
 
     let search_js = fs::read_to_string(dist_dir.join("assets").join("search-index.js")).unwrap();
     assert!(search_js.starts_with("window.EFESTUDY_INDEX = "));

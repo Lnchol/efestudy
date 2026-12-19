@@ -400,6 +400,27 @@
     return { left, right, top, bottom };
   }
 
+  function boundedInkOffset(bounds, dx, dy) {
+    const x = Math.min(Math.max(dx, -bounds.left), 1 - bounds.right);
+    const y = Math.min(Math.max(dy, -bounds.top), 1 - bounds.bottom);
+    return [x, y];
+  }
+
+  function pointOnCanvas(point) {
+    return point[0] >= 0 && point[0] <= 1 && point[1] >= 0 && point[1] <= 1;
+  }
+
+  function clipInkExit(from, to) {
+    let t = 1;
+    for (let axis = 0; axis < 2; axis += 1) {
+      if (to[axis] < 0 || to[axis] > 1) {
+        const edge = to[axis] < 0 ? 0 : 1;
+        t = Math.min(t, (edge - from[axis]) / (to[axis] - from[axis]));
+      }
+    }
+    return [clamp01(from[0] + (to[0] - from[0]) * t), clamp01(from[1] + (to[1] - from[1]) * t), to[2]];
+  }
+
   const cachedStrokeBounds = new WeakMap();
   function strokeBounds(stroke) {
     let bounds = cachedStrokeBounds.get(stroke);
@@ -1332,6 +1353,616 @@
     };
   }
 
+  /* --- Course Sticky Notes --- */
+
+  function stickyTargets(main, blocks) {
+    const targets = new Map();
+    const describedBlocks = new Map(blocks.map((block) => [block.el, block]));
+    const headings = main.querySelectorAll('h1, h2, h3, h4, [data-annot-id]');
+    for (const element of headings) {
+      if (element.closest('nav, aside, details, [hidden], button, .report-quiz')) continue;
+      const block = describedBlocks.get(element);
+      const label = normalizeText(block ? block.text : element.textContent).slice(0, 100);
+      if (!label) continue;
+      const hash = block ? block.hash : fnv1aHex(normalizeText(element.textContent));
+      const key = block ? 'block:' + block.id : 'heading:' + (element.id || hash);
+      let anchor = key;
+      for (let suffix = 2; targets.has(anchor); suffix += 1) anchor = key + ':' + suffix;
+      targets.set(anchor, { anchor, hash, element, label });
+    }
+    return targets;
+  }
+
+  function validStickyPin(pin) {
+    return pin === undefined || (pin !== null && typeof pin === 'object' &&
+      typeof pin.page === 'string' && pin.page.length > 0 && pin.page.length <= 256 &&
+      typeof pin.anchor === 'string' && pin.anchor.length > 0 && pin.anchor.length <= 512 &&
+      typeof pin.hash === 'string' && /^[a-f0-9]{8}$/.test(pin.hash));
+  }
+
+  function mountCourseNotes(doc, win, main, storage, placement, annotRoot, blocks, onOpen) {
+    const lesson = main.getAttribute('data-lesson-id') || '';
+    const stableCourse = main.getAttribute('data-course-id');
+    const course = stableCourse || lesson.split(':')[0];
+    if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(course)) return null;
+    const hubHash = '#course-sticky-notes';
+    const location = win.location;
+    if (!lesson && stableCourse && location && location.protocol === 'file:' &&
+        !location.pathname.endsWith('/index.html')) {
+      // Some browsers assign a different localStorage area to every file URL.
+      // Use the canonical course hub in every offline entry point.
+      placement.appendChild(createEl(doc, 'a', {
+        href: 'index.html' + hubHash, class: 'annot-btn annot-course-notes-toggle'
+      }, 'Course notes'));
+      return null;
+    }
+
+    const storageKey = 'efestudy-course-notes-v1:' + course;
+    const targets = lesson ? stickyTargets(main, blocks) : new Map();
+    const stickySlots = new Map();
+    const apiBase = '/api/course-notes/';
+    const notesPath = 'notes?course=' + encodeURIComponent(course);
+    const accountEnabled = win.location && /^https?:$/.test(win.location.protocol) &&
+      doc.querySelector('meta[name="efestudy-note-accounts"][content="enabled"]');
+    const noteLimit = 32;
+    const textLimit = 2000;
+    const button = (text, attrs) => createEl(doc, 'button', {
+      type: 'button', class: 'annot-btn', ...attrs
+    }, text);
+    const append = (parent, ...children) => children.forEach((child) => parent.appendChild(child));
+    const toggle = button('Course notes', {
+      class: 'annot-btn annot-course-notes-toggle',
+      'aria-controls': 'annot-course-notes', 'aria-expanded': 'false'
+    });
+    const panel = createEl(doc, 'section', {
+      id: 'annot-course-notes', class: 'annot-course-notes', hidden: true,
+      'aria-labelledby': 'annot-course-notes-title'
+    });
+    const header = createEl(doc, 'div', { class: 'annot-course-note-actions' });
+    const title = createEl(doc, 'h2', { id: 'annot-course-notes-title' }, 'Course notes');
+    const close = button('Close', { 'aria-label': 'Close course notes' });
+    append(header, title, close);
+
+    const scope = createEl(doc, 'div', {
+      class: 'annot-course-note-actions', role: 'group', 'aria-label': 'Notes storage',
+      hidden: !accountEnabled
+    });
+    const device = button('Device', { 'aria-pressed': 'true' });
+    const account = button('Synced', { 'aria-pressed': 'false' });
+    append(scope, device, account);
+
+    const status = createEl(doc, 'p', { role: 'status' });
+    const actions = createEl(doc, 'div', { class: 'annot-course-note-actions' });
+    const add = button('New note');
+    const reload = button('Reload notes', { hidden: true });
+    append(actions, add, reload);
+    if (lesson && location?.protocol === 'file:') {
+      actions.appendChild(createEl(doc, 'a', {
+        href: 'index.html' + hubHash, class: 'annot-btn'
+      }, 'Course notes library'));
+    }
+    const list = createEl(doc, 'ul', { class: 'annot-course-note-list', 'aria-label': 'Saved notes' });
+    const editor = createEl(doc, 'form', { class: 'annot-course-note-editor', hidden: true });
+    const field = createEl(doc, 'textarea', {
+      id: 'annot-course-note-text', maxlength: textLimit, rows: 4, required: true
+    });
+    const positionRow = createEl(doc, 'div', { class: 'annot-sticky-position', hidden: !targets.size });
+    const position = createEl(doc, 'select', { id: 'annot-sticky-position' });
+    append(positionRow, createEl(doc, 'label', { for: 'annot-sticky-position' }, 'Place on page'), position);
+    const editActions = createEl(doc, 'div', { class: 'annot-course-note-actions' });
+    const save = createEl(doc, 'button', {
+      type: 'submit', class: 'annot-btn annot-btn--primary'
+    }, 'Save');
+    const remove = button('Delete', { class: 'annot-btn annot-btn--danger' });
+    const cancel = button('Cancel');
+    const bullet = button('Bullet', { 'aria-label': 'Add a bullet to the current line' });
+    append(editActions, save, bullet, remove, cancel);
+    append(editor, createEl(doc, 'label', { for: 'annot-course-note-text' }, 'Note'), field, positionRow, editActions);
+    append(panel, header, scope, status, actions, list, editor);
+    placement.appendChild(toggle);
+    annotRoot.appendChild(panel);
+    const ghost = createEl(doc, 'div', { class: 'annot-sticky-ghost', 'aria-hidden': 'true', hidden: true });
+    annotRoot.appendChild(ghost);
+    const pageStatus = createEl(doc, 'span', { class: 'annot-sticky-announcement', role: 'status' });
+    annotRoot.appendChild(pageStatus);
+
+    let activeScope = accountEnabled ? 'account' : 'device';
+    let accountId = '';
+    let notes = null;
+    let deviceSnapshot = null;
+    let editingId = null;
+    let originalText = '';
+    let originalPosition = '';
+    let drag = null;
+    let busy = false;
+    let reloadNeeded = false;
+    let sessionNotice = false;
+    let checkingSession = false;
+    let sessionChannel = null;
+    try {
+      if (accountEnabled && typeof win.BroadcastChannel === 'function') {
+        sessionChannel = new win.BroadcastChannel('efestudy-note-session');
+      }
+    } catch (_error) {
+      // Session revalidation on focus remains available when channels are blocked.
+    }
+
+    function unsaved() {
+      return !editor.hidden && (field.value !== originalText || position.value !== originalPosition);
+    }
+
+    function mayDiscard() {
+      return !unsaved() || win.confirm('Discard the unsaved course note?');
+    }
+
+    function clearEditor() {
+      originalText = '';
+      originalPosition = '';
+      field.value = '';
+      editingId = null;
+      editor.hidden = true;
+    }
+
+    function updateControls() {
+      const onAccount = activeScope === 'account';
+      device.setAttribute('aria-pressed', String(!onAccount));
+      account.setAttribute('aria-pressed', String(onAccount));
+      device.disabled = busy;
+      account.disabled = busy;
+      add.hidden = !notes;
+      add.disabled = busy || reloadNeeded || Boolean(notes && notes.notes.length >= noteLimit);
+      reload.hidden = !reloadNeeded;
+      reload.disabled = busy;
+      field.readOnly = busy;
+      position.disabled = busy || reloadNeeded;
+      save.disabled = remove.disabled = busy || !notes || reloadNeeded;
+      bullet.disabled = busy || !notes || reloadNeeded;
+      cancel.disabled = busy;
+      for (const control of annotRoot.querySelectorAll('.annot-sticky-edit, .annot-sticky-handle')) {
+        control.disabled = busy || reloadNeeded;
+      }
+      for (const slot of stickySlots.values()) {
+        for (const control of slot.querySelectorAll('button')) control.disabled = busy || reloadNeeded;
+      }
+    }
+
+    function findTarget(pin) {
+      if (pin?.page !== lesson) return null;
+      const exact = targets.get(pin.anchor);
+      if (exact?.hash === pin.hash) return exact;
+      const matches = Array.from(targets.values()).filter((target) => target.hash === pin.hash);
+      return matches.length === 1 ? matches[0] : null;
+    }
+
+    function visibleTarget(target) {
+      return target.element.getClientRects().length > 0;
+    }
+
+    function editNote(note) {
+      if (!mayDiscard()) return;
+      editingId = note ? note.id : null;
+      originalText = note ? note.text : '';
+      field.value = originalText;
+      const prior = findTarget(note?.pin);
+      position.replaceChildren(createEl(doc, 'option', { value: '' }, 'Unpinned'));
+      if (note?.pin && !prior) {
+        position.appendChild(createEl(doc, 'option', { value: '__keep' },
+          note.pin.page === lesson ? 'Keep saved placement' : 'Keep placement on its page'));
+      }
+      for (const target of targets.values()) {
+        if (target === prior || visibleTarget(target)) {
+          position.appendChild(createEl(doc, 'option', { value: target.anchor }, target.label));
+        }
+      }
+      originalPosition = prior?.anchor || (note?.pin ? '__keep' : '');
+      position.value = originalPosition;
+      remove.hidden = !note;
+      editor.hidden = false;
+      field.focus();
+    }
+
+    function dropTarget(x, y) {
+      const hit = doc.elementFromPoint(x, y);
+      const pinned = hit?.closest('.annot-sticky-slot');
+      if (pinned && targets.has(pinned.dataset.anchor)) return targets.get(pinned.dataset.anchor);
+      let best = null;
+      let distance = 84;
+      for (const target of targets.values()) {
+        if (!visibleTarget(target)) continue;
+        const bounds = target.element.getBoundingClientRect();
+        if (x < bounds.left - 52 || x > bounds.right + 52) continue;
+        const gap = Math.max(bounds.top - y, y - bounds.bottom, 0);
+        if (gap < distance) {
+          best = target;
+          distance = gap;
+        }
+      }
+      return best;
+    }
+
+    function cancelDrag() {
+      if (!drag) return;
+      drag.target?.element.classList.remove('annot-sticky-target');
+      drag = null;
+      ghost.hidden = true;
+      panel.classList.remove('annot-sticky-dragging');
+    }
+
+    function startDrag(handle, note) {
+      handle.addEventListener('pointerdown', (event) => {
+        if (busy || reloadNeeded || drag || event.button !== 0 || !event.isPrimary) return;
+        try {
+          handle.setPointerCapture(event.pointerId);
+        } catch (_error) {
+          return;
+        }
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, target: null, moved: false };
+      });
+      handle.addEventListener('pointermove', (event) => {
+        if (drag?.id !== event.pointerId) return;
+        if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+        drag.moved = true;
+        panel.classList.add('annot-sticky-dragging');
+        ghost.textContent = note.text;
+        ghost.hidden = false;
+        ghost.style.transform = 'translate(' + (event.clientX + 14) + 'px, ' + (event.clientY + 13) + 'px)';
+        const target = dropTarget(event.clientX, event.clientY);
+        if (target !== drag.target) {
+          drag.target?.element.classList.remove('annot-sticky-target');
+          target?.element.classList.add('annot-sticky-target');
+          drag.target = target;
+        }
+      });
+      handle.addEventListener('pointerup', (event) => {
+        if (drag?.id !== event.pointerId) return;
+        const target = drag.moved ? dropTarget(event.clientX, event.clientY) : null;
+        const moved = drag.moved;
+        cancelDrag();
+        // A click following a pointer drag must not reopen the editor.
+        if (moved) {
+          handle.addEventListener('click', (click) => click.stopImmediatePropagation(),
+            { capture: true, once: true });
+        }
+        if (!target || busy || reloadNeeded || !notes) return;
+        const pin = { page: lesson, anchor: target.anchor, hash: target.hash };
+        const updated = notes.notes.map((item) => item.id === note.id ? { ...item, pin } : item);
+        void saveNotes(updated, 'Note pinned.', false).then((saved) => {
+          if (saved && !unsaved()) setOpen(false, false);
+        });
+      });
+      const cancelPointer = (event) => {
+        if (drag?.id === event.pointerId) cancelDrag();
+      };
+      handle.addEventListener('pointercancel', cancelPointer);
+      handle.addEventListener('lostpointercapture', cancelPointer);
+    }
+
+    function stickyCard(note, onPage) {
+      const card = createEl(doc, onPage ? 'article' : 'li', { class: 'annot-sticky-card' });
+      const open = button(note.text, { class: 'annot-btn annot-sticky-edit' });
+      open.addEventListener('click', () => {
+        if (onPage && panel.hidden) setOpen(true, true, false);
+        editNote(note);
+      });
+      card.appendChild(open);
+      if (targets.size) {
+        const handle = button('⠿', {
+          class: 'annot-btn annot-sticky-handle',
+          'aria-label': 'Move sticky note',
+          title: 'Drag to place, or click to choose a location'
+        });
+        handle.addEventListener('click', () => {
+          if (onPage && panel.hidden) setOpen(true, true, false);
+          editNote(note);
+          if (!editor.hidden) position.focus();
+        });
+        startDrag(handle, note);
+        card.appendChild(handle);
+      }
+      return card;
+    }
+
+    function showNotes() {
+      list.replaceChildren();
+      cancelDrag();
+      for (const slot of stickySlots.values()) slot.remove();
+      stickySlots.clear();
+      if (sessionNotice && !busy) {
+        sessionNotice = false;
+        if (!panel.hidden || targets.size) {
+          void loadNotes('account');
+          return;
+        }
+      }
+      for (const note of notes ? notes.notes : []) {
+        list.appendChild(stickyCard(note, false));
+        const target = findTarget(note.pin);
+        if (!target) continue;
+        if (!stickySlots.has(target.anchor)) {
+          const slot = createEl(doc, 'div', { class: 'annot-sticky-slot', 'data-anchor': target.anchor });
+          target.element.after(slot);
+          stickySlots.set(target.anchor, slot);
+        }
+        stickySlots.get(target.anchor).appendChild(stickyCard(note, true));
+      }
+      updateControls();
+    }
+
+    function checkNotes(value) {
+      if (!value || !Number.isSafeInteger(value.version) || value.version < 0 ||
+          !Array.isArray(value.notes) || value.notes.length > noteLimit) {
+        throw new Error('Invalid notes document');
+      }
+      const ids = new Set();
+      for (const note of value.notes) {
+        if (!note || typeof note.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(note.id) ||
+            typeof note.text !== 'string' || note.text.length > textLimit || ids.has(note.id) ||
+            !validStickyPin(note.pin)) {
+          throw new Error('Invalid note');
+        }
+        ids.add(note.id);
+      }
+      return value;
+    }
+
+    function readDevice() {
+      if (!storage) throw new Error('Storage unavailable');
+      const snapshot = storage.getItem(storageKey);
+      const value = snapshot === null ? { version: 0, notes: [] } : checkNotes(JSON.parse(snapshot));
+      deviceSnapshot = snapshot;
+      return value;
+    }
+
+    async function request(path, method, body, observedAccount) {
+      if (!accountEnabled) throw new Error('Account notes unavailable');
+      const headers = {};
+      if (body) headers['Content-Type'] = 'application/json';
+      if (method === 'PUT') headers['X-EFEStudy-Note-Pins'] = '1';
+      if (observedAccount) headers['X-EFEStudy-Account'] = observedAccount;
+      const response = await win.fetch(apiBase + path, {
+        method, credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers,
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (!response.ok) {
+        const detail = response.status === 409 ? await response.json().catch(() => null) : null;
+        throw Object.assign(new Error('Notes request failed'), {
+          status: response.status, reason: detail && detail.error
+        });
+      }
+      return method === 'DELETE' ? null : response.json();
+    }
+
+    async function readAccount() {
+      const paired = await request('session', 'GET');
+      if (paired.paired === false) {
+        status.textContent = 'Unlock the study library with your device QR to open synced notes.';
+        return;
+      }
+      if (paired.paired !== true || typeof paired.account !== 'string' ||
+          !/^[a-f0-9]{32}$/.test(paired.account)) throw new Error('Invalid session');
+      accountId = paired.account;
+      notes = checkNotes(await request(notesPath, 'GET', null, accountId));
+      status.textContent = notes.notes.length ? 'Saved to your account.' : 'No account notes yet.';
+    }
+
+    function resetNotes() {
+      clearEditor();
+      notes = null;
+      deviceSnapshot = null;
+      accountId = '';
+      reloadNeeded = false;
+      showNotes();
+    }
+
+    async function loadNotes(nextScope) {
+      if (busy) return;
+      busy = true;
+      activeScope = nextScope;
+      resetNotes();
+      status.textContent = 'Loading course notes…';
+      try {
+        if (nextScope === 'account') {
+          await readAccount();
+        } else {
+          notes = readDevice();
+          status.textContent = notes.notes.length ? 'Saved on this browser.' : 'No device notes yet.';
+        }
+      } catch (_error) {
+        reloadNeeded = true;
+        status.textContent = nextScope === 'account'
+          ? 'Could not open account notes. Reload notes to retry.'
+          : 'Could not open device notes in this browser.';
+      } finally {
+        busy = false;
+        showNotes();
+      }
+    }
+
+    function writeDevice(next) {
+      if (storage.getItem(storageKey) !== deviceSnapshot) {
+        throw Object.assign(new Error('Device notes changed'), { status: 409 });
+      }
+      const serialized = JSON.stringify(next);
+      storage.setItem(storageKey, serialized);
+      deviceSnapshot = serialized;
+      return next;
+    }
+
+    async function persistNote(deleting) {
+      if (busy || !notes || reloadNeeded) return;
+      const value = field.value;
+      if (!deleting && (!value.trim() || value.length > textLimit)) {
+        status.textContent = 'Enter a note of 1 to 2,000 characters.';
+        return;
+      }
+      const previous = notes.notes.find((note) => note.id === editingId);
+      const selected = targets.get(position.value);
+      const pin = selected ? { page: lesson, anchor: selected.anchor, hash: selected.hash }
+        : (!targets.size || position.value === '__keep' ? previous?.pin : undefined);
+      const edit = { id: editingId || makeId('note'), text: value };
+      if (pin) edit.pin = pin;
+      const updated = deleting ? notes.notes.filter((note) => note.id !== editingId) :
+        notes.notes.map((note) => note.id === editingId ? edit : note);
+      if (!deleting && !editingId) {
+        if (updated.length >= noteLimit) return;
+        updated.unshift(edit);
+      }
+      return saveNotes(updated, deleting ? 'Note deleted.' : pin ? 'Note pinned.' : 'Note saved.', true);
+    }
+
+    async function saveNotes(updated, message, doneEditing) {
+      busy = true;
+      updateControls();
+      try {
+        if (activeScope === 'account') {
+          notes = checkNotes(await request(notesPath, 'PUT', {
+            version: notes.version, notes: updated
+          }, accountId));
+          if (updated.some((note, index) => note.pin && !notes.notes[index]?.pin)) {
+            throw new Error('Placements were not saved');
+          }
+        } else {
+          const next = { version: notes.version + 1, notes: updated };
+          const locks = win.navigator && win.navigator.locks;
+          notes = locks ? await locks.request(storageKey, () => writeDevice(next)) : writeDevice(next);
+        }
+        if (doneEditing) clearEditor();
+        status.textContent = message;
+        pageStatus.textContent = message;
+        return true;
+      } catch (error) {
+        const sessionChanged = activeScope === 'account' &&
+          (error.status === 401 || error.reason === 'account-changed');
+        reloadNeeded = sessionChanged || error.status === 409;
+        if (sessionChanged) {
+          clearEditor();
+          notes = null;
+        }
+        status.textContent = sessionChanged
+          ? 'The account session changed. Reload notes to continue.'
+          : error.status === 409
+            ? 'Notes changed elsewhere. Copy any draft text before reloading.'
+            : 'Could not save your change. You can try again.';
+        pageStatus.textContent = status.textContent;
+        return false;
+      } finally {
+        busy = false;
+        showNotes();
+        if (doneEditing && !panel.hidden && editor.hidden) (add.disabled || add.hidden ? close : add).focus();
+      }
+    }
+
+    function invalidateAccountSession() {
+      if (activeScope !== 'account') return;
+      sessionNotice = true;
+      resetNotes();
+      status.textContent = 'The account session changed.';
+    }
+
+    async function checkAccountSession() {
+      if ((panel.hidden && !stickySlots.size) || doc.hidden || activeScope !== 'account' || !accountId ||
+          busy || checkingSession) return;
+      checkingSession = true;
+      const observed = accountId;
+      try {
+        const session = await request('session', 'GET');
+        if (activeScope === 'account' && accountId === observed &&
+            (session.paired !== true || session.account !== observed)) {
+          invalidateAccountSession();
+        }
+      } catch (error) {
+        if (error.status === 401 && activeScope === 'account' && accountId === observed) {
+          invalidateAccountSession();
+        }
+      } finally {
+        checkingSession = false;
+      }
+    }
+
+    function setOpen(open, returnFocus = true, refresh = true) {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) {
+        onOpen();
+        close.focus();
+        if (refresh && !unsaved()) void loadNotes(activeScope);
+        else void checkAccountSession();
+      } else {
+        if (returnFocus) toggle.focus();
+      }
+    }
+
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    close.addEventListener('click', () => setOpen(false));
+    panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+      }
+    });
+    device.addEventListener('click', () => {
+      if (activeScope !== 'device' && mayDiscard()) void loadNotes('device');
+    });
+    account.addEventListener('click', () => {
+      if (activeScope !== 'account' && mayDiscard()) void loadNotes('account');
+    });
+    reload.addEventListener('click', () => {
+      if (mayDiscard()) void loadNotes(activeScope);
+    });
+    add.addEventListener('click', () => editNote(null));
+    bullet.addEventListener('click', () => {
+      const index = field.selectionStart;
+      const start = index > 0 ? field.value.lastIndexOf('\n', index - 1) + 1 : 0;
+      if (!field.value.startsWith('• ', start) && field.value.length + 2 <= textLimit) {
+        field.setRangeText('• ', start, start, 'preserve');
+        if (index === start) field.setSelectionRange(start + 2, start + 2);
+      }
+      field.focus();
+    });
+    cancel.addEventListener('click', () => {
+      if (mayDiscard()) {
+        clearEditor();
+        (add.hidden || add.disabled ? close : add).focus();
+      }
+    });
+    editor.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void persistNote(false);
+    });
+    remove.addEventListener('click', () => {
+      if (win.confirm('Delete this course note?')) void persistNote(true);
+    });
+    if (accountEnabled) {
+      sessionChannel?.addEventListener('message', (event) => {
+        if (event.data === 'session-changed') invalidateAccountSession();
+      });
+      win.addEventListener('focus', checkAccountSession);
+      doc.addEventListener('visibilitychange', checkAccountSession);
+    }
+    win.addEventListener?.('storage', (event) => {
+      if (event.storageArea !== storage || (event.key !== storageKey && event.key !== null) ||
+          activeScope !== 'device' || (panel.hidden && !targets.size)) return;
+      if (busy || unsaved()) {
+        reloadNeeded = true;
+        status.textContent = 'Device notes changed in another tab. Copy any draft text before reloading.';
+        updateControls();
+      } else {
+        void loadNotes('device');
+      }
+    });
+    if (location && location.protocol === 'file:') {
+      const openFromLink = () => {
+        if (location.hash === hubHash && panel.hidden) setOpen(true);
+      };
+      win.addEventListener('hashchange', openFromLink);
+      openFromLink();
+    }
+    if (targets.size && panel.hidden) void loadNotes(activeScope);
+    return () => {
+      if (!panel.hidden) setOpen(false, false);
+    };
+  }
+
   /* --- Main Browser Initialization --- */
 
   function initAnnotations(options) {
@@ -1447,6 +2078,7 @@
       inkTool: 'pen',
       inkColor: 'ink',
       inkWidth: 2.8,
+      eraserWidth: 2.8,
       inkPaper: prefs.paper,
       autoBeautify: prefs.autoBeautify,
       dockRx: prefs.dockRx,
@@ -1575,7 +2207,6 @@
     controls.appendChild(manageBtn);
     dockEl.appendChild(controls);
     annotRoot.appendChild(dockEl);
-
     /* --- Manage Drawer --- */
 
     const drawer = createEl(doc, 'section', {
@@ -1622,6 +2253,9 @@
       type: 'button',
       class: 'annot-btn annot-btn--danger'
     }, 'Delete Selected');
+    const moveInkBtn = createEl(doc, 'button', {
+      type: 'button', class: 'annot-btn', 'aria-pressed': 'false'
+    }, 'Move Selected');
 
     const swatchInk = createEl(doc, 'button', {
       'type': 'button',
@@ -1781,8 +2415,12 @@
       role: 'status'
     }, 'Tap a stroke or draw around several.');
     deleteInkBtn.disabled = true;
+    moveInkBtn.disabled = true;
     selectionControls.appendChild(selectionStatus);
-    selectionControls.appendChild(deleteInkBtn);
+    const selectionActions = createEl(doc, 'div', { class: 'annot-ink-notice-actions' });
+    selectionActions.appendChild(moveInkBtn);
+    selectionActions.appendChild(deleteInkBtn);
+    selectionControls.appendChild(selectionActions);
     inkPanel.appendChild(selectionControls);
     const saveWarning = createEl(doc, 'div', { role: 'alert', hidden: true },
       'Not saved on this device. Export your notes before leaving.');
@@ -1837,6 +2475,16 @@
 
     // Keep the floating sheet outside clipped decks and scrolling lesson containers.
     doc.body.appendChild(annotRoot);
+    const courseNotesPlacement = inkOnly && main.getAttribute('data-course-id')
+      ? doc.querySelector('.course-heading .actions') || doc.querySelector('.hub-hero') || main
+      : bar;
+    const closeCourseNotes = mountCourseNotes(
+      doc, win, main, storage, courseNotesPlacement, annotRoot, blocks, () => {
+        if (state.inkOpen) setInkOpen(false);
+        if (state.drawerOpen) setDrawerOpen(false);
+        if (state.toolbarOpen) setToolbarOpen(false);
+      }
+    );
 
     /* --- Block Star Buttons --- */
 
@@ -2325,7 +2973,10 @@
     const erasePreview = new Set();
     let selectedInk = new Set();
     let lasso = null;
+    let moveArmed = false;
+    let moveGesture = null;
     let erasePoint = null;
+    let strokeLeftCanvas = false;
     let hoverCursor = null;
     let liveRafId = null;
     let activeRect = null;
@@ -2434,7 +3085,9 @@
       bctx.clearRect(0, 0, metrics.cssW, metrics.cssH);
       for (let i = 0; i < record.ink.strokes.length; i += 1) {
         const stroke = record.ink.strokes[i];
-        if (!erasePreview.has(stroke.id)) drawSingleStroke(bctx, stroke, metrics.cssW, metrics.cssH);
+        if (!erasePreview.has(stroke.id) && !(moveGesture && selectedInk.has(stroke.id))) {
+          drawSingleStroke(bctx, stroke, metrics.cssW, metrics.cssH);
+        }
       }
       backingDirty = false;
     }
@@ -2475,12 +3128,24 @@
         ctx.clearRect(0, 0, metrics.cssW, metrics.cssH);
         for (let i = 0; i < record.ink.strokes.length; i += 1) {
           const stroke = record.ink.strokes[i];
-          if (!erasePreview.has(stroke.id)) drawSingleStroke(ctx, stroke, metrics.cssW, metrics.cssH);
+          if (!erasePreview.has(stroke.id) && !(moveGesture && selectedInk.has(stroke.id))) {
+            drawSingleStroke(ctx, stroke, metrics.cssW, metrics.cssH);
+          }
         }
+      }
+
+      if (moveGesture) {
+        ctx.save();
+        ctx.translate(moveGesture.offset[0] * metrics.cssW, moveGesture.offset[1] * metrics.cssH);
+        for (const stroke of moveGesture.strokes) drawSingleStroke(ctx, stroke, metrics.cssW, metrics.cssH);
+        ctx.restore();
       }
 
       if (selectedInk.size || lasso) {
         ctx.save();
+        if (moveGesture) {
+          ctx.translate(moveGesture.offset[0] * metrics.cssW, moveGesture.offset[1] * metrics.cssH);
+        }
         ctx.strokeStyle = resolveInkStrokeColor('accent');
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
@@ -2515,17 +3180,20 @@
         }
       }
 
-      if (hoverCursor && activePointerId === null) {
+      const cursor = erasePoint && activeRect
+        ? { xNorm: erasePoint[0], yNorm: erasePoint[1], rPx: eraserRadius(activeRect), tool: 'eraser' }
+        : hoverCursor;
+      if (cursor && (activePointerId === null || erasePoint)) {
         ctx.save();
-        ctx.strokeStyle = resolveInkStrokeColor(hoverCursor.tool === 'eraser' ? 'trap' :
-          hoverCursor.tool === 'select' ? 'accent' : state.inkColor);
+        ctx.strokeStyle = resolveInkStrokeColor(cursor.tool === 'eraser' ? 'trap' :
+          cursor.tool === 'select' ? 'accent' : state.inkColor);
         ctx.globalAlpha = 0.75;
         ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.arc(
-          hoverCursor.xNorm * metrics.cssW,
-          hoverCursor.yNorm * metrics.cssH,
-          Math.max(2, hoverCursor.rPx),
+          cursor.xNorm * metrics.cssW,
+          cursor.yNorm * metrics.cssH,
+          Math.max(2, cursor.rPx),
           0,
           Math.PI * 2
         );
@@ -2583,23 +3251,64 @@
       erasePoint = point;
       if (sizeBefore !== erasePreview.size) {
         backingDirty = true;
-        scheduleLiveRender();
       }
+      scheduleLiveRender();
     }
 
     function eraserRadius(rect) {
-      return Math.max(6, Math.min(16, rect.width * 0.018));
+      return Math.max(6, Math.min(16, rect.width * 0.018)) * state.eraserWidth / 2.8;
     }
 
     function setSelectedInk(ids) {
       selectedInk = ids;
-      const count = ids.size;
+      moveArmed = false;
+      updateSelectionControls();
+      scheduleLiveRender();
+    }
+
+    function updateSelectionControls() {
+      const count = selectedInk.size;
       deleteInkBtn.disabled = count === 0;
+      moveInkBtn.disabled = count === 0;
+      moveInkBtn.setAttribute('aria-pressed', moveArmed ? 'true' : 'false');
       selectionControls.hidden = state.inkTool !== 'select';
-      selectionStatus.textContent = count
+      selectionStatus.textContent = moveArmed ? 'Drag to move the selected ink.' : count
         ? count + (count === 1 ? ' stroke selected.' : ' strokes selected.')
         : 'Tap a stroke or draw around several.';
+    }
+
+    function startInkMove(start) {
+      const strokes = record.ink.strokes.filter(function (stroke) { return selectedInk.has(stroke.id); });
+      if (!strokes.length) return;
+      const bounds = strokes.map(strokeBounds).reduce(function (a, b) {
+        return {
+          left: Math.min(a.left, b.left), right: Math.max(a.right, b.right),
+          top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom)
+        };
+      });
+      moveGesture = { start: start, offset: [0, 0], strokes: strokes, bounds: bounds };
+      renderCanvas();
+    }
+
+    function updateInkMove(point) {
+      const move = moveGesture;
+      move.offset = boundedInkOffset(move.bounds, point[0] - move.start[0], point[1] - move.start[1]);
       scheduleLiveRender();
+    }
+
+    function finishInkMove(move, rect) {
+      const [dx, dy] = move.offset;
+      if (Math.hypot(dx * rect.width, dy * rect.height) < 1) return;
+      const before = record.ink.strokes;
+      const after = before.map(function (stroke) {
+        return selectedInk.has(stroke.id) ? cloneStrokeWithPoints(stroke, stroke.points.map(function ([x, y, pressure]) {
+          return [clamp01(x + dx), clamp01(y + dy), pressure];
+        })) : stroke;
+      });
+      record.ink.strokes = after;
+      pushUndo({ type: 'ink-move', before: before, after: after });
+      saveRecord();
+      updateCountsAndButtons();
     }
 
     function removeInk(ids) {
@@ -2642,11 +3351,15 @@
     }
 
     function appendSampleToActiveStroke(sampleEv) {
-      if (!activeStroke) return false;
+      if (!activeStroke || strokeLeftCanvas) return false;
       const rect = activeRect || (canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 400 });
       const w = rect.width || 640;
       const h = rect.height || 400;
-      const raw = getRawNormalizedPoint(sampleEv, rect);
+      let raw = getRawNormalizedPoint(sampleEv, rect, false);
+      if (!pointOnCanvas(raw)) {
+        raw = clipInkExit(lastRawPoint, raw);
+        strokeLeftCanvas = true;
+      }
       const last = activeStroke.points[activeStroke.points.length - 1];
       const nowTime = typeof sampleEv.timeStamp === 'number' && sampleEv.timeStamp > 0
         ? sampleEv.timeStamp
@@ -2687,6 +3400,7 @@
       activeToolForGesture = isPenEraser(ev) ? 'eraser' : state.inkTool;
       activeRect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 400 };
       predictedPoints = [];
+      strokeLeftCanvas = false;
 
       try {
         if (typeof canvas.setPointerCapture === 'function') {
@@ -2699,10 +3413,12 @@
       const raw = getRawNormalizedPoint(ev, activeRect);
       if (activeToolForGesture === 'eraser') {
         moveEraser(raw);
-        scheduleLiveRender();
       } else if (activeToolForGesture === 'select') {
-        lasso = [raw];
-        scheduleLiveRender();
+        if (moveArmed) startInkMove(raw);
+        else {
+          lasso = [raw];
+          scheduleLiveRender();
+        }
       } else {
         const initPressure = computeDynamicPressure(raw[2], ev.pointerType, 0, 0.5, computeTiltMultiplier(ev));
         const startPt = [raw[0], raw[1], initPressure];
@@ -2763,6 +3479,10 @@
         return;
       }
 
+      if (moveGesture) {
+        updateInkMove(getRawNormalizedPoint(ev, activeRect, false));
+        return;
+      }
       const coalesced = typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : null;
       const samples = coalesced && coalesced.length > 0 ? coalesced : [ev];
       if (activeToolForGesture === 'eraser' || lasso) {
@@ -2784,11 +3504,12 @@
 
       const hadPrediction = predictedPoints.length > 0;
       predictedPoints = [];
-      if (ev.pointerType === 'pen' && typeof ev.getPredictedEvents === 'function' && activeRect) {
+      if (!strokeLeftCanvas && ev.pointerType === 'pen' && typeof ev.getPredictedEvents === 'function' && activeRect) {
         const preds = ev.getPredictedEvents();
         const prevP = activeStroke.points[activeStroke.points.length - 1][2];
         for (let i = 0; i < preds.length && i < 3; i += 1) {
-          const rp = getRawNormalizedPoint(preds[i], activeRect);
+          const rp = getRawNormalizedPoint(preds[i], activeRect, false);
+          if (!pointOnCanvas(rp)) break;
           predictedPoints.push([rp[0], rp[1], prevP]);
         }
       }
@@ -2808,7 +3529,8 @@
       const finishedTool = activeToolForGesture;
       const completed = eventType === 'pointerup' && !canvasGeometryChanged();
       if (completed) {
-        if (finishedTool === 'eraser') moveEraser(getRawNormalizedPoint(ev, activeRect, false));
+        if (moveGesture) updateInkMove(getRawNormalizedPoint(ev, activeRect, false));
+        else if (finishedTool === 'eraser') moveEraser(getRawNormalizedPoint(ev, activeRect, false));
         else if (lasso) lasso.push(getRawNormalizedPoint(ev, activeRect, false));
         else appendSampleToActiveStroke(ev);
       }
@@ -2840,6 +3562,19 @@
         activeRect = null;
         if (completed && ids.size) removeInk(ids);
         else renderCanvas();
+        return;
+      }
+
+      if (moveGesture) {
+        const move = moveGesture;
+        moveGesture = null;
+        if (completed) {
+          moveArmed = false;
+          updateSelectionControls();
+          finishInkMove(move, activeRect);
+        }
+        activeRect = null;
+        renderCanvas();
         return;
       }
 
@@ -2979,6 +3714,9 @@
           return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
         });
         renderCanvas();
+      } else if (action.type === 'ink-move') {
+        record.ink.strokes = action.before;
+        renderCanvas();
       } else if (action.type === 'legacy-slide-copy') {
         Object.assign(record, action.before);
         delete record.legacySlideNotesCopied;
@@ -3022,6 +3760,9 @@
           return cloneStrokeWithPoints(st, st.points.map(function (p) { return p.slice(); }));
         });
         renderCanvas();
+      } else if (action.type === 'ink-move') {
+        record.ink.strokes = action.after;
+        renderCanvas();
       } else if (action.type === 'legacy-slide-copy') {
         Object.assign(record, action.after, { legacySlideNotesCopied: true });
         renderCanvas();
@@ -3034,6 +3775,7 @@
     /* --- Toolbar Wiring --- */
 
     function setToolbarOpen(open) {
+      if (open) closeCourseNotes?.();
       state.toolbarOpen = Boolean(open);
       controls.hidden = !state.toolbarOpen;
       toggleBtn.setAttribute('aria-expanded', state.toolbarOpen ? 'true' : 'false');
@@ -3060,6 +3802,7 @@
     }
 
     function setInkOpen(open) {
+      if (open) closeCourseNotes?.();
       if (!open) {
         finishPointerGesture({ type: 'pointercancel' });
         clearHover();
@@ -3119,6 +3862,7 @@
       markerBtn.setAttribute('aria-pressed', state.inkTool === 'highlighter' ? 'true' : 'false');
       eraserBtn.setAttribute('aria-pressed', state.inkTool === 'eraser' ? 'true' : 'false');
       selectBtn.setAttribute('aria-pressed', state.inkTool === 'select' ? 'true' : 'false');
+      updateInkSizeControls();
       setSelectedInk(new Set());
     }
 
@@ -3257,17 +4001,26 @@
     }
 
     function setInkWidth(widthVal) {
+      finishPointerGesture({ type: 'pointercancel' });
       clearHover();
       const parsed = Number(widthVal);
-      state.inkWidth = Number.isFinite(parsed) && parsed > 0 ? parsed : 2.8;
+      const width = Number.isFinite(parsed) && parsed > 0 ? parsed : 2.8;
+      if (state.inkTool === 'eraser') state.eraserWidth = width;
+      else state.inkWidth = width;
+      updateInkSizeControls();
+    }
+
+    function updateInkSizeControls() {
+      const isEraser = state.inkTool === 'eraser';
+      const width = isEraser ? state.eraserWidth : state.inkWidth;
+      sizeGroup.setAttribute('aria-label', isEraser ? 'Eraser size' : 'Pen thickness');
       const sizeBtns = [sizeSmallBtn, sizeMedBtn, sizeLargeBtn];
+      const sizeLabels = isEraser ? ['Small eraser', 'Medium eraser', 'Large eraser'] : ['Fine pen', 'Medium pen', 'Bold pen'];
       for (let i = 0; i < sizeBtns.length; i += 1) {
         const btn = sizeBtns[i];
         const btnW = Number(btn.getAttribute('data-ink-width'));
-        btn.setAttribute('aria-pressed', Math.abs(btnW - state.inkWidth) < 0.05 ? 'true' : 'false');
-      }
-      if (state.inkTool === 'eraser') {
-        setInkTool('pen');
+        btn.setAttribute('aria-label', sizeLabels[i]);
+        btn.setAttribute('aria-pressed', Math.abs(btnW - width) < 0.05 ? 'true' : 'false');
       }
     }
 
@@ -3337,6 +4090,11 @@
       finishPointerGesture({ type: 'pointercancel' });
       removeInk(selectedInk);
       selectBtn.focus();
+    });
+    moveInkBtn.addEventListener('click', function () {
+      finishPointerGesture({ type: 'pointercancel' });
+      moveArmed = selectedInk.size > 0 && !moveArmed;
+      updateSelectionControls();
     });
     swatchInk.addEventListener('click', function () { setInkColor('ink'); });
     swatchAccent.addEventListener('click', function () { setInkColor('accent'); });

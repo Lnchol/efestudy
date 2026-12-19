@@ -33,7 +33,20 @@ function checkPencilNotes() {
     if (first.length !== 1 || Math.abs(first[0].points.at(-1)[0] - 0.8) > 0.002)
       throw new Error('fast Pencil stroke lost its endpoint');
 
+    send('pointerdown', 0.8, 0.74);
+    send('pointermove', 1.2, 0.74);
+    send('pointermove', 1.2, 0.9);
+    send('pointerup', 0.8, 0.9);
+    const clipped = stored()[1].points;
+    if (clipped.at(-1)[0] !== 1 || clipped.some(point => Math.abs(point[1] - 0.74) > 0.002))
+      throw new Error('Pencil contact outside the canvas painted an edge smear');
+    button('Undo').click();
+
     button('Eraser').click();
+    const large = panel.querySelector('[aria-label="Large eraser"]');
+    large.click();
+    if (button('Eraser').getAttribute('aria-pressed') !== 'true' || large.getAttribute('aria-pressed') !== 'true')
+      throw new Error('eraser size changed the active tool');
     send('pointerdown', 0.5, 0.45);
     canvas.style.transform = 'translateX(24px)';
     send('pointerup', 0.5, 0.45);
@@ -51,6 +64,25 @@ function checkPencilNotes() {
     send('pointermove', 0.5, 0.45);
     send('pointerup', 0.5, 0.8);
     if (!button('Delete Selected').disabled) throw new Error('an open straight drag selected ink');
+    send('pointerdown', 0.5, 0.45);
+    send('pointerup', 0.5, 0.45);
+    button('Move Selected').click();
+    send('pointerdown', 0.5, 0.45);
+    send('pointermove', 0.6, 0.65);
+    send('pointercancel', 0.6, 0.65);
+    if (JSON.stringify(stored()) !== JSON.stringify(first))
+      throw new Error('cancelled move changed saved ink');
+    send('pointerdown', 0.5, 0.45);
+    send('pointerup', 0.95, 0.65);
+    const moved = stored();
+    if (moved[0].id !== first[0].id || moved[0].points.at(-1)[0] !== 1 ||
+        Math.abs(moved[0].points[0][1] - 0.65) > 0.002)
+      throw new Error('selection move lost ink or did not stop at the edge');
+    button('Undo').click();
+    if (JSON.stringify(stored()) !== JSON.stringify(first)) throw new Error('undo failed to exactly restore moved ink');
+    button('Redo').click();
+    if (JSON.stringify(stored()) !== JSON.stringify(moved)) throw new Error('redo failed to restore the move');
+    button('Undo').click();
     send('pointerdown', 0.5, 0.45);
     send('pointerup', 0.5, 0.45);
     button('Delete Selected').click();
@@ -108,6 +140,48 @@ function checkSlideNoteRecovery() {
   }
 }
 
+function checkDeckPractice() {
+  const launch = document.querySelector('#practice-btn');
+  const dialog = document.querySelector('.deck-practice');
+  const click = label => {
+    const button = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent.startsWith(label));
+    if (!button || button.disabled) throw new Error('Unavailable practice action ' + label);
+    button.click();
+  };
+  launch.click();
+  click('Due & new');
+  if (!dialog.open || dialog.querySelector('.practice-solution')) throw new Error('premature answer');
+  dialog.querySelector('textarea').value = 'unsaved attempt';
+  click('Show model answer');
+  if (!dialog.querySelector('.practice-solution .katex') || dialog.scrollWidth > dialog.clientWidth + 1)
+    throw new Error('practice math or layout failed');
+  click('Missed');
+  click('Close');
+  launch.click();
+  click('Retry missed (1)');
+  if (dialog.querySelector('textarea').value) throw new Error('retry retained attempt');
+  click('Show model answer');
+  click('Good');
+  if (!dialog.textContent.includes('Recalled 1 of 1')) throw new Error('incorrect practice score');
+  function checkRating(days) {
+    const records = JSON.parse(localStorage.getItem('efestudy-practice-v1:' + location.pathname));
+    const values = Object.values(records);
+    if (values.length !== 1 || values[0].missed !== false ||
+        !(Math.abs(values[0].due - Date.now() - days * 86400000) < 5000) ||
+        JSON.stringify(records).length > 100 || !launch.textContent.endsWith(' 0 due'))
+      throw new Error('incorrect practice persistence or due count for ' + days + ' days');
+  }
+  checkRating(3);
+  for (const [label, days] of [['Hard', 1], ['Easy', 7]]) {
+    click('Choose another set');
+    click('All questions (1)');
+    click('Show model answer');
+    click(label);
+    checkRating(days);
+  }
+  click('Close');
+}
+
 addEventListener('load', async () => {
   try {
     await document.fonts.ready;
@@ -129,6 +203,7 @@ addEventListener('load', async () => {
       issues.push('bundled math did not render');
     if (innerWidth === 820 && location.pathname.endsWith('/L1_Study_Report.html')) checkPencilNotes();
     if (innerWidth === 820 && location.pathname.endsWith('/L1_Slides.html')) checkSlideNoteRecovery();
+    if (location.pathname.endsWith('/L3_Slides.html')) checkDeckPractice();
     const reveal = document.querySelector('.reveal-btn, .qa-reveal-btn');
     if (!reveal && location.pathname.endsWith('/L3_Slides.html')) issues.push('missing answer reveal');
     if (reveal) {

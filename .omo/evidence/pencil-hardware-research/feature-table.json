@@ -1,0 +1,31 @@
+{
+  "invocation": "Invoke-WebRequest -UseBasicParsing https://www.apple.com/apple-pencil/",
+  "scenario": "feature-table",
+  "matches": [
+    {
+      "needle": "Pressure sensitivity",
+      "present": true,
+      "excerpt": "Pressure sensitivity</p>\n\t\t\t\t\t\t\t<p class=\"feature-copy-text typography-feature-copy\">Responds naturally to pressure, from<br class"
+    },
+    {
+      "needle": "Tilt sensitivity",
+      "present": true,
+      "excerpt": "tilt sensitivity, and support for palm rejection, Apple&nbsp;Pencil is incredibly easy to use and ready when inspiration strikes.<"
+    },
+    {
+      "needle": "Barrel roll",
+      "present": true,
+      "excerpt": "barrel roll, and haptic feedback make marking up, taking notes, and creating a masterpiece more intuitive than ever. Use Apple&nbs"
+    },
+    {
+      "needle": "Haptic feedback",
+      "present": true,
+      "excerpt": "haptic feedback make marking up, taking notes, and creating a masterpiece more intuitive than ever. Use Apple&nbsp;Pencil hover to"
+    },
+    {
+      "needle": "Squeeze",
+      "present": true,
+      "excerpt": "squeeze, barrel roll, and haptic feedback make marking up, taking notes, and creating a masterpiece more intuitive than ever. Use "
+    }
+  ]
+}

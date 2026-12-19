@@ -1,0 +1,16 @@
+{
+  "invocation": "Invoke-WebRequest -UseBasicParsing https://developer.apple.com/tutorials/data/documentation/uikit/uipencilinteraction.json",
+  "scenario": "native-interactions",
+  "matches": [
+    {
+      "needle": "preferredTapAction",
+      "present": true,
+      "excerpt": "preferredTapAction\",\"doc:\\/\\/com.apple.uikit\\/documentation\\/UIKit\\/UIPencilInteraction\\/preferredSqueezeAction\",\"doc:\\/\\/com.appl"
+    },
+    {
+      "needle": "preferredSqueezeAction",
+      "present": true,
+      "excerpt": "preferredSqueezeAction\",\"doc:\\/\\/com.apple.uikit\\/documentation\\/UIKit\\/UIPencilPreferredAction\"],\"title\":\"Determining preferences"
+    }
+  ]
+}

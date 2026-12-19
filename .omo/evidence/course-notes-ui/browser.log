@@ -1,0 +1,5 @@
+PASS HTTP Device: plain-text create/update/delete, same-course sharing, cross-tab reload and zero API requests without the opt-in
+PASS HTTP Account: pairing, scoped writes, cleared code, no local account storage, 409 draft retention, 401 draft clearing and logout reset
+PASS HTTP QR/privacy: lazy decoder read a real 1700px PNG, cleared file input, and account logout removed old text and notes in another tab
+PASS HTTP denied storage: displayed an explicit failure and disabled editing
+PASS file URL: canonical index opens from lesson, note persists after round trip, Account disabled, panel fits 820x1180 and 390x844

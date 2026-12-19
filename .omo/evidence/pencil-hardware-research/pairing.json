@@ -1,0 +1,26 @@
+{
+  "invocation": "Invoke-WebRequest -UseBasicParsing https://support.apple.com/en-us/108937",
+  "scenario": "pairing",
+  "matches": [
+    {
+      "needle": "Apple Pencil Pro",
+      "present": true,
+      "excerpt": "Apple Pencil Pro</h2>\n                \n                \n                \n                <img class=\"gb-image\" alt=\"Apple Pencil P"
+    },
+    {
+      "needle": "Apple Pencil (USB-C)",
+      "present": true,
+      "excerpt": "Apple Pencil (USB-C)</h2>\n                \n                \n                \n                <img class=\"gb-image\" alt=\"Apple Penc"
+    },
+    {
+      "needle": "Apple Pencil (2nd generation)",
+      "present": true,
+      "excerpt": "Apple Pencil (2nd generation)</h2>\n                \n                \n                \n                <img class=\"gb-image\" alt=\"A"
+    },
+    {
+      "needle": "Apple Pencil (1st generation)",
+      "present": true,
+      "excerpt": "Apple Pencil (1st generation)</h2>\n                \n                \n                \n                <img class=\"gb-image\" alt=\"A"
+    }
+  ]
+}

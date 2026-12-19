@@ -1,0 +1,31 @@
+{
+  "invocation": "Invoke-WebRequest -UseBasicParsing https://developer.apple.com/tutorials/data/documentation/applepencil.json",
+  "scenario": "native-capabilities",
+  "matches": [
+    {
+      "needle": "haptic",
+      "present": true,
+      "excerpt": "haptics. Used sparingly and consistently, haptic feedback can enhance the experience of using Apple Pencil Pro to perform tasks li"
+    },
+    {
+      "needle": "azimuth",
+      "present": true,
+      "excerpt": "azimuth, altitude, roll angle, and the amount of force recorded at its tip, which you can use to create rich drawing experiences.\""
+    },
+    {
+      "needle": "altitude",
+      "present": true,
+      "excerpt": "altitude, roll angle, and the amount of force recorded at its tip, which you can use to create rich drawing experiences.\",\"type\":\""
+    },
+    {
+      "needle": "roll angle",
+      "present": true,
+      "excerpt": "roll angle, and the amount of force recorded at its tip, which you can use to create rich drawing experiences.\",\"type\":\"text\"}],\"t"
+    },
+    {
+      "needle": "force",
+      "present": true,
+      "excerpt": "force recorded at its tip, which you can use to create rich drawing experiences.\",\"type\":\"text\"}],\"type\":\"paragraph\"}]},\"term\":{\"i"
+    }
+  ]
+}

@@ -101,6 +101,7 @@
   white-space: nowrap;
 }
 
+#practice-btn,
 #grid-btn,
 #toc-btn,
 #search-open-btn,
@@ -124,6 +125,7 @@
   transition: background var(--ease), border-color var(--ease), color var(--ease), box-shadow var(--ease), transform 110ms ease;
 }
 
+#practice-btn:hover,
 #grid-btn:hover,
 #toc-btn:hover,
 #search-open-btn:hover,
@@ -440,6 +442,59 @@ details.explain > :not(summary) {
 }
 
 /* Interactive Slide Quiz Card */
+
+.deck-practice {
+  margin: auto;
+  width: min(40rem, 94vw);
+  max-height: 85vh;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.deck-practice::backdrop { background: rgb(12 18 30 / 55%); }
+.deck-practice header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--accent);
+}
+.deck-practice h2 { margin: 1rem 0; font-size: 1.35rem; }
+.deck-practice button {
+  margin: 0.25rem 0.35rem 0.25rem 0;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  border-radius: 1.5rem;
+  font-weight: 600;
+}
+.deck-practice button:disabled { opacity: 0.55; cursor: default; }
+.deck-practice button:enabled:hover { background: var(--surface-hover); }
+.deck-practice textarea {
+  display: block;
+  width: 100%;
+  margin: 1rem 0;
+  padding: 0.75rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+.practice-solution {
+  margin: 1rem 0;
+  padding: 0.85rem;
+  background: var(--teal-soft);
+  border-left: 3px solid var(--teal);
+}
+.deck-practice :is(.quiz-q, .practice-solution) { overflow-x: auto; }
+@media print { .deck-practice, #practice-btn { display: none !important; } }
 
 .quiz-card {
   min-width: 0;

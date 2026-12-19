@@ -662,6 +662,131 @@
 
   /* --- Slide Deck Controller, TOC Drawer & Grid Overview --- */
 
+  function initPractice(gridBtn) {
+    var cards = Array.from(document.querySelectorAll('main.deck .quiz-card'));
+    if (!cards.length || !gridBtn || !window.HTMLDialogElement) return;
+    var key = 'efestudy-practice-v1:' + location.pathname;
+    var saved = storageGetJSON(key, {});
+    var day = 86400000;
+    var occurrences = new Map();
+    var items = cards.map(function (card) {
+      var question = card.querySelector('.quiz-q');
+      var answer = card.querySelector('.quiz-answer');
+      // Keep course text out of storage and preserve ratings when cards move.
+      var content = JSON.stringify([question.textContent, answer.textContent]);
+      var hash = 0x811c9dc5;
+      for (var i = 0; i < content.length; i++) {
+        hash = Math.imul(hash ^ content.charCodeAt(i), 0x01000193);
+      }
+      var count = occurrences.get(hash) || 0;
+      occurrences.set(hash, count + 1);
+      var id = hash.toString(16) + '-' + count;
+      var record = saved && saved[id];
+      return { question, answer, id,
+        due: Number.isFinite(record?.due) ? record.due : 0,
+        missed: record?.missed === true };
+    });
+    var launch = document.createElement('button');
+    launch.type = 'button';
+    launch.id = 'practice-btn';
+    launch.setAttribute('aria-haspopup', 'dialog');
+    gridBtn.before(launch);
+    var dialog = document.createElement('dialog');
+    dialog.className = 'deck-practice';
+    dialog.setAttribute('aria-label', 'Deck practice');
+    dialog.innerHTML =
+      '<header><strong>Deck practice</strong><button type="button">Close</button></header>' +
+      '<div class="practice-body"></div><small role="status"></small>';
+    document.body.append(dialog);
+    var body = dialog.querySelector('.practice-body');
+    dialog.querySelector('button').onclick = function () { dialog.close(); };
+    dialog.onkeydown = function (event) { event.stopPropagation(); };
+    function due(item) { return item.due <= Date.now(); }
+    function missed(item) { return item.missed; }
+    function refresh() {
+      launch.textContent = 'Practice · ' + items.filter(due).length + ' due';
+    }
+    function action(label, run) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.onclick = run;
+      body.append(button);
+      return button;
+    }
+    function heading(label) {
+      var title = document.createElement('h2');
+      title.tabIndex = -1;
+      title.textContent = label;
+      body.replaceChildren(title);
+      dialog.scrollTop = 0;
+      title.focus();
+    }
+    function menu() {
+      heading('Choose a practice set');
+      function option(label, queue) {
+        action(label + ' (' + queue.length + ')', function () { start(queue); }).disabled = !queue.length;
+      }
+      option('Due & new', items.filter(due));
+      option('Retry missed', items.filter(missed));
+      option('All questions', items);
+    }
+    function start(queue) {
+      var index = 0, recalled = 0;
+      function next() {
+        if (index === queue.length) {
+          heading('Recalled ' + recalled + ' of ' + queue.length);
+          var retry = queue.filter(missed);
+          if (retry.length) action('Retry missed (' + retry.length + ')', function () { start(retry); });
+          action('Choose another set', menu);
+          return;
+        }
+        var item = queue[index];
+        heading('Question ' + (index + 1) + ' of ' + queue.length);
+        var draft = document.createElement('textarea');
+        draft.placeholder = 'Write your reasoning and units (optional)';
+        draft.setAttribute('aria-label', 'Your answer, discarded after this question');
+        draft.rows = 3;
+        body.append(item.question.cloneNode(true), draft);
+        var reveal = action('Show model answer', function () {
+          reveal.remove();
+          draft.readOnly = true;
+          var solution = item.answer.cloneNode(true);
+          solution.className = 'practice-solution';
+          solution.tabIndex = -1;
+          body.append(solution);
+          solution.focus();
+          function rate(label, days) {
+            action(label, function () {
+              item.missed = days === 0;
+              item.due = Date.now() + days * day;
+              if (!item.missed) recalled++;
+              var progress = {};
+              items.forEach(function (entry) {
+                if (entry.due) progress[entry.id] = { due: entry.due, missed: entry.missed };
+              });
+              var value = JSON.stringify(progress);
+              storageSet(key, value);
+              dialog.querySelector('small').textContent = storageGet(key, null) === value
+                ? '' : 'Storage unavailable. Ratings last only while this page stays open.';
+              refresh();
+              index++;
+              next();
+            });
+          }
+          rate('Missed · now', 0);
+          rate('Hard · 1 day', 1);
+          rate('Good · 3 days', 3);
+          rate('Easy · 7 days', 7);
+        });
+      }
+      next();
+    }
+    launch.onclick = function () { dialog.showModal(); menu(); };
+    document.addEventListener('visibilitychange', refresh);
+    refresh();
+  }
+
   function initDeck(lightboxApi, searchApi) {
     var slides = Array.prototype.slice.call(
       document.querySelectorAll('main.deck > section.slide')
@@ -705,6 +830,7 @@
     var tocBtn = document.getElementById('toc-btn');
     var tocDrawer = document.getElementById('toc-drawer');
     var gridBtn = document.getElementById('grid-btn');
+    initPractice(gridBtn);
     var gridOverlay = document.getElementById('slide-grid-overlay');
     var topbar = document.querySelector('.topbar');
     if (topbar && typeof ResizeObserver === 'function') {

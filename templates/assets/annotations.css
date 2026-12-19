@@ -630,6 +630,7 @@ main.report-main.annot-star-mode .annot-star-btn,
 
 .annot-ink-selection {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -900,11 +901,218 @@ body.annot-expanded-lock {
   }
 }
 
+/* --- Course Sticky Notes --- */
+
+.hub-hero > .annot-course-notes-toggle {
+  margin-top: 0.8rem;
+}
+
+.annot-course-notes {
+  position: fixed;
+  z-index: 96;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(4.5rem, calc(env(safe-area-inset-bottom) + 3.75rem));
+  display: grid;
+  gap: 0.7rem;
+  width: min(27rem, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 5.5rem);
+  max-height: calc(100dvh - 5.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.9rem;
+  border: 1px solid var(--annot-glass-rim);
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+  box-shadow: var(--annot-glass-shadow);
+}
+
+.annot-course-notes h2,
+.annot-course-notes p {
+  margin: 0;
+  color: inherit;
+}
+
+.annot-course-notes h2 {
+  margin-right: auto;
+  font: 600 1.15rem/1.3 var(--font-sans, system-ui, sans-serif);
+}
+
+.annot-course-notes [role="status"] {
+  font-size: 0.875rem;
+}
+
+.annot-course-note-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.annot-course-note-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.annot-course-note-list:empty {
+  display: none;
+}
+
+.annot-sticky-card,
+.annot-sticky-ghost {
+  border: 1px solid #d6ae5c;
+  border-radius: 0.3rem 0.3rem 0.75rem 0.3rem;
+  background: #fff0a8;
+  color: #382904;
+  box-shadow: 0 3px 7px #45360c26;
+}
+
+.annot-sticky-card {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 3.5rem;
+}
+
+.annot-sticky-edit.annot-btn {
+  flex: 1;
+  display: block;
+  min-width: 0;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+
+.annot-course-note-list .annot-sticky-edit.annot-btn {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.annot-sticky-handle.annot-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.annot-sticky-handle.annot-btn:active {
+  cursor: grabbing;
+}
+
+.annot-sticky-edit.annot-btn:hover,
+.annot-sticky-handle.annot-btn:hover {
+  background: #edd37255;
+}
+
+.annot-sticky-slot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin: 0.65rem 0 0.9rem;
+}
+
+.annot-sticky-slot .annot-sticky-card {
+  width: min(100%, 19rem);
+  font-size: 0.94rem;
+}
+
+@media (max-width: 560px) {
+  .annot-sticky-slot {
+    justify-content: flex-start;
+  }
+}
+
+.annot-sticky-target {
+  outline: 2px dashed #aa670d;
+  outline-offset: 4px;
+}
+
+.annot-course-notes.annot-sticky-dragging {
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+.annot-sticky-ghost {
+  position: fixed;
+  z-index: 145;
+  inset: 0 auto auto 0;
+  width: min(15rem, 55vw);
+  max-height: 6rem;
+  overflow: hidden;
+  padding: 0.45rem 0.6rem;
+  pointer-events: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.annot-sticky-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.annot-sticky-position:not([hidden]) {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.annot-course-note-editor {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+}
+
+.annot-course-note-editor textarea,
+.annot-sticky-position select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem;
+  border: 1px solid var(--border, #b5b9c1);
+  border-radius: 0.45rem;
+  background: var(--annot-canvas-bg);
+  color: inherit;
+  font: 1rem/1.45 var(--font-sans, system-ui, sans-serif);
+}
+
+.annot-course-note-editor textarea {
+  resize: vertical;
+}
+
+.annot-course-notes :focus-visible {
+  outline: 2px solid var(--accent, #1d4ed8);
+  outline-offset: 2px;
+}
+
 /* --- Print Styles --- */
 
 @media print {
   .annot-dock,
   .annot-bar,
+  .annot-course-notes,
+  .annot-course-notes-toggle,
+  .annot-sticky-slot,
+  .annot-sticky-ghost,
   .annot-controls,
   .annot-drawer,
   .annot-ink-toolbar,

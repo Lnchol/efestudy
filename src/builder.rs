@@ -1140,7 +1140,7 @@ fn render_report_page(
 {SEARCH_MODAL_HTML}\n\
   <div class=\"report-shell\">\n\
 {toc_html}\n\
-    <main class=\"report-main\" data-page-kind=\"report\" data-lesson-id=\"{}\" data-content-hash=\"{content_digest}\">\n\
+    <main class=\"report-main\" data-page-kind=\"report\" data-course-id=\"{resolved_course}\" data-lesson-id=\"{}\" data-content-hash=\"{content_digest}\">\n\
       <header class=\"report-header\">\n\
         <span class=\"kicker\">{}</span>\n\
         <h1>{}</h1>\n\
@@ -1317,6 +1317,7 @@ struct BuiltLecture {
 fn render_hub_page(
     out_path: &Path,
     course_meta: &BTreeMap<String, JsonValue>,
+    course_slug: &str,
     primer_info: Option<&PrimerInfo>,
     built_lectures: &[BuiltLecture],
     out_dir: &Path,
@@ -1634,7 +1635,7 @@ fn render_hub_page(
   </header>\n\
 {menu_html}\n\
 {SEARCH_MODAL_HTML}\n\
-  <main class=\"hub-main\">\n\
+  <main class=\"hub-main\" data-course-id=\"{course_slug}\">\n\
     <header class=\"hub-hero\">\n\
       {code_badge}<h1>{}</h1>\n\
       <p class=\"hub-subtitle\">{}</p>\n\
@@ -2129,6 +2130,7 @@ fn build_pack(
                     lec_title,
                     course_title,
                     course_code,
+                    Some(&course_slug),
                     &slide_menu_html,
                     Some(report_out.as_str()).filter(|href| !href.is_empty()),
                 );
@@ -2197,6 +2199,7 @@ fn build_pack(
     render_hub_page(
         &index_dest,
         course_meta,
+        &course_slug,
         primer_info.as_ref(),
         &built_lectures,
         out_dir,

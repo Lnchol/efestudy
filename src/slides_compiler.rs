@@ -500,16 +500,26 @@ pub fn compile_slides_markdown_with_menu(
 ) -> (String, Vec<SlideSearchRecord>) {
     let lec_id = if lecture_id.is_empty() { "L1" } else { lecture_id };
     let report = format!("{lec_id}_Study_Report.html");
-    compile_slides_markdown_for_course(md_text, lecture_id, lecture_title, course_title,
-        course_code, menu_html, Some(&report))
+    compile_slides_markdown_for_course(
+        md_text,
+        lecture_id,
+        lecture_title,
+        course_title,
+        course_code,
+        None,
+        menu_html,
+        Some(&report),
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn compile_slides_markdown_for_course(
     md_text: &str,
     lecture_id: &str,
     lecture_title: &str,
     course_title: &str,
     course_code: &str,
+    course_id: Option<&str>,
     menu_html: &str,
     report_href: Option<&str>,
 ) -> (String, Vec<SlideSearchRecord>) {
@@ -588,6 +598,7 @@ pub(crate) fn compile_slides_markdown_for_course(
         "course"
     };
     let resolved_course = slugify_id(course_seed, "course");
+    let course_id = course_id.unwrap_or(&resolved_course);
     let lesson_id = format!("{resolved_course}:{lec_id}:slides");
     let slide_digest = content_hash(md_text);
 
@@ -624,7 +635,7 @@ pub(crate) fn compile_slides_markdown_for_course(
   <aside id=\"toc-drawer\" class=\"toc-drawer\" aria-label=\"Slide contents\" hidden></aside>\n\
 {SEARCH_MODAL_HTML}\n\
 \n\
-  <main class=\"deck\" data-page-kind=\"slides\" data-lesson-id=\"{}\" data-content-hash=\"{slide_digest}\">\n\
+  <main class=\"deck\" data-page-kind=\"slides\" data-course-id=\"{course_id}\" data-lesson-id=\"{}\" data-content-hash=\"{slide_digest}\">\n\
 {slides_html}\n\
   </main>\n\
 \n\

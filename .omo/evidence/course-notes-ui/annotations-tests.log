@@ -1,0 +1,23 @@
+PASS node --check templates/assets/annotations.js (exit 0)
+✔ schema v1 roundtrip and corrupted storage sanitization (3.2036ms)
+✔ findQuoteRange disambiguates duplicate words using prefix and suffix (0.292ms)
+✔ rebuild safety: changed block detaches marks & stars without misattachment while unchanged blocks anchor (0.9493ms)
+✔ ink contentHash mismatch detection on rebuild (0.1564ms)
+✔ shouldCapturePointer distinguishes pen, mouse, touch, and palmGuardActive (0.1911ms)
+✔ isStylusTouch and shouldPreventTouchDefault distinguish Apple Pencil from finger scroll (0.173ms)
+✔ computeDynamicPressure, smoothPoint, and buildStrokeOutline produce natural ribbons safely (0.6448ms)
+✔ computeTiltMultiplier and highlighter ink sanitization work safely (0.1997ms)
+✔ beautifyStroke, beautifyAllStrokes, and clampDockPosition behave deterministically (1.0802ms)
+✔ hitTestStroke for eraser and createUndoStack push/pop/cap behavior (0.5354ms)
+✔ per-lesson storage key isolation between lessonA and lessonB (0.2901ms)
+✔ initAnnotations stays inactive without a main element (0.8692ms)
+✔ initAnnotations activates on slide decks (main.deck[data-page-kind="slides"]) cleanly (2.2687ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 94.103
+

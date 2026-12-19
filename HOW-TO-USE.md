@@ -13,6 +13,16 @@ Build the anonymized `examples/fluids-101` demo, open `dist/index.html`, and cho
 3. **Break (5 min).** Pause before starting the practice block.
 4. **Pomodoro 2 · Practice and recall (25 min).** Spend 15 minutes on a worked example and a related exercise. Ask the learner to write a solution before opening the `:::quiz` reveal. Have them compare their reasoning and fix one mistake. For conceptual topics, give contrasting scenarios and ask for a reasoned prediction. Finish with three no-notes prompts. On later visits, open the recall-only view before reading. Use days 1, 3 and 7 as a starting schedule, and revisit missed prompts sooner.
 
+### Review a slide deck
+
+Open a deck with quiz cards and select **Practice**. The due count includes new questions. Choose **Due & new** for today's review, **Retry missed** for questions you last marked Missed, or **All questions** to include cards scheduled for later.
+
+Write your reasoning and units if helpful, then select **Show model answer**. Compare your work and rate it yourself. **Missed** keeps the question due immediately. **Hard**, **Good** and **Easy** schedule it for 1, 3 and 7 days from now. These intervals are fixed. The results count every rating except Missed as recalled and let you retry mistakes from that session.
+
+The browser saves review dates and missed status locally for each deck path. Written answers are discarded. Keep using the same browser and file location to retain progress. Ratings do not sync across devices.
+
+### Authoring practice material
+
 Use **Exam-style practice** for exercises you create from a lecture or exercise sheet. Label official exam information separately and cite the source. Keep private source figures in the private study pack.
 
 Use the existing `report` field for the lesson Markdown and `slides` for the practice deck. A lecture without oral drills can omit the `qa` key and the default `L*_Exam_Questions.md` file. Lab analysis and oral drills can be offered alongside the weekly lesson when useful.
@@ -96,6 +106,16 @@ not restrict access on a host.
   one. Validate that same directory. Never add files after validation.
 
 ### iPad Safari preview
+
+Open **Course notes** from a lesson, write a note, then save it as a yellow
+card. Drag the card's move handle onto the relevant text or figure, or select
+**Place on page** before saving. Use **Bullet** for lists and leave blank lines
+between sections. Standard text fields support iPad Scribble on compatible
+devices. Use the lesson ink canvas for handwritten equations and diagrams.
+
+Device notes stay in the current browser. When opening a pack through
+`file://`, a browser may keep separate storage for individual pages.
+Use **Course notes library** from a lesson to open the common collection.
 
 After building the demo into `dist`, run this from the repository folder in Windows PowerShell.
 
