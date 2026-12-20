@@ -593,11 +593,36 @@
     ensureTicker();
     doc.body.appendChild(aside);
 
+    // Scale around the viewport corner so the inset stays constant during pinch zoom.
+    var viewport = win && win.visualViewport;
+    var frame = 0;
+    function fitTimer() {
+      frame = 0;
+      var scale = viewport.scale || 1;
+      var x = viewport.offsetLeft + viewport.width - doc.documentElement.clientWidth;
+      var y = viewport.offsetTop + viewport.height - doc.documentElement.clientHeight;
+      aside.style.transform = scale === 1 && Math.abs(x) < 1 && Math.abs(y) < 1
+        ? '' : 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + 1 / scale + ')';
+    }
+    function queueFit() {
+      if (!frame) frame = win.requestAnimationFrame(fitTimer);
+    }
+    if (viewport) {
+      viewport.addEventListener('resize', queueFit);
+      viewport.addEventListener('scroll', queueFit);
+      fitTimer();
+    }
+
     function destroy() {
       if (destroyed) {
         return;
       }
       destroyed = true;
+      if (viewport) {
+        viewport.removeEventListener('resize', queueFit);
+        viewport.removeEventListener('scroll', queueFit);
+        if (frame) win.cancelAnimationFrame(frame);
+      }
       stopTicker();
       primaryBtn.removeEventListener('click', handlePrimaryClick);
       resetBtn.removeEventListener('click', handleResetClick);

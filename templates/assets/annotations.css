@@ -156,6 +156,12 @@ main.report-main[data-page-kind="report"] {
   gap: 0.4rem;
   width: max-content;
   max-width: min(92vw, 560px);
+  /* The popup can be wider than its draggable anchor in Split View. */
+  transform: translateX(clamp(
+    calc(10px - var(--annot-x, 16px)),
+    0px,
+    calc(var(--annot-view-width, 100vw) - var(--annot-x, 16px) - 100% - 10px)
+  ));
   padding: 0.6rem 0.7rem;
   background: var(--annot-glass-bg);
   border: 1px solid var(--annot-glass-rim);
@@ -170,11 +176,6 @@ main.report-main[data-page-kind="report"] {
 .annot-dock.annot-dock--top .annot-controls {
   bottom: auto;
   top: calc(100% + 0.55rem);
-}
-
-.annot-dock.annot-dock--right .annot-controls {
-  left: auto;
-  right: 0;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -1320,3 +1321,56 @@ body.annot-expanded-lock {
   background: transparent;
   border-color: transparent;
 }
+
+/* Only the tool surface tracks the visual viewport. The lesson keeps native zoom. */
+.annot-root.annot-viewport {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 96;
+  width: var(--tools-width);
+  height: var(--tools-height);
+  transform-origin: top left;
+  transform: var(--tools-transform);
+  pointer-events: none;
+}
+.annot-viewport > :is(.annot-ink-panel, .annot-drawer, .annot-course-notes) { pointer-events: auto; }
+.annot-viewport .annot-course-notes { max-height: calc(100% - 5.5rem); }
+.annot-viewport .annot-dock { transition: none; }
+@media (pointer: coarse) {
+  .annot-root :is(input, textarea, select), .semester-search-input, #search-input {
+    font-size: max(16px, 1rem);
+  }
+  :is(.annot-root, .main-menu-drawer, .course-heading, .semester-library) :is(button, a) {
+    touch-action: manipulation;
+  }
+}
+
+/* Color supplements the shape and accessible name of each action. */
+:root {
+  --tool-blue: #2058bc;
+  --tool-teal: #047469;
+  --tool-purple: #7441b5;
+  --tool-amber: #a55808;
+}
+[data-theme="dark"] {
+  --tool-blue: #92beff;
+  --tool-teal: #5de1c7;
+  --tool-purple: #d3afff;
+  --tool-amber: #ffc465;
+}
+@media (forced-colors: none) {
+  :is([data-icon="home"], [data-icon="search"], [data-icon="book"], [data-icon="pencil"], [data-icon="style"]) > svg { color: var(--tool-blue); }
+  :is([data-icon="slides"], [data-icon="progress"], [data-icon="done"], [data-icon="sources"]) > svg { color: var(--tool-teal); }
+  :is([data-icon="markup"], [data-icon="moon"], [data-icon="underline"]) > svg { color: var(--tool-purple); }
+  :is([data-icon="sticky"], [data-icon="sun"], [data-icon="marker"], [data-icon="star"]) > svg { color: var(--tool-amber); }
+  :is(.is-current, [aria-current="page"], .semester-manage-btn[aria-pressed="true"]) > svg { color: inherit; }
+}
+.main-menu-drawer.annot-viewport, #search-modal.annot-viewport {
+  inset: 0 auto auto 0;
+  height: var(--tools-height);
+  max-height: none;
+  transform-origin: top left;
+  transform: var(--tools-transform);
+}
+#search-modal.annot-viewport { width: var(--tools-width); }
+#search-modal.annot-viewport .search-dialog { max-height: 100%; }

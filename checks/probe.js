@@ -52,8 +52,9 @@ function checkPencilNotes() {
   const canvas = panel.querySelector('canvas');
   for (const control of document.querySelectorAll('.annot-bar [data-icon], .annot-ink-toolbar [data-icon]')) {
     const rect = control.getBoundingClientRect();
+    const scale = window.visualViewport?.scale || 1;
     if (!control.querySelector('svg path') || !control.getAttribute('aria-label') ||
-        rect.width < 44 || rect.height < 44) throw new Error('inaccessible writing tool');
+        rect.width * scale < 43.9 || rect.height * scale < 43.9) throw new Error('inaccessible writing tool');
   }
   const styles = panel.querySelector('[aria-controls="annot-ink-style"]');
   const more = panel.querySelector('[aria-controls="annot-ink-more"]');
@@ -78,8 +79,12 @@ function checkPencilNotes() {
   };
   try {
     send('pointerdown', 0.2, 0.45);
+    if (document.dispatchEvent(new Event('touchmove', { cancelable: true })))
+      throw new Error('Pencil stroke did not guard against palm scrolling');
     send('lostpointercapture', 0.4, 0.8, { pointerId: 8, pointerType: 'touch' });
     send('pointerup', 0.8, 0.45);
+    if (!document.dispatchEvent(new Event('touchmove', { cancelable: true })))
+      throw new Error('completed stroke still blocks scrolling');
     const first = stored();
     if (first.length !== 1 || Math.abs(first[0].points.at(-1)[0] - 0.8) > 0.002)
       throw new Error('fast Pencil stroke lost its endpoint');
@@ -247,6 +252,15 @@ function checkStudyControls() {
   }
   if (location.pathname.endsWith('/L1_Slides.html')) {
     const slides = document.querySelectorAll('main.deck > .slide');
+    const handle = document.querySelector('.annot-drag-handle');
+    const dock = document.querySelector('.annot-dock');
+    const initial = dock.style.getPropertyValue('--annot-x');
+    for (const [type, pointerId, clientX] of [['pointerdown', 1, 25], ['pointermove', 1, 105],
+      ['pointerdown', 2, 145], ['pointercancel', 1, 105]]) {
+      handle.dispatchEvent(new PointerEvent(type, { pointerId, clientX, pointerType: 'touch' }));
+    }
+    if (dock.classList.contains('is-dragging') || dock.style.getPropertyValue('--annot-x') !== initial)
+      throw new Error('interrupted touch drag changed the dock position');
     document.querySelector('#next-btn').click();
     document.querySelector('#grid-btn').click();
     const thumbs = document.querySelectorAll('.slide-thumb');

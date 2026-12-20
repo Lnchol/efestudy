@@ -335,3 +335,20 @@ body.deck-page .focus-timer {
     display: none !important;
   }
 }
+
+.focus-timer {
+  --timer-edge: 1rem;
+  transform-origin: calc(100% + max(var(--timer-edge), env(safe-area-inset-right)))
+                    calc(100% + max(var(--timer-edge), env(safe-area-inset-bottom)));
+}
+@media (max-width: 420px) { .focus-timer { --timer-edge: .75rem; } }
+body.deck-page .focus-timer {
+  transform-origin: calc(100% + max(var(--timer-edge), env(safe-area-inset-right)))
+                    calc(100% + 4.5rem + env(safe-area-inset-bottom));
+}
+.focus-timer__btn { touch-action: manipulation; }
+@media (forced-colors: none) {
+  .focus-timer__icon { color: var(--tool-teal, #047469); }
+  .focus-timer__icon--pause { color: var(--tool-amber, #a55808); }
+  .focus-timer__icon--reset { color: var(--tool-blue, #2058bc); }
+}

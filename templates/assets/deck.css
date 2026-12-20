@@ -573,6 +573,7 @@ details.explain > :not(summary) {
 
 .controls {
   position: sticky;
+  transform-origin: bottom left;
   bottom: 0;
   z-index: 45;
   display: flex;
@@ -588,6 +589,8 @@ details.explain > :not(summary) {
 
 #prev-btn,
 #next-btn {
+  touch-action: manipulation;
+  min-height: 44px;
   padding: 0.42rem 1rem;
   border: 1px solid var(--lg-border);
   border-radius: 9999px;
@@ -1003,6 +1006,7 @@ details.explain > :not(summary) {
     min-height: 0;
     min-width: 0;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 
   .deck-page .slide > * {

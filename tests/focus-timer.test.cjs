@@ -40,6 +40,7 @@ function createMockDom() {
     const listeners = new Map();
     const el = {
       tagName: tagName.toUpperCase(),
+      style: {},
       id: '',
       className: '',
       type: '',
@@ -372,6 +373,30 @@ test('mountFocusTimer UI lifecycle, background-to-foreground jump, and announcem
   assert.equal(liveRegion.textContent, 'Focus timer reset.');
 
   ctrl.destroy();
+});
+
+test('zoom and pan update the floating timer once per frame and clean up on destroy', () => {
+  const { doc, win } = createMockDom();
+  doc.documentElement = { clientWidth: 820, clientHeight: 1180 };
+  const view = win.visualViewport = Object.assign(new EventTarget(), {
+    width: 410, height: 590, offsetLeft: 50, offsetTop: 100, scale: 2
+  });
+  const frames = new Map();
+  win.requestAnimationFrame = fn => frames.set(frames.size + 1, fn).size;
+  win.cancelAnimationFrame = id => frames.delete(id);
+  const ctrl = timer.mountFocusTimer({ doc, win, storage: createMockStorage() });
+  assert.equal(ctrl.element.style.transform, 'translate3d(-360px,-490px,0) scale(0.5)');
+  Object.assign(view, { width: 820, height: 1180, offsetLeft: 0, offsetTop: 0, scale: 1 });
+  view.dispatchEvent(new Event('resize'));
+  view.dispatchEvent(new Event('scroll'));
+  assert.equal(frames.size, 1);
+  frames.get(1)();
+  frames.clear();
+  assert.equal(ctrl.element.style.transform, '');
+  view.dispatchEvent(new Event('scroll'));
+  ctrl.destroy();
+  view.dispatchEvent(new Event('resize'));
+  assert.equal(frames.size, 0);
 });
 
 test('duplicate-mount prevention guarantees singleton root', () => {

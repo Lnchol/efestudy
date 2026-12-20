@@ -1475,20 +1475,20 @@ details.explain > p:not(summary) {
   }
 }
 
-/* Keep the last visible row clear of the movable notes dock and timer. */
-@media screen and (any-pointer: coarse) and (min-width: 480px) and (min-height: 540px) {
+/* Keep one native scroller across rotation and Split View size changes. */
+@media screen and (any-pointer: coarse) {
   html:has(body > .annot-root) {
-    overflow: hidden;
-  }
-
-  body:has(> .annot-root) {
-    height: calc(100dvh - var(--study-tools-height, 5rem) - env(safe-area-inset-bottom));
-    overflow-y: auto;
+    scroll-padding-bottom: calc(var(--study-tools-height, 5rem) + env(safe-area-inset-bottom));
   }
 
   .report-toc {
     max-height: calc(100dvh - var(--sticky-header-height, var(--topbar-h)) - var(--study-tools-height, 5rem) - 2.5rem);
   }
+}
+
+@media screen and (any-pointer: coarse) and (max-width: 479px) {
+  html:has(body > .annot-root) { --study-tools-height: 9rem; }
+  body:has(> .annot-root) .report-shell { padding-bottom: 5rem; }
 }
 
 /* --- Print Styles --- */

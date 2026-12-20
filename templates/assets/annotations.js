@@ -1685,11 +1685,14 @@
 
     function previewDrag() {
       drag.frame = null;
-      const { x, y } = drag;
-      const target = dropTarget(x, y);
+      const target = dropTarget(drag.x, drag.y);
+      const view = win.visualViewport;
+      const scale = view?.scale || 1;
+      const x = (drag.x - (view?.offsetLeft || 0)) * scale;
+      const y = (drag.y - (view?.offsetTop || 0)) * scale;
       // Flip the preview near the screen edges so the grip stays visible.
-      const left = x + 14 + drag.width <= win.innerWidth ? x + 14 : Math.max(0, x - drag.width - 14);
-      const top = y + 13 + drag.height <= win.innerHeight ? y + 13 : Math.max(0, y - drag.height - 13);
+      const left = x + 14 + drag.width <= (view ? view.width * scale : win.innerWidth) ? x + 14 : Math.max(0, x - drag.width - 14);
+      const top = y + 13 + drag.height <= (view ? view.height * scale : win.innerHeight) ? y + 13 : Math.max(0, y - drag.height - 13);
       ghost.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
       if (target !== drag.target) {
         drag.target?.element.classList.remove('annot-sticky-target');
@@ -2095,6 +2098,7 @@
     if (main.getAttribute('data-annot-initialized') === '1') return null;
     main.setAttribute('data-annot-initialized', '1');
     navigationIcons(doc);
+    const viewport = win.visualViewport;
     const isSlides = main.getAttribute('data-page-kind') === 'slides';
 
     const storage = opts.storage || (function () {
@@ -3180,8 +3184,8 @@
 
     function getCanvasMetrics() {
       const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
-      const cssW = rect && rect.width > 0 ? rect.width : 640;
-      const cssH = rect && rect.height > 0 ? rect.height : Math.round(cssW / (record.ink.aspectRatio || 1.6));
+      const cssW = canvas.clientWidth || (rect && rect.width > 0 ? rect.width : 640);
+      const cssH = canvas.clientHeight || (rect && rect.height > 0 ? rect.height : Math.round(cssW / (record.ink.aspectRatio || 1.6)));
       const dpr = Math.max(1, Math.min(3, win.devicePixelRatio || 1));
       return {
         cssW: cssW,
@@ -3347,12 +3351,20 @@
       });
     }
 
+    // Normalize pen events with the same scale used for erasing and lasso hit tests.
+    function inkBounds() {
+      const rect = canvas.getBoundingClientRect?.();
+      if (!rect) return { left: 0, top: 0, width: 640, height: 400 };
+      const scale = viewport?.scale || 1;
+      return { left: rect.left, top: rect.top, width: rect.width * scale, height: rect.height * scale, scale };
+    }
+
     function getRawNormalizedPoint(ev, rect, clampToCanvas = true) {
-      const r = rect || (canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 400 });
+      const r = rect || inkBounds();
       const w = r.width || 1;
       const h = r.height || 1;
-      const x = (ev.clientX - r.left) / w;
-      const y = (ev.clientY - r.top) / h;
+      const x = (ev.clientX - r.left) * (r.scale || 1) / w;
+      const y = (ev.clientY - r.top) * (r.scale || 1) / h;
       const rawP = Number(ev.pressure);
       return [clampToCanvas ? clamp01(x) : x, clampToCanvas ? clamp01(y) : y,
         Number.isFinite(rawP) ? rawP : 0.5];
@@ -3471,7 +3483,7 @@
 
     function appendSampleToActiveStroke(sampleEv) {
       if (!activeStroke || strokeLeftCanvas) return false;
-      const rect = activeRect || (canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 400 });
+      const rect = activeRect || inkBounds();
       const w = rect.width || 640;
       const h = rect.height || 400;
       let raw = getRawNormalizedPoint(sampleEv, rect, false);
@@ -3515,9 +3527,10 @@
       ev.preventDefault();
       hoverCursor = null;
       activePointerId = ev.pointerId;
+      doc.addEventListener('touchmove', guardInkGesture, { passive: false });
       activePointerType = ev.pointerType || '';
       activeToolForGesture = isPenEraser(ev) ? 'eraser' : state.inkTool;
-      activeRect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 400 };
+      activeRect = inkBounds();
       predictedPoints = [];
       strokeLeftCanvas = false;
 
@@ -3561,7 +3574,7 @@
       const isPen = ev.pointerType === 'pen';
       const isMouseTool = ev.pointerType === 'mouse' && (tool === 'eraser' || tool === 'select');
       if ((!isPen && !isMouseTool) || ((ev.buttons || 0) & 1) || ev.pressure > 0) return;
-      const rect = canvas.getBoundingClientRect();
+      const rect = inkBounds();
       if (rect.width <= 0 || rect.height <= 0) return;
       const [x, y] = getRawNormalizedPoint(ev, rect);
       const rPx = tool === 'eraser' ? eraserRadius(rect) : tool === 'select' ? 5 :
@@ -3578,8 +3591,8 @@
 
     function canvasGeometryChanged() {
       if (!activeRect) return false;
-      const rect = canvas.getBoundingClientRect();
-      return Math.abs(rect.left - activeRect.left) > 0.5 ||
+      const rect = inkBounds();
+      return rect.scale !== activeRect.scale || Math.abs(rect.left - activeRect.left) > 0.5 ||
         Math.abs(rect.top - activeRect.top) > 0.5 ||
         Math.abs(rect.width - activeRect.width) > 0.5 ||
         Math.abs(rect.height - activeRect.height) > 0.5;
@@ -3657,6 +3670,7 @@
         lastPenEndTime = Date.now();
       }
       activePointerId = null;
+      doc.removeEventListener('touchmove', guardInkGesture);
       activePointerType = '';
       activeToolForGesture = '';
       predictedPoints = [];
@@ -3773,11 +3787,10 @@
     canvas.addEventListener('touchend', handleCanvasTouchGuard, { passive: false });
     canvas.addEventListener('touchcancel', handleCanvasTouchGuard, { passive: false });
 
-    doc.addEventListener('touchmove', function (ev) {
-      if (activePointerId !== null) {
-        ev.preventDefault();
-      }
-    }, { passive: false });
+    // Keep normal page scrolling off the main thread between strokes.
+    function guardInkGesture(ev) {
+      if (ev.cancelable) ev.preventDefault();
+    }
 
     canvas.addEventListener('selectstart', function (ev) { ev.preventDefault(); });
     canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
@@ -4282,28 +4295,52 @@
 
     let dockPos = { x: 16, y: 16 };
     let dragState = null;
+    const surfaces = [annotRoot, doc.querySelector('.main-menu-drawer'), doc.querySelector('#search-modal')].filter(Boolean);
+    const slideNav = isSlides && doc.querySelector('footer.controls');
+    let lastSize = '';
+
+    // Keep tool coordinates in screen CSS pixels while the document zooms underneath.
+    function fitTools() {
+      if (!viewport) return true;
+      const scale = viewport.scale || 1;
+      const width = Math.round(viewport.width * scale);
+      const height = Math.round(viewport.height * scale);
+      const shifted = scale !== 1 || viewport.offsetTop || viewport.offsetLeft ||
+        height < win.innerHeight - 1;
+      const size = width + 'x' + height + ':' + Boolean(shifted);
+      const resized = size !== lastSize;
+      lastSize = size;
+      const transform = 'translate3d(' + viewport.offsetLeft + 'px,' + viewport.offsetTop + 'px,0) scale(' + 1 / scale + ')';
+      for (const surface of surfaces) {
+        if (resized) surface.classList.toggle('annot-viewport', !!shifted);
+        if (!shifted) continue;
+        if (resized) {
+          surface.style.setProperty('--tools-width', width + 'px');
+          surface.style.setProperty('--tools-height', height + 'px');
+        }
+        surface.style.setProperty('--tools-transform', transform);
+      }
+      if (slideNav) {
+        slideNav.style.transform = scale === 1 ? '' :
+          'translate3d(' + viewport.offsetLeft + 'px,calc(' + (viewport.offsetTop + viewport.height) +
+          'px - 100dvh),0) scale(' + 1 / scale + ')';
+      }
+      return resized;
+    }
 
     function applyDockPosition(nextX, nextY, skipSave) {
-      const viewW = win.innerWidth || 820;
-      const viewH = win.innerHeight || 1024;
-      const rect = dockEl.getBoundingClientRect ? dockEl.getBoundingClientRect() : null;
-      const dockW = rect && rect.width > 0 ? rect.width : 185;
-      const dockH = rect && rect.height > 0 ? rect.height : 46;
+      const scale = viewport?.scale || 1;
+      const viewW = Math.round(viewport?.width * scale) || win.innerWidth || 820;
+      const viewH = Math.round(viewport?.height * scale) || win.innerHeight || 1024;
+
+      const dockW = dockEl.offsetWidth || dockEl.getBoundingClientRect?.().width || 185;
+      const dockH = dockEl.offsetHeight || dockEl.getBoundingClientRect?.().height || 46;
       const fallbackX = 16;
       let fallbackY = isSlides ? Math.max(12, viewH - dockH - 76) : (viewH - dockH - 16);
       if (typeof nextY !== 'number' && typeof state.dockRy !== 'number') {
-        const timerEl = typeof doc.querySelector === 'function' ? doc.querySelector('.focus-timer') : null;
-        const timerRect = timerEl && typeof timerEl.getBoundingClientRect === 'function'
-          ? timerEl.getBoundingClientRect()
-          : null;
-        if (timerRect && timerRect.width > 0 && timerRect.height > 0) {
-          // Reserve width for the expanded running pill (~240px) so starting the timer does not collide later.
-          const reserveLeft = Math.min(timerRect.left, Math.max(0, viewW - 256));
-          if (fallbackX + dockW + 12 > reserveLeft &&
-              fallbackY + dockH > timerRect.top - 8 &&
-              fallbackY < timerRect.bottom + 8) {
-            fallbackY = Math.max(64, Math.round(timerRect.top - dockH - 10));
-          }
+        // Reserve room for a running timer even before its first render.
+        if (fallbackX + dockW + 12 > viewW - 256) {
+          fallbackY = Math.max(10, viewH - (isSlides ? 72 : 16) - 54 - dockH - 10);
         }
       }
       const targetX = typeof nextX === 'number'
@@ -4314,10 +4351,12 @@
         : (typeof state.dockRy === 'number' ? state.dockRy * Math.max(0, viewH - dockH - 24) + 12 : fallbackY);
 
       const clamped = clampDockPosition(targetX, targetY, dockW, dockH, viewW, viewH, 10);
+      if (isSlides) clamped.y = Math.min(clamped.y, Math.max(10, viewH - dockH - 76));
       dockPos = clamped;
       if (dockEl.style && typeof dockEl.style.setProperty === 'function') {
         dockEl.style.setProperty('--annot-x', clamped.x + 'px');
         dockEl.style.setProperty('--annot-y', clamped.y + 'px');
+        dockEl.style.setProperty('--annot-view-width', viewW + 'px');
       }
       dockEl.classList.toggle('annot-dock--top', clamped.y < viewH * 0.48);
       dockEl.classList.toggle('annot-dock--right', clamped.x + dockW * 0.5 > viewW * 0.55);
@@ -4332,7 +4371,7 @@
     }
 
     dragHandle.addEventListener('pointerdown', function (ev) {
-      if (ev.button !== undefined && ev.button !== 0) return;
+      if (dragState || (ev.button !== undefined && ev.button !== 0)) return;
       ev.preventDefault();
       try {
         if (typeof dragHandle.setPointerCapture === 'function') {
@@ -4355,8 +4394,8 @@
       if (!dragState || ev.pointerId !== dragState.pointerId) return;
       ev.preventDefault();
       applyDockPosition(
-        dragState.origX + (ev.clientX - dragState.startClientX),
-        dragState.origY + (ev.clientY - dragState.startClientY),
+        dragState.origX + (ev.clientX - dragState.startClientX) * (viewport?.scale || 1),
+        dragState.origY + (ev.clientY - dragState.startClientY) * (viewport?.scale || 1),
         true
       );
     });
@@ -4375,33 +4414,44 @@
       } catch (_e) {
         // Ignore release errors
       }
-      applyDockPosition(dockPos.x, dockPos.y, false);
+      if (ev?.type === 'pointerup') applyDockPosition(dockPos.x, dockPos.y, false);
+      else applyDockPosition(undefined, undefined, true);
     }
 
     dragHandle.addEventListener('pointerup', finishDockDrag);
     dragHandle.addEventListener('pointercancel', finishDockDrag);
+    dragHandle.addEventListener('lostpointercapture', finishDockDrag);
     dragHandle.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
     dragHandle.addEventListener('touchmove', function (ev) { ev.preventDefault(); }, { passive: false });
 
     // Re-render canvas cleanly on resize / orientationchange / theme toggle
     let viewportRaf = null;
-    function handleViewportChange() {
+    let layoutChanged = false;
+    function updateViewport() {
+      viewportRaf = null;
+      const resized = fitTools();
+      // Panning a magnified page only changes the compositor transforms.
+      if (!resized && !layoutChanged) return;
+      layoutChanged = false;
       if (canvasGeometryChanged()) finishPointerGesture({ type: 'pointercancel' });
       clearHover();
-      if (typeof win.requestAnimationFrame === 'function') {
-        if (viewportRaf) return;
-        viewportRaf = win.requestAnimationFrame(function () {
-          viewportRaf = null;
-          applyDockPosition(undefined, undefined, true);
-          if (state.inkOpen) renderCanvas();
-        });
-        return;
-      }
-      applyDockPosition(undefined, undefined, true);
+      if (!dragState) applyDockPosition(undefined, undefined, true);
       if (state.inkOpen) renderCanvas();
+    }
+    function handleViewportChange(event) {
+      if (event.target !== viewport) layoutChanged = true;
+      if (viewportRaf !== null) return;
+      if (win.requestAnimationFrame) viewportRaf = win.requestAnimationFrame(updateViewport);
+      else updateViewport();
+    }
+    if (viewport) {
+      viewport.addEventListener('resize', handleViewportChange);
+      viewport.addEventListener('scroll', handleViewportChange);
+      fitTools();
     }
     if (typeof win.addEventListener === 'function') {
       win.addEventListener('blur', function () {
+        finishDockDrag();
         finishPointerGesture({ type: 'pointercancel' });
         clearHover();
       });
