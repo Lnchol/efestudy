@@ -13,3 +13,4 @@ dist-tailnet-demo/
 
 # Local Netlify folder
 .netlify
+/.efesmap/
