@@ -16,3 +16,10 @@ try {
 } catch { Write-Warning 'Daily index unavailable. Search source directly.' }
 $cp = & (Join-Path $PSScriptRoot 'Checkpoint.ps1') -Path $root
 if ($null -ne $cp) { $cp | ConvertTo-Json -Depth 4 -Compress }
+$budgetScript = Join-Path $PSScriptRoot 'Check-SkillBudget.ps1'
+if ([IO.File]::Exists($budgetScript)) {
+    try {
+        $budget = & $budgetScript -Path $root
+        if ($budget) { $budget }
+    } catch { }
+}

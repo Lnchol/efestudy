@@ -3,9 +3,9 @@
     "upstream":  {
                      "repository":  "https://github.com/Lnchol/efes.git",
                      "channel":  "local",
-                     "ref":  "0ed11a487d9acd67a6de73d5082e01eebfece9e3",
+                     "ref":  "24ebea49be10ec1317873fbde8cccd83b6fad738",
                      "version":  "2.0.0",
-                     "commit":  "0ed11a487d9acd67a6de73d5082e01eebfece9e3"
+                     "commit":  "24ebea49be10ec1317873fbde8cccd83b6fad738"
                  },
     "profile":  {
                     "projectIntent":  "unknown",
@@ -69,14 +69,16 @@
                                                    "files":  {
                                                                  ".agents/skills/smart-routing/Checkpoint.ps1":  "8BD669BD9B3F4A3231BCF3881F4AA5FC99E0989B8D4188789EC85A3C038DD66E",
                                                                  ".claude/skills/smart-routing/Checkpoint.ps1":  "8BD669BD9B3F4A3231BCF3881F4AA5FC99E0989B8D4188789EC85A3C038DD66E",
+                                                                 ".agents/skills/smart-routing/Check-SkillBudget.ps1":  "D403C7BE8DEAD57AD189CA11110630B87D34CC81A9C43E23F6103C0D66DF5182",
+                                                                 ".claude/skills/smart-routing/Check-SkillBudget.ps1":  "D403C7BE8DEAD57AD189CA11110630B87D34CC81A9C43E23F6103C0D66DF5182",
                                                                  ".agents/skills/smart-routing/design-routes.json":  "C52E6A5BD08A735B88074E0E9BAA69A9EA7379B7CDD55BD1E661C6A07D2B2607",
                                                                  ".claude/skills/smart-routing/design-routes.json":  "C52E6A5BD08A735B88074E0E9BAA69A9EA7379B7CDD55BD1E661C6A07D2B2607",
                                                                  ".agents/skills/smart-routing/founder-routes.json":  "0F566FE254F6965381885E29CDBDA7E5AFB31D662B720B0F533E2CCF698252EC",
                                                                  ".claude/skills/smart-routing/founder-routes.json":  "0F566FE254F6965381885E29CDBDA7E5AFB31D662B720B0F533E2CCF698252EC",
                                                                  ".agents/skills/smart-routing/SKILL.md":  "AC8FB35DAA0ABBC9B0CAA564115445BDCDD152C566B3B3F0D552711DB038AE95",
                                                                  ".claude/skills/smart-routing/SKILL.md":  "AC8FB35DAA0ABBC9B0CAA564115445BDCDD152C566B3B3F0D552711DB038AE95",
-                                                                 ".agents/skills/smart-routing/Start-Session.ps1":  "465D83183E74D2387C311366D71577B72F34B2485B78F7C6CAA19AF9D9F9D448",
-                                                                 ".claude/skills/smart-routing/Start-Session.ps1":  "465D83183E74D2387C311366D71577B72F34B2485B78F7C6CAA19AF9D9F9D448"
+                                                                 ".agents/skills/smart-routing/Start-Session.ps1":  "4A2CA158AF74384F9872575797526255BD485528DB5BBD6C503A64E9C74BF7DE",
+                                                                 ".claude/skills/smart-routing/Start-Session.ps1":  "4A2CA158AF74384F9872575797526255BD485528DB5BBD6C503A64E9C74BF7DE"
                                                              }
                                                }
                    }
