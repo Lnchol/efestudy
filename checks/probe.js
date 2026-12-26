@@ -49,7 +49,16 @@ function checkPencilNotes() {
   if (!open) throw new Error('missing Pencil notes control');
   open.click();
   const panel = document.querySelector('.annot-ink-panel');
+  const stage = panel.querySelector('.annot-ink-stage');
   const canvas = panel.querySelector('canvas');
+  if (!stage) throw new Error('missing coextensive paper stage');
+  const stRect = stage.getBoundingClientRect();
+  const cvRect = canvas.getBoundingClientRect();
+  if (Math.abs(stRect.left - cvRect.left) > 1 || Math.abs(stRect.right - cvRect.right) > 1 ||
+      Math.abs(stRect.top - cvRect.top) > 1 || Math.abs(stRect.bottom - cvRect.bottom) > 1)
+    throw new Error('paper stage and active canvas are not coextensive');
+  const leftHit = document.elementFromPoint(stRect.left + 4, stRect.top + stRect.height / 2);
+  if (leftHit !== canvas) throw new Error('left edge of visible paper does not hit active canvas');
   for (const control of document.querySelectorAll('.annot-bar [data-icon], .annot-ink-toolbar [data-icon]')) {
     const rect = control.getBoundingClientRect();
     const scale = window.visualViewport?.scale || 1;

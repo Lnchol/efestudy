@@ -184,12 +184,12 @@ class TestIPadWorkflowChrome(unittest.TestCase):
     slideCanvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, pointerType: 'pen', button: 0, clientX: sRect.left + 20, clientY: sRect.top + 20, pressure: 0.5, bubbles: true }));
     slideCanvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 11, pointerType: 'pen', button: 0, clientX: sRect.left + 80, clientY: sRect.top + 60, pressure: 0.6, bubbles: true }));
     slideCanvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, pointerType: 'pen', button: 0, clientX: sRect.left + 80, clientY: sRect.top + 60, pressure: 0.6, bubbles: true }));
-    const slideKey = 'efestudy-annotations-v1:' + slidesDoc.querySelector('main.deck').dataset.lessonId;
+    const slideKey = 'efestudy-annotations-v1:slide-page:' + slidesDoc.location.pathname;
     const slideSaved = JSON.parse(localStorage.getItem(slideKey) || '{}');
     if (!slideSaved.ink || slideSaved.ink.strokes.length !== 1) {
       throw new Error('Slide pen note did not save cleanly: ' + JSON.stringify(slideSaved));
     }
-    const slideDoneBtn = Array.from(slidesDoc.querySelectorAll('.annot-root--slides .annot-ink-toolbar button')).find(b => b.textContent.trim() === 'Done');
+    const slideDoneBtn = slidesDoc.querySelector('.annot-root--slides .annot-ink-toolbar [data-icon="done"]');
     if (!slideDoneBtn) throw new Error('Slide Done button missing');
     slideDoneBtn.click();
     if (!slidesDoc.querySelector('.annot-root--slides #annot-ink-panel').hidden) {
@@ -262,7 +262,7 @@ class TestIPadWorkflowChrome(unittest.TestCase):
 
     // Open Pencil Notes, check canvas locks browser touch gestures (touch-action: none) while page stays scrollable,
     // reject finger touch when Finger draw is off, and draw synthetic pen stroke
-    const inkBtn = Array.from(repDoc.querySelectorAll('.annot-controls button')).find(b => b.textContent.includes('Pencil Notes'));
+    const inkBtn = repDoc.querySelector('.annot-bar button[aria-controls="annot-ink-panel"]');
     inkBtn.click();
     const canvas = repDoc.querySelector('.annot-ink-canvas');
     if (!canvas) throw new Error('Ink canvas missing');
@@ -628,6 +628,243 @@ class TestIPadWorkflowChrome(unittest.TestCase):
                 self.assertTrue(log[2]["hasMenu"])
                 self.assertTrue(log[3]["path"].endswith("/courses/term/course-b/L1_Study_Report.html"))
                 self.assertTrue(log[4]["path"].endswith("/courses/term/course-b/course.html"))
+
+    def test_handwriting_full_area_theme_and_eraser(self) -> None:
+        chrome = _find_chrome()
+        assert chrome is not None
+        semester_css = PRIVATE_REPO_DIR / "site" / "assets" / "semester.css"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dist = root / "demo"
+            build_course(DEMO_COURSE_DIR, dist)
+
+            # Build a synthetic Study Hub page that loads semester.css (NO theme.css, NO data-theme)
+            hub_css = ""
+            if semester_css.is_file():
+                shutil.copy(semester_css, dist / "assets" / "semester.css")
+                hub_css = '<link rel="stylesheet" href="assets/semester.css">'
+            else:
+                hub_css = (
+                    '<style>:root{color-scheme:light;--paper:#F8F6F1;--surface:#FFF;--ink:#161B22;--accent:#1D4ED8;}'
+                    '@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#0E1217;--surface:#151B23;--ink:#EDF1F5;--accent:#60A5FA;}}</style>'
+                )
+            (dist / "synthetic-hub.html").write_text(
+                '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                f'<title>Synthetic Hub</title>{hub_css}'
+                '<link rel="stylesheet" href="assets/annotations.css">'
+                '<script defer src="assets/annotations.js"></script></head>'
+                '<body><main class="frame semester-courses" data-course-id="synth">'
+                '<h1>Synthetic Hub</h1><p>Dummy content.</p></main></body></html>',
+                encoding="utf-8",
+            )
+
+            harness = dist / "_p1_harness.html"
+            harness.write_text(
+                """<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body><script>
+function parseColor(str) {
+  if (!str) return null;
+  let m = str.match(/rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?\\s*\\)/i);
+  if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+  m = str.match(/color\\(srgb\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s*\\/\\s*([\\d.]+))?\\s*\\)/i);
+  if (m) return { r: +m[1] * 255, g: +m[2] * 255, b: +m[3] * 255, a: m[4] === undefined ? 1 : +m[4] };
+  return null;
+}
+function comp(fg, bg) {
+  return { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 };
+}
+function lum(c) {
+  const ch = v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+}
+function contrast(a, b) {
+  const l1 = lum(a), l2 = lum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+function effBg(el, win) {
+  const layers = [];
+  let cur = el;
+  while (cur && cur.nodeType === 1) {
+    const c = parseColor(win.getComputedStyle(cur).backgroundColor);
+    if (c && c.a > 0) layers.push(c);
+    if (c && c.a >= 1) break;
+    cur = cur.parentElement;
+  }
+  let base = { r: 255, g: 255, b: 255, a: 1 };
+  for (let i = layers.length - 1; i >= 0; i--) base = comp(layers[i], base);
+  return base;
+}
+
+(async () => {
+  const errors = [];
+  const load = (src, w, h) => new Promise((res, rej) => {
+    const f = document.createElement('iframe');
+    f.width = w; f.height = h; f.src = src;
+    f.onload = () => setTimeout(() => res(f), 120);
+    f.onerror = () => rej(new Error('Failed to load ' + src));
+    document.body.appendChild(f);
+  });
+
+  try {
+    const checkStage = (doc, win, label) => {
+      const stage = doc.querySelector('.annot-ink-stage');
+      const canvas = doc.querySelector('.annot-ink-canvas');
+      const wrap = doc.querySelector('.annot-canvas-wrap');
+      if (!stage || !canvas) throw new Error(label + ': missing stage or canvas');
+      const sr = stage.getBoundingClientRect();
+      const cr = canvas.getBoundingClientRect();
+      if (Math.abs(sr.left - cr.left) > 1 || Math.abs(sr.right - cr.right) > 1 ||
+          Math.abs(sr.top - cr.top) > 1 || Math.abs(sr.bottom - cr.bottom) > 1) {
+        throw new Error(label + ': stage/canvas mismatch');
+      }
+      if (win.getComputedStyle(wrap).backgroundImage !== 'none') {
+        throw new Error(label + ': outer tray must not paint paper pattern');
+      }
+      const probes = [
+        [sr.left + 4, sr.top + sr.height / 2],
+        [sr.right - 4, sr.top + sr.height / 2],
+        [sr.left + sr.width / 2, sr.top + 4],
+        [sr.left + sr.width / 2, sr.bottom - 4],
+        [sr.left + 4, sr.top + 4],
+        [sr.right - 4, sr.bottom - 4],
+      ];
+      for (const [x, y] of probes) {
+        const hit = doc.elementFromPoint(x, y);
+        if (hit !== canvas) throw new Error(label + ': hit test missed canvas at (' + Math.round(x) + ',' + Math.round(y) + ')');
+      }
+    };
+
+    const checkThemeAndContrast = (doc, win, expectDark, label) => {
+      const panel = doc.querySelector('.annot-ink-panel');
+      const stage = doc.querySelector('.annot-ink-stage');
+      const pLum = lum(effBg(panel, win));
+      const sLum = lum(effBg(stage, win));
+      if (expectDark && (pLum > 0.25 || sLum > 0.25)) {
+        throw new Error(label + ': expected dark panel/paper, got lum ' + pLum.toFixed(3) + '/' + sLum.toFixed(3));
+      }
+      if (!expectDark && (pLum < 0.7 || sLum < 0.7)) {
+        throw new Error(label + ': expected light panel/paper, got lum ' + pLum.toFixed(3) + '/' + sLum.toFixed(3));
+      }
+      for (const key of ['pencil', 'marker', 'eraser', 'select', 'style', 'more', 'up', 'down', 'expand', 'compact', 'done']) {
+        const btn = panel.querySelector('[data-icon="' + key + '"]');
+        if (!btn || btn.disabled || btn.hidden) continue;
+        const svg = btn.querySelector('svg');
+        const bg = effBg(btn, win);
+        const fg = comp(parseColor(win.getComputedStyle(svg).color), bg);
+        const c = contrast(fg, bg);
+        if (c < 3.0) throw new Error(label + ' icon ' + key + ' contrast ' + c.toFixed(2) + ' < 3.0');
+      }
+    };
+
+    // 1. Check synthetic Study Hub under system prefers-color-scheme: dark (no data-theme)
+    for (const [sizeName, w, h] of [['landscape-1180x820', 1180, 820], ['portrait-820x1180', 820, 1180]]) {
+      const f = await load('synthetic-hub.html', w, h);
+      const doc = f.contentDocument, win = f.contentWindow;
+      doc.querySelector('.annot-bar button[aria-controls="annot-ink-panel"]').click();
+      await new Promise(r => setTimeout(r, 80));
+      checkStage(doc, win, sizeName + ':compact');
+      checkThemeAndContrast(doc, win, true, sizeName + ':sys-dark');
+
+      // Toggle Move up / Move down
+      const moveBtn = doc.querySelector('.annot-ink-panel [data-icon="up"]');
+      if (moveBtn) { moveBtn.click(); await new Promise(r => setTimeout(r, 60)); checkStage(doc, win, sizeName + ':moved-top'); }
+
+      // Toggle Expanded
+      const expBtn = doc.querySelector('.annot-ink-panel [data-icon="expand"]');
+      expBtn.click(); await new Promise(r => setTimeout(r, 80));
+      checkStage(doc, win, sizeName + ':expanded');
+      expBtn.click(); await new Promise(r => setTimeout(r, 60));
+
+      // Live toggle to explicit light & explicit dark
+      doc.documentElement.setAttribute('data-theme', 'light');
+      await new Promise(r => setTimeout(r, 60));
+      checkThemeAndContrast(doc, win, false, sizeName + ':explicit-light');
+      doc.documentElement.setAttribute('data-theme', 'dark');
+      await new Promise(r => setTimeout(r, 60));
+      checkThemeAndContrast(doc, win, true, sizeName + ':explicit-dark');
+
+      // Test dot near left edge + edge-to-edge stroke + eraser + undo/redo
+      const canvas = doc.querySelector('.annot-ink-canvas');
+      const r = canvas.getBoundingClientRect();
+      const send = (t, nx, ny) => canvas.dispatchEvent(new win.PointerEvent(t, {
+        bubbles: true, cancelable: true, pointerId: 5, pointerType: 'pen',
+        button: t === 'pointermove' ? -1 : 0, buttons: t === 'pointerup' ? 0 : 1,
+        pressure: t === 'pointerup' ? 0 : 0.6,
+        clientX: r.left + r.width * nx, clientY: r.top + r.height * ny
+      }));
+      send('pointerdown', 0.01, 0.5);
+      send('pointermove', 0.99, 0.5);
+      send('pointerup', 0.99, 0.5);
+      const hubKey = 'efestudy-annotations-v1:page:' + doc.location.pathname;
+      const savedAfterDraw = JSON.parse(localStorage.getItem(hubKey) || '{}');
+      if (!savedAfterDraw.ink || savedAfterDraw.ink.strokes.length < 1) {
+        throw new Error(sizeName + ': left-edge stroke did not save');
+      }
+      const eraserBtn = doc.querySelector('.annot-ink-panel [data-icon="eraser"]');
+      eraserBtn.click();
+      if (eraserBtn.getAttribute('aria-pressed') !== 'true') throw new Error(sizeName + ': eraser not selected');
+      send('pointerdown', 0.01, 0.45);
+      send('pointerup', 0.01, 0.55);
+      const afterErase = JSON.parse(localStorage.getItem(hubKey) || '{}');
+      if (afterErase.ink.strokes.length >= savedAfterDraw.ink.strokes.length) {
+        throw new Error(sizeName + ': eraser missed left-edge stroke');
+      }
+      doc.querySelector('.annot-ink-panel [data-icon="undo"]').click();
+      if (JSON.parse(localStorage.getItem(hubKey)).ink.strokes.length !== savedAfterDraw.ink.strokes.length) {
+        throw new Error(sizeName + ': undo failed after erase');
+      }
+      doc.querySelector('.annot-ink-panel [data-icon="redo"]').click();
+      if (JSON.parse(localStorage.getItem(hubKey)).ink.strokes.length !== afterErase.ink.strokes.length) {
+        throw new Error(sizeName + ': redo failed after erase');
+      }
+      f.remove();
+    }
+
+    // 2. Check Report & Slides pages for coextensive stage and dark theme parity
+    for (const page of ['L3_Study_Report.html', 'L3_Slides.html']) {
+      const f = await load(page, 1180, 820);
+      const doc = f.contentDocument, win = f.contentWindow;
+      doc.querySelector('.annot-bar button[aria-controls="annot-ink-panel"]').click();
+      await new Promise(r => setTimeout(r, 80));
+      checkStage(doc, win, page);
+      checkThemeAndContrast(doc, win, true, page + ':dark');
+      f.remove();
+    }
+  } catch (err) {
+    errors.push(String(err && err.message || err));
+  }
+  const pre = document.createElement('pre');
+  pre.id = 'gate';
+  pre.textContent = JSON.stringify({ errors });
+  document.body.appendChild(pre);
+})();
+</script></body></html>""",
+                encoding="utf-8",
+            )
+            server, base_url = _start_server(dist)
+            try:
+                run = subprocess.run(
+                    [
+                        chrome,
+                        "--headless",
+                        "--no-first-run",
+                        "--disable-background-networking",
+                        "--blink-settings=preferredColorScheme=0",
+                        f"--user-data-dir={root / 'prof-p1'}",
+                        "--virtual-time-budget=12000",
+                        "--window-size=1180,820",
+                        "--dump-dom",
+                        f"{base_url}/_p1_harness.html",
+                    ],
+                    capture_output=True,
+                    timeout=60,
+                )
+                self.assertEqual(run.returncode, 0, run.stderr.decode("utf-8", errors="replace")[:500])
+                res = _extract_gate_json(run.stdout.decode("utf-8", errors="replace"))
+                self.assertEqual(res["errors"], [], f"P1 handwriting E2E errors: {res['errors']}")
+            finally:
+                server.shutdown()
+                server.server_close()
 
 
 if __name__ == "__main__":

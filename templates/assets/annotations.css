@@ -5,42 +5,139 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
   --annot-hl-bg: rgba(245, 158, 11, 0.22);
   --annot-hl-border: rgba(217, 119, 6, 0.45);
   --annot-ul-color: var(--accent, #1D4ED8);
   --annot-star-active: var(--amber, #B45309);
   --annot-star-bg: rgba(217, 119, 6, 0.12);
+  --annot-panel-bg: #FCFBF8;
   --annot-canvas-bg: #FCFBF8;
-  --annot-canvas-grid: rgba(22, 27, 34, 0.08);
-  --annot-paper-line: rgba(22, 27, 34, 0.09);
+  --annot-canvas-tray: #ECE9E0;
+  --annot-paper-border: rgba(22, 27, 34, 0.22);
+  --annot-canvas-grid: rgba(22, 27, 34, 0.13);
+  --annot-paper-line: rgba(22, 27, 34, 0.11);
+  --annot-ink: #161B22;
+  --annot-ink-secondary: #2B3440;
+  --annot-ink-muted: #4B5563;
+  --annot-control-bg: rgba(255, 255, 255, 0.94);
+  --annot-control-hover: #EAE7DF;
+  --annot-control-border: rgba(22, 27, 34, 0.18);
+  --annot-accent: #1D4ED8;
+  --annot-accent-soft: rgba(29, 78, 216, 0.14);
+  --annot-accent-border: rgba(29, 78, 216, 0.42);
+  --annot-trap: #B83B1D;
+  --annot-trap-soft: rgba(184, 59, 29, 0.10);
+  --annot-trap-border: rgba(184, 59, 29, 0.36);
+  --annot-eraser-active-bg: rgba(184, 59, 29, 0.14);
+  --annot-eraser-active-border: rgba(184, 59, 29, 0.58);
+  --annot-eraser-cursor-stroke: #B83B1D;
+  --annot-eraser-cursor-halo: rgba(255, 255, 255, 0.94);
+  --annot-eraser-cursor-fill: rgba(184, 59, 29, 0.15);
   --annot-hl-ink: #D97706;
-  --annot-glass-bg: rgba(252, 251, 248, 0.86);
-  --annot-glass-border: rgba(255, 255, 255, 0.78);
-  --annot-glass-rim: rgba(22, 27, 34, 0.15);
+  --annot-glass-bg: rgba(252, 251, 248, 0.90);
+  --annot-glass-border: rgba(255, 255, 255, 0.80);
+  --annot-glass-rim: rgba(22, 27, 34, 0.16);
   --annot-glass-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.92), 0 14px 36px rgba(22, 27, 34, 0.14), 0 2px 8px rgba(22, 27, 34, 0.06);
+  --tool-blue: #1D4ED8;
+  --tool-teal: #0F766E;
+  --tool-purple: #6D28D9;
+  --tool-amber: #B45309;
+  --tool-danger: #B83B1D;
 }
 
-[data-theme="dark"] {
+:root[data-theme="dark"],
+body[data-theme="dark"] {
+  color-scheme: dark;
   --annot-hl-bg: rgba(251, 191, 36, 0.24);
   --annot-hl-border: rgba(251, 191, 36, 0.48);
   --annot-ul-color: var(--accent, #60A5FA);
   --annot-star-active: var(--amber, #FBBF24);
   --annot-star-bg: rgba(251, 191, 36, 0.15);
+  --annot-panel-bg: #151B23;
   --annot-canvas-bg: #12171E;
-  --annot-canvas-grid: rgba(237, 241, 245, 0.09);
-  --annot-paper-line: rgba(237, 241, 245, 0.09);
+  --annot-canvas-tray: #0B0F14;
+  --annot-paper-border: rgba(237, 241, 245, 0.22);
+  --annot-canvas-grid: rgba(237, 241, 245, 0.15);
+  --annot-paper-line: rgba(237, 241, 245, 0.12);
+  --annot-ink: #EDF1F5;
+  --annot-ink-secondary: #D4DCE6;
+  --annot-ink-muted: #9AA5B4;
+  --annot-control-bg: rgba(32, 41, 54, 0.92);
+  --annot-control-hover: #283445;
+  --annot-control-border: rgba(237, 241, 245, 0.20);
+  --annot-accent: #60A5FA;
+  --annot-accent-soft: rgba(96, 165, 250, 0.22);
+  --annot-accent-border: rgba(96, 165, 250, 0.55);
+  --annot-trap: #FB7185;
+  --annot-trap-soft: rgba(251, 113, 133, 0.14);
+  --annot-trap-border: rgba(251, 113, 133, 0.38);
+  --annot-eraser-active-bg: rgba(251, 113, 133, 0.22);
+  --annot-eraser-active-border: rgba(251, 113, 133, 0.65);
+  --annot-eraser-cursor-stroke: #FB7185;
+  --annot-eraser-cursor-halo: rgba(18, 23, 30, 0.94);
+  --annot-eraser-cursor-fill: rgba(251, 113, 133, 0.18);
   --annot-hl-ink: #FBBF24;
-  --annot-glass-bg: rgba(21, 27, 35, 0.86);
-  --annot-glass-border: rgba(255, 255, 255, 0.16);
-  --annot-glass-rim: rgba(255, 255, 255, 0.18);
+  --annot-glass-bg: rgba(21, 27, 35, 0.92);
+  --annot-glass-border: rgba(255, 255, 255, 0.14);
+  --annot-glass-rim: rgba(237, 241, 245, 0.18);
   --annot-glass-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --tool-blue: #93C5FD;
+  --tool-teal: #5EEAD4;
+  --tool-purple: #C4B5FD;
+  --tool-amber: #FCD34D;
+  --tool-danger: #FDA4AF;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --annot-hl-bg: rgba(251, 191, 36, 0.24);
+    --annot-hl-border: rgba(251, 191, 36, 0.48);
+    --annot-ul-color: var(--accent, #60A5FA);
+    --annot-star-active: var(--amber, #FBBF24);
+    --annot-star-bg: rgba(251, 191, 36, 0.15);
+    --annot-panel-bg: #151B23;
+    --annot-canvas-bg: #12171E;
+    --annot-canvas-tray: #0B0F14;
+    --annot-paper-border: rgba(237, 241, 245, 0.22);
+    --annot-canvas-grid: rgba(237, 241, 245, 0.15);
+    --annot-paper-line: rgba(237, 241, 245, 0.12);
+    --annot-ink: #EDF1F5;
+    --annot-ink-secondary: #D4DCE6;
+    --annot-ink-muted: #9AA5B4;
+    --annot-control-bg: rgba(32, 41, 54, 0.92);
+    --annot-control-hover: #283445;
+    --annot-control-border: rgba(237, 241, 245, 0.20);
+    --annot-accent: #60A5FA;
+    --annot-accent-soft: rgba(96, 165, 250, 0.22);
+    --annot-accent-border: rgba(96, 165, 250, 0.55);
+    --annot-trap: #FB7185;
+    --annot-trap-soft: rgba(251, 113, 133, 0.14);
+    --annot-trap-border: rgba(251, 113, 133, 0.38);
+    --annot-eraser-active-bg: rgba(251, 113, 133, 0.22);
+    --annot-eraser-active-border: rgba(251, 113, 133, 0.65);
+    --annot-eraser-cursor-stroke: #FB7185;
+    --annot-eraser-cursor-halo: rgba(18, 23, 30, 0.94);
+    --annot-eraser-cursor-fill: rgba(251, 113, 133, 0.18);
+    --annot-hl-ink: #FBBF24;
+    --annot-glass-bg: rgba(21, 27, 35, 0.92);
+    --annot-glass-border: rgba(255, 255, 255, 0.14);
+    --annot-glass-rim: rgba(237, 241, 245, 0.18);
+    --annot-glass-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+    --tool-blue: #93C5FD;
+    --tool-teal: #5EEAD4;
+    --tool-purple: #C4B5FD;
+    --tool-amber: #FCD34D;
+    --tool-danger: #FDA4AF;
+  }
 }
 
 /* --- Floating page controls --- */
 
 .annot-root {
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
-  color: var(--ink, #171A1C);
+  color: var(--annot-ink);
   box-sizing: border-box;
   width: 0;
   height: 0;
@@ -110,7 +207,7 @@ main.report-main[data-page-kind="report"] {
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: var(--ink-muted, #5A6472);
+  color: var(--annot-ink-muted);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -129,8 +226,8 @@ main.report-main[data-page-kind="report"] {
 }
 
 .annot-drag-handle:hover {
-  background: var(--accent-soft, rgba(21, 122, 85, 0.09));
-  color: var(--ink, #171A1C);
+  background: var(--annot-accent-soft);
+  color: var(--annot-ink);
 }
 
 .annot-dock.is-dragging .annot-drag-handle {
@@ -138,7 +235,7 @@ main.report-main[data-page-kind="report"] {
 }
 
 .annot-drag-handle:focus-visible {
-  outline: 2px solid var(--accent, #157A55);
+  outline: 2px solid var(--annot-accent);
   outline-offset: 2px;
 }
 
@@ -183,7 +280,7 @@ main.report-main[data-page-kind="report"] {
   .annot-controls,
   .annot-root .annot-drawer,
   .annot-root .annot-ink-panel {
-    background: var(--surface, #FFFFFF);
+    background: var(--annot-panel-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -202,11 +299,11 @@ main.report-main[data-page-kind="report"] {
   gap: 0.35rem;
   min-height: 34px;
   padding: 0.3rem 0.72rem;
-  border: 1px solid var(--lg-border, var(--border, #E0E2DF));
+  border: 1px solid var(--annot-control-border);
   border-radius: 9999px;
-  background: var(--lg-bg, var(--surface, #FFFFFF));
+  background: var(--annot-control-bg);
   box-shadow: var(--lg-shadow, none);
-  color: var(--ink-secondary, #3A4045);
+  color: var(--annot-ink-secondary);
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
   font-size: 0.82rem;
   font-weight: 500;
@@ -218,10 +315,10 @@ main.report-main[data-page-kind="report"] {
 }
 
 .annot-btn:hover {
-  background: var(--lg-bg-hover, var(--surface-2, #F2F3F1));
-  border-color: var(--lg-border-hover, var(--border-strong, #C2C6C1));
+  background: var(--annot-control-hover);
+  border-color: var(--annot-paper-border);
   box-shadow: var(--lg-shadow-hover, none);
-  color: var(--ink, #171A1C);
+  color: var(--annot-ink);
 }
 
 .annot-btn:active:not(:disabled) {
@@ -229,7 +326,7 @@ main.report-main[data-page-kind="report"] {
 }
 
 .annot-btn:focus-visible {
-  outline: 2px solid var(--accent, #157A55);
+  outline: 2px solid var(--annot-accent);
   outline-offset: 2px;
 }
 
@@ -240,43 +337,45 @@ main.report-main[data-page-kind="report"] {
 
 .annot-btn[aria-pressed="true"],
 .annot-btn[aria-expanded="true"] {
-  background: var(--lg-green-bg, rgba(21, 122, 85, 0.12));
-  border-color: var(--accent-border, rgba(21, 122, 85, 0.30));
-  color: var(--accent, #157A55);
+  background: var(--annot-accent-soft);
+  border-color: var(--annot-accent-border);
+  color: var(--annot-accent);
   font-weight: 600;
 }
 
 .annot-btn--primary {
-  background: var(--lg-green-solid, var(--accent, #157A55));
-  border-color: var(--accent, #157A55);
+  background: var(--lg-green-solid, var(--annot-accent));
+  border-color: var(--annot-accent);
   color: var(--lg-solid-ink, #FFFFFF);
   font-weight: 600;
 }
 
 .annot-btn--primary:hover {
-  background: var(--accent-hover, #0F6042);
-  border-color: var(--accent-hover, #0F6042);
+  background: var(--accent-hover, var(--annot-accent));
+  border-color: var(--accent-hover, var(--annot-accent));
   color: var(--lg-solid-ink, #FFFFFF);
 }
 
 .annot-btn--primary[aria-pressed="true"] {
-  background: var(--lg-green-bg, rgba(21, 122, 85, 0.14));
-  border-color: var(--accent-border, rgba(21, 122, 85, 0.30));
-  color: var(--accent, #157A55);
+  background: var(--annot-accent-soft);
+  border-color: var(--annot-accent-border);
+  color: var(--annot-accent);
 }
 
 .annot-btn--subtle {
-  background: var(--lg-bg, var(--surface-2, #F2F3F1));
+  background: var(--annot-control-bg);
+  color: var(--annot-ink-secondary);
 }
 
 .annot-btn--danger {
-  color: var(--ink-secondary, #3A4045);
+  color: var(--annot-trap);
+  border-color: var(--annot-trap-border);
 }
 
 .annot-btn--danger:hover {
-  background: var(--surface-hover, #E9EBE8);
-  border-color: var(--border-strong, #C2C6C1);
-  color: var(--ink, #171A1C);
+  background: var(--annot-trap-soft);
+  border-color: var(--annot-trap);
+  color: var(--annot-ink);
 }
 
 .annot-status {
@@ -285,12 +384,12 @@ main.report-main[data-page-kind="report"] {
   left: 0;
   padding: .4rem .7rem;
   border-radius: .75rem;
-  background: var(--surface, var(--annot-glass-bg));
+  background: var(--annot-panel-bg);
   box-shadow: var(--annot-glass-shadow);
   pointer-events: none;
   width: max-content;
   font-size: 0.78rem;
-  color: var(--ink-muted, #5A6472);
+  color: var(--annot-ink-muted);
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -572,8 +671,9 @@ main.report-main.annot-star-mode .annot-star-btn,
 .annot-ink-panel {
   margin-top: 0.65rem;
   padding: 0.75rem;
-  background: var(--surface, #FFFFFF);
-  border: 1px solid var(--border, #E0E2DF);
+  background: var(--annot-panel-bg);
+  color: var(--annot-ink);
+  border: 1px solid var(--annot-glass-rim);
   border-radius: var(--radius-lg, 14px);
   box-shadow: var(--shadow-sm, 0 1px 2px rgba(17, 21, 24, 0.06));
   max-width: 100%;
@@ -588,6 +688,7 @@ main.report-main.annot-star-mode .annot-star-btn,
   display: flex;
   flex-direction: column;
   background: var(--annot-glass-bg);
+  color: var(--annot-ink);
   border: 1px solid var(--annot-glass-rim);
   outline: 1px solid var(--annot-glass-border);
   outline-offset: -2px;
@@ -596,6 +697,11 @@ main.report-main.annot-star-mode .annot-star-btn,
   -webkit-backdrop-filter: blur(20px) saturate(165%);
   backdrop-filter: blur(20px) saturate(165%);
   overflow: auto;
+}
+
+.annot-root .annot-ink-panel {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .annot-root .annot-ink-panel .annot-ink-toolbar {
@@ -609,16 +715,55 @@ main.report-main.annot-star-mode .annot-star-btn,
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.35rem;
+  padding: 0;
+  border: 0;
+  background-color: var(--annot-canvas-tray);
+  background-image: none;
+  border-radius: var(--radius, 8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.annot-root .annot-ink-panel .annot-ink-stage {
+  position: relative;
+  width: min(100cqw, 160cqh);
+  height: min(100cqh, 62.5cqw);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 10;
+  border: 0;
+  border-radius: var(--radius, 8px);
+  outline: 1px solid var(--annot-paper-border);
+  outline-offset: -1px;
+  background-color: var(--annot-canvas-bg);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: contain;
+}
+
+.annot-root .annot-ink-panel .annot-ink-canvas,
+.annot-root .annot-ink-panel .annot-ink-canvas--committed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  display: block;
 }
 
 .annot-root .annot-ink-panel .annot-ink-canvas {
-  width: 100%;
-  width: min(100cqw, 160cqh);
-  min-height: 0;
-  max-width: 100%;
-  height: auto;
-  max-height: 100%;
+  z-index: 2;
+  touch-action: none;
+}
+
+.annot-root .annot-ink-panel .annot-ink-canvas--committed {
+  z-index: 1;
+  pointer-events: none;
 }
 
 /* Keep part of the lesson available for reading and scrolling. */
@@ -626,7 +771,11 @@ main.report-main.annot-star-mode .annot-star-btn,
   top: auto;
   left: auto;
   width: min(42rem, calc(100vw - 1.5rem));
-  height: min(35rem, 58dvh);
+  height: min(35rem, 62dvh);
+}
+.annot-root.annot-viewport .annot-ink-panel:not(.annot-ink-panel--expanded) {
+  width: min(42rem, calc(100% - 1.5rem));
+  height: min(35rem, 62%);
 }
 .annot-root .annot-ink-panel.annot-ink-panel--top:not(.annot-ink-panel--expanded) {
   top: max(0.75rem, env(safe-area-inset-top));
@@ -647,7 +796,7 @@ main.report-main.annot-star-mode .annot-star-btn,
   justify-content: space-between;
   gap: 0.5rem;
   margin-bottom: 0.55rem;
-  color: var(--ink-secondary, #3A4045);
+  color: var(--annot-ink-secondary);
   font-size: 0.82rem;
 }
 
@@ -661,11 +810,11 @@ main.report-main.annot-star-mode .annot-star-btn,
   gap: 0.35rem;
   min-height: 34px;
   padding: 0.25rem 0.65rem;
-  border: 1px solid var(--lg-border, var(--border, #E0E2DF));
+  border: 1px solid var(--annot-control-border);
   border-radius: 9999px;
-  background: var(--lg-bg, var(--surface, #FFFFFF));
+  background: var(--annot-control-bg);
   box-shadow: var(--lg-shadow, none);
-  color: var(--ink-secondary, #3A4045);
+  color: var(--annot-ink-secondary);
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
@@ -681,30 +830,31 @@ main.report-main.annot-star-mode .annot-star-btn,
   width: 0.72rem;
   height: 0.72rem;
   border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--annot-paper-border);
   flex: 0 0 auto;
 }
 
 .annot-swatch--ink::before {
-  background: var(--ink, #161B22);
+  background: var(--annot-ink);
 }
 
 .annot-swatch--accent::before {
-  background: var(--accent, #1D4ED8);
+  background: var(--annot-accent);
 }
 
 .annot-swatch--trap::before {
-  background: var(--trap, #B83B1D);
+  background: var(--annot-trap);
 }
 
 .annot-swatch--hl::before {
-  background: var(--annot-hl-ink, #D97706);
-  opacity: 0.72;
+  background: var(--annot-hl-ink);
+  opacity: 0.82;
 }
 
 .annot-divider {
   width: 1px;
   height: 20px;
-  background: var(--border, #E2DED3);
+  background: var(--annot-control-border);
   margin: 0 0.15rem;
   flex: 0 0 auto;
 }
@@ -724,18 +874,18 @@ body.annot-expanded-lock {
   display: flex;
   flex-direction: column;
   padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
-  background: var(--surface, #FFFFFF);
+  background: var(--annot-panel-bg);
 }
 
 .annot-swatch[aria-pressed="true"] {
-  border-color: var(--accent, #157A55);
-  background: var(--lg-green-bg, rgba(21, 122, 85, 0.12));
-  color: var(--ink, #171A1C);
+  border-color: var(--annot-accent);
+  background: var(--annot-accent-soft);
+  color: var(--annot-ink);
   font-weight: 600;
 }
 
 .annot-swatch:focus-visible {
-  outline: 2px solid var(--accent, #157A55);
+  outline: 2px solid var(--annot-accent);
   outline-offset: 2px;
 }
 
@@ -746,7 +896,7 @@ body.annot-expanded-lock {
   min-height: 34px;
   padding: 0 0.4rem;
   font-size: 0.8rem;
-  color: var(--ink-secondary, #3D4550);
+  color: var(--annot-ink-secondary);
   cursor: pointer;
   user-select: none;
 }
@@ -759,11 +909,11 @@ body.annot-expanded-lock {
   gap: 0.5rem;
   margin-bottom: 0.55rem;
   padding: 0.5rem 0.65rem;
-  border: 1px solid var(--trap-border, rgba(166, 58, 31, 0.30));
+  border: 1px solid var(--annot-trap-border);
   border-radius: var(--radius, 4px);
-  background: var(--trap-soft, rgba(166, 58, 31, 0.08));
+  background: var(--annot-trap-soft);
   font-size: 0.82rem;
-  color: var(--ink, #1B1F24);
+  color: var(--annot-ink);
 }
 
 .annot-ink-notice-actions {
@@ -785,11 +935,11 @@ body.annot-expanded-lock {
   min-width: 34px;
   min-height: 34px;
   padding: 0.2rem 0.55rem;
-  border: 1px solid var(--lg-border, var(--border, #E0E2DF));
+  border: 1px solid var(--annot-control-border);
   border-radius: 9999px;
-  background: var(--lg-bg, var(--surface, #FFFFFF));
+  background: var(--annot-control-bg);
   box-shadow: var(--lg-shadow, none);
-  color: var(--ink-secondary, #3A4045);
+  color: var(--annot-ink-secondary);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
@@ -801,19 +951,19 @@ body.annot-expanded-lock {
 }
 
 .annot-size-btn:hover {
-  background: var(--lg-bg-hover, var(--surface-2, #F2F3F1));
-  border-color: var(--lg-border-hover, var(--border-strong, #C2C6C1));
-  color: var(--ink, #171A1C);
+  background: var(--annot-control-hover);
+  border-color: var(--annot-paper-border);
+  color: var(--annot-ink);
 }
 
 .annot-size-btn[aria-pressed="true"] {
-  border-color: var(--accent, #157A55);
-  background: var(--lg-green-bg, rgba(21, 122, 85, 0.12));
-  color: var(--accent, #157A55);
+  border-color: var(--annot-accent-border);
+  background: var(--annot-accent-soft);
+  color: var(--annot-accent);
 }
 
 .annot-size-btn:focus-visible {
-  outline: 2px solid var(--accent, #157A55);
+  outline: 2px solid var(--annot-accent);
   outline-offset: 2px;
 }
 
@@ -829,11 +979,10 @@ body.annot-expanded-lock {
 .annot-canvas-wrap {
   width: 100%;
   max-width: 100%;
-  border: 1px solid var(--border, #E2DED3);
-  border-radius: var(--radius, 4px);
-  background-color: var(--annot-canvas-bg);
-  background-image: radial-gradient(var(--annot-canvas-grid) 1.1px, transparent 1.1px);
-  background-size: 18px 18px;
+  border: 0;
+  border-radius: var(--radius, 8px);
+  background-color: var(--annot-canvas-tray);
+  background-image: none;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -841,33 +990,31 @@ body.annot-expanded-lock {
   overscroll-behavior: contain;
 }
 
-.annot-canvas-wrap.annot-paper--dot {
+.annot-ink-stage.annot-paper--dot {
   background-image: radial-gradient(var(--annot-canvas-grid) 1.1px, transparent 1.1px);
   background-size: 18px 18px;
 }
 
-.annot-canvas-wrap.annot-paper--ruled {
+.annot-ink-stage.annot-paper--ruled {
   background-image: linear-gradient(to bottom, transparent 27px, var(--annot-paper-line) 27px, var(--annot-paper-line) 28px);
   background-size: 100% 28px;
 }
 
-.annot-canvas-wrap.annot-paper--grid {
+.annot-ink-stage.annot-paper--grid {
   background-image:
     linear-gradient(to right, var(--annot-paper-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--annot-paper-line) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-.annot-canvas-wrap.annot-paper--plain {
+.annot-ink-stage.annot-paper--plain {
   background-image: none;
 }
 
 .annot-ink-canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  min-height: 260px;
-  max-height: 540px;
+  height: 100%;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -875,6 +1022,10 @@ body.annot-expanded-lock {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: contain;
   cursor: crosshair;
+}
+
+.annot-ink-canvas.is-eraser {
+  cursor: none;
 }
 
 .annot-ink-canvas.allow-touch-draw {
@@ -1127,7 +1278,7 @@ body.annot-expanded-lock {
   border-radius: 50%;
   background: transparent;
   box-shadow: none;
-  color: var(--ink-secondary, var(--ink, #364152));
+  color: var(--annot-ink-secondary);
 }
 
 .annot-btn[data-icon] svg {
@@ -1144,8 +1295,14 @@ body.annot-expanded-lock {
 .annot-btn[data-icon="more"] svg { stroke-width: 3.5; }
 .annot-root .annot-btn[data-icon]:is([aria-pressed="true"], [aria-expanded="true"], :active, :focus-visible),
 .annot-root .annot-btn[data-icon="done"] {
-  background: var(--accent-soft, #2563eb19);
-  color: var(--accent, #1d4ed8);
+  background: var(--annot-accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--annot-accent-border);
+  color: var(--annot-accent);
+}
+.annot-root .annot-btn[data-icon="eraser"][aria-pressed="true"] {
+  background: var(--annot-eraser-active-bg);
+  box-shadow: inset 0 0 0 1.5px var(--annot-eraser-active-border);
+  color: var(--annot-trap);
 }
 
 .annot-btn[data-has-ink="true"]::after {
@@ -1155,7 +1312,7 @@ body.annot-expanded-lock {
   height: 5px;
   border-radius: 50%;
   bottom: 4px;
-  background: var(--accent, #1d4ed8);
+  background: var(--annot-accent);
 }
 
 .annot-icon-label {
@@ -1346,24 +1503,22 @@ body.annot-expanded-lock {
 }
 
 /* Color supplements the shape and accessible name of each action. */
-:root {
-  --tool-blue: #2058bc;
-  --tool-teal: #047469;
-  --tool-purple: #7441b5;
-  --tool-amber: #a55808;
-}
-[data-theme="dark"] {
-  --tool-blue: #92beff;
-  --tool-teal: #5de1c7;
-  --tool-purple: #d3afff;
-  --tool-amber: #ffc465;
-}
 @media (forced-colors: none) {
   :is([data-icon="home"], [data-icon="search"], [data-icon="book"], [data-icon="pencil"], [data-icon="style"]) > svg { color: var(--tool-blue); }
   :is([data-icon="slides"], [data-icon="progress"], [data-icon="done"], [data-icon="sources"]) > svg { color: var(--tool-teal); }
   :is([data-icon="markup"], [data-icon="moon"], [data-icon="underline"]) > svg { color: var(--tool-purple); }
   :is([data-icon="sticky"], [data-icon="sun"], [data-icon="marker"], [data-icon="star"]) > svg { color: var(--tool-amber); }
+  [data-icon="eraser"] > svg { color: var(--tool-danger); }
   :is(.is-current, [aria-current="page"], .semester-manage-btn[aria-pressed="true"]) > svg { color: inherit; }
+}
+@media (forced-colors: active) {
+  .annot-root .annot-btn[data-icon]:is([aria-pressed="true"], [aria-expanded="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .annot-root .annot-ink-panel .annot-ink-stage {
+    outline: 2px solid CanvasText;
+  }
 }
 .main-menu-drawer.annot-viewport, #search-modal.annot-viewport {
   inset: 0 auto auto 0;

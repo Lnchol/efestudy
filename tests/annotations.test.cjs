@@ -543,3 +543,232 @@ test('initAnnotations activates on slide decks (main.deck[data-page-kind="slides
   assert.equal(appendedToBody.length, 1);
   assert.equal(appendedToBody[0].classList.contains('annot-root--slides'), true);
 });
+
+test('mapClientToNormalized maps all four edges, corners, zoom scale, and offsets accurately', () => {
+  const rect = { left: 120, top: 80, width: 640, height: 400, scale: 1 };
+  assert.deepEqual(annot.mapClientToNormalized(120, 80, rect), [0, 0]);
+  assert.deepEqual(annot.mapClientToNormalized(760, 80, rect), [1, 0]);
+  assert.deepEqual(annot.mapClientToNormalized(120, 480, rect), [0, 1]);
+  assert.deepEqual(annot.mapClientToNormalized(760, 480, rect), [1, 1]);
+  assert.deepEqual(annot.mapClientToNormalized(440, 280, rect), [0.5, 0.5]);
+
+  // With zoom scale = 2, client span is half of scaled rect.width
+  const zoomed = { left: 100, top: 50, width: 640, height: 400, scale: 2 };
+  assert.deepEqual(annot.mapClientToNormalized(260, 150, zoomed), [0.5, 0.5]);
+  assert.deepEqual(annot.mapClientToNormalized(420, 250, zoomed), [1, 1]);
+
+  // Unclamped preserves out-of-bounds for exit clipping
+  const out = annot.mapClientToNormalized(90, 80, rect, false);
+  assert.ok(out[0] < 0);
+  const clamped = annot.mapClientToNormalized(90, 80, rect, true);
+  assert.deepEqual(clamped, [0, 0]);
+});
+
+test('extractCoalescedSamples sorts by timestamp, deduplicates, and falls back gracefully', () => {
+  const fallbackEv = { clientX: 10, clientY: 20, pressure: 0.5, timeStamp: 100 };
+  assert.deepEqual(annot.extractCoalescedSamples(fallbackEv), [fallbackEv]);
+
+  const s1 = { clientX: 10, clientY: 10, pressure: 0.4, timeStamp: 10 };
+  const s2 = { clientX: 20, clientY: 20, pressure: 0.5, timeStamp: 30 };
+  const s3 = { clientX: 15, clientY: 15, pressure: 0.45, timeStamp: 20 };
+  const s3dup = { clientX: 15, clientY: 15, pressure: 0.45, timeStamp: 20 };
+  const coalescedEv = {
+    getCoalescedEvents() { return [s2, s1, s3, s3dup]; }
+  };
+  const extracted = annot.extractCoalescedSamples(coalescedEv);
+  assert.equal(extracted.length, 3);
+  assert.deepEqual(extracted.map(s => s.timeStamp), [10, 20, 30]);
+});
+
+test('extractPredictedSamples caps at 3, stops at canvas bounds, and never persists', () => {
+  const rect = { left: 0, top: 0, width: 640, height: 400, scale: 1 };
+  const penEv = {
+    pointerType: 'pen',
+    getPredictedEvents() {
+      return [
+        { clientX: 320, clientY: 200 },
+        { clientX: 340, clientY: 200 },
+        { clientX: 360, clientY: 200 },
+        { clientX: 380, clientY: 200 }
+      ];
+    }
+  };
+  const preds = annot.extractPredictedSamples(penEv, rect, 0.7, 3);
+  assert.equal(preds.length, 3);
+  assert.deepEqual(preds[0], [0.5, 0.5, 0.7]);
+
+  // Stops before out-of-bounds predicted points
+  const edgeEv = {
+    pointerType: 'pen',
+    getPredictedEvents() {
+      return [
+        { clientX: 630, clientY: 200 },
+        { clientX: 650, clientY: 200 },
+        { clientX: 660, clientY: 200 }
+      ];
+    }
+  };
+  assert.equal(annot.extractPredictedSamples(edgeEv, rect, 0.5, 3).length, 1);
+
+  // Touch/mouse never emit predicted points
+  assert.equal(annot.extractPredictedSamples({
+    pointerType: 'touch',
+    getPredictedEvents() { return [{ clientX: 100, clientY: 100 }]; }
+  }, rect, 0.5, 3).length, 0);
+});
+
+test('adaptiveSmoothPoint preserves sharp corners and shouldAcceptSample keeps tiny slow marks', () => {
+  // Micro-movements (0.7px) accepted when writing slowly, rejected when < 0.55px
+  assert.equal(annot.shouldAcceptSample(0.7, 0.08), true);
+  assert.equal(annot.shouldAcceptSample(0.4, 0.08), false);
+  assert.equal(annot.shouldAcceptSample(0.7, 1.8), false);
+  assert.equal(annot.shouldAcceptSample(1.0, 1.8), true);
+
+  // Sharp 90-degree turn stays very close to raw target
+  const corner = annot.adaptiveSmoothPoint([0.1, 0.2, 0.5], [0.5, 0.2, 0.5], [0.5, 0.3, 0.5], 0.4);
+  assert.ok(Math.abs(corner[0] - 0.5) < 0.005, 'corner x should stay crisp');
+  assert.ok(Math.abs(corner[1] - 0.3) < 0.01, 'corner y should track turn closely with minimal lag');
+
+  // Fast straight move keeps low trailing lag
+  const fast = annot.adaptiveSmoothPoint([0.1, 0.2, 0.5], [0.3, 0.2, 0.5], [0.5, 0.2, 0.5], 2.5);
+  assert.ok(fast[0] >= 0.45, 'fast stroke should stay close to raw tip without excessive lag');
+});
+
+test('eraser strokeNearPath hits strokes at all four edges and corners accurately', () => {
+  const rect = { width: 640, height: 400 };
+  const radius = 12;
+  const edgeStrokes = [
+    { id: 'top-left', points: [[0, 0, 0.5], [0.05, 0.02, 0.5]] },
+    { id: 'top-right', points: [[0.95, 0.01, 0.5], [1, 0, 0.5]] },
+    { id: 'bottom-left', points: [[0, 1, 0.5], [0.04, 0.96, 0.5]] },
+    { id: 'bottom-right', points: [[0.96, 0.96, 0.5], [1, 1, 0.5]] },
+    { id: 'dot-edge', points: [[0.01, 0.5, 0.5]] }
+  ];
+  assert.equal(annot.strokeNearPath(edgeStrokes[0], [0, 0], [0.01, 0.01], rect, radius), true);
+  assert.equal(annot.strokeNearPath(edgeStrokes[1], [0.99, 0.0], [1, 0.02], rect, radius), true);
+  assert.equal(annot.strokeNearPath(edgeStrokes[2], [0, 0.98], [0.02, 1], rect, radius), true);
+  assert.equal(annot.strokeNearPath(edgeStrokes[3], [0.98, 1], [1, 0.98], rect, radius), true);
+  assert.equal(annot.strokeNearPath(edgeStrokes[4], [0, 0.5], [0.02, 0.5], rect, radius), true);
+  // Far swipe misses
+  assert.equal(annot.strokeNearPath(edgeStrokes[0], [0.5, 0.5], [0.6, 0.6], rect, radius), false);
+});
+
+test('initAnnotations never persists predicted points and cleans up on pointercancel/lostpointercapture', () => {
+  const listeners = new Map();
+  const docListeners = new Map();
+  const rect = { left: 100, top: 100, width: 640, height: 400 };
+  let interactiveCanvas = null;
+  const attrs = new Map([
+    ['data-page-kind', 'report'],
+    ['data-lesson-id', 'test:L1:predict'],
+    ['data-content-hash', 'h1']
+  ]);
+  const mainEl = {
+    tagName: 'MAIN',
+    classList: {
+      set: new Set(['report-main']),
+      add(c) { this.set.add(c); },
+      remove(c) { this.set.delete(c); },
+      toggle(c, f) { if (f === undefined) { if (this.set.has(c)) this.set.delete(c); else this.set.add(c); } else if (f) this.set.add(c); else this.set.delete(c); },
+      contains(c) { return this.set.has(c); }
+    },
+    getAttribute(k) { return attrs.get(k) || null; },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    querySelectorAll() { return []; },
+    querySelector() { return null; }
+  };
+  function makeNode(tag) {
+    const nodeAttrs = new Map();
+    const cls = new Set();
+    const node = {
+      tagName: String(tag || 'div').toUpperCase(),
+      children: [],
+      textContent: '',
+      value: '',
+      disabled: false,
+      checked: false,
+      hidden: false,
+      style: { setProperty() {} },
+      classList: {
+        add(c) { String(c).split(/\s+/).filter(Boolean).forEach(x => cls.add(x)); },
+        remove(c) { String(c).split(/\s+/).filter(Boolean).forEach(x => cls.delete(x)); },
+        toggle(c, f) { if (f === undefined) { if (cls.has(c)) cls.delete(c); else cls.add(c); } else if (f) cls.add(c); else cls.delete(c); },
+        contains(c) { return cls.has(c); }
+      },
+      setAttribute(k, v) {
+        if (k === 'class') String(v).split(/\s+/).filter(Boolean).forEach(x => cls.add(x));
+        else nodeAttrs.set(k, String(v));
+      },
+      getAttribute(k) {
+        if (k === 'class') return Array.from(cls).join(' ');
+        return nodeAttrs.has(k) ? nodeAttrs.get(k) : null;
+      },
+      appendChild(child) {
+        this.children.push(child);
+        child.parentNode = this;
+        if (child.classList && child.classList.contains('annot-ink-canvas')) interactiveCanvas = child;
+        return child;
+      },
+      removeChild(child) { this.children = this.children.filter(c => c !== child); },
+      addEventListener(type, fn) {
+        if (!listeners.has(this)) listeners.set(this, new Map());
+        const m = listeners.get(this);
+        if (!m.has(type)) m.set(type, []);
+        m.get(type).push(fn);
+      },
+      getBoundingClientRect() { return rect; },
+      clientWidth: 640,
+      clientHeight: 400,
+      getContext() { return null; }
+    };
+    return node;
+  }
+  const emit = (target, type, ev) => {
+    const map = target === mockDoc ? docListeners : listeners.get(target);
+    if (!map) return;
+    const fns = target === mockDoc ? (map.get(type) || []) : (map.get(type) || []);
+    for (const fn of fns.slice()) fn(Object.assign({ type, preventDefault() {}, stopPropagation() {} }, ev));
+  };
+  const mockDoc = {
+    body: { classList: makeNode('body').classList, appendChild() {} },
+    documentElement: makeNode('html'),
+    querySelector(sel) { return sel === 'main.report-main[data-page-kind="report"]' ? mainEl : null; },
+    createElement(tag) { return makeNode(tag); },
+    createTextNode(txt) { return { nodeValue: txt }; },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const arr = docListeners.get(type);
+      if (!arr) return;
+      docListeners.set(type, arr.filter(x => x !== fn));
+    }
+  };
+  const storage = createMockStorage();
+  const inst = annot.initAnnotations({
+    document: mockDoc,
+    window: { innerWidth: 1180, innerHeight: 820, localStorage: storage },
+    storage
+  });
+  assert.ok(interactiveCanvas);
+
+  // Predicted points must NOT be persisted into saved stroke
+  emit(interactiveCanvas, 'pointerdown', { pointerId: 1, pointerType: 'pen', button: 0, clientX: 164, clientY: 200, pressure: 0.5, timeStamp: 1 });
+  emit(interactiveCanvas, 'pointermove', {
+    pointerId: 1, pointerType: 'pen', button: -1, clientX: 292, clientY: 200, pressure: 0.6, timeStamp: 10,
+    getPredictedEvents() { return [{ clientX: 500, clientY: 200 }, { clientX: 600, clientY: 200 }]; }
+  });
+  emit(interactiveCanvas, 'pointerup', { pointerId: 1, pointerType: 'pen', button: 0, clientX: 292, clientY: 200, pressure: 0.5, timeStamp: 20 });
+  assert.equal(inst.record.ink.strokes.length, 1);
+  const savedMaxX = Math.max(...inst.record.ink.strokes[0].points.map(p => p[0]));
+  assert.ok(savedMaxX <= 0.305, 'predicted points (x>0.6) must never be persisted, got max x=' + savedMaxX);
+
+  // Cancelled / lostpointercapture gesture must discard partial stroke and clean up touchmove guard
+  emit(interactiveCanvas, 'pointerdown', { pointerId: 2, pointerType: 'pen', button: 0, clientX: 150, clientY: 150, pressure: 0.5, timeStamp: 30 });
+  emit(interactiveCanvas, 'pointermove', { pointerId: 2, pointerType: 'pen', button: -1, clientX: 250, clientY: 250, pressure: 0.5, timeStamp: 40 });
+  assert.equal((docListeners.get('touchmove') || []).length, 1);
+  emit(interactiveCanvas, 'lostpointercapture', { pointerId: 2, pointerType: 'pen', timeStamp: 50 });
+  assert.equal(inst.record.ink.strokes.length, 1, 'lostpointercapture must not commit stroke');
+  assert.equal((docListeners.get('touchmove') || []).length, 0, 'lostpointercapture must remove touchmove scroll guard');
+});

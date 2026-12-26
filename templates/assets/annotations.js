@@ -587,6 +587,113 @@
     ];
   }
 
+  function mapClientToNormalized(clientX, clientY, rect, clampToCanvas = true) {
+    const r = rect || { left: 0, top: 0, width: 1, height: 1, scale: 1 };
+    const w = r.width || 1;
+    const h = r.height || 1;
+    const scale = r.scale || 1;
+    const x = (clientX - r.left) * scale / w;
+    const y = (clientY - r.top) * scale / h;
+    return [clampToCanvas ? clamp01(x) : x, clampToCanvas ? clamp01(y) : y];
+  }
+
+  function extractCoalescedSamples(ev) {
+    if (!ev) return [];
+    let raw = null;
+    if (typeof ev.getCoalescedEvents === 'function') {
+      try {
+        const list = ev.getCoalescedEvents();
+        if (list && list.length > 0) raw = list;
+      } catch (_e) {
+        raw = null;
+      }
+    }
+    const source = raw && raw.length > 0 ? Array.from(raw) : [ev];
+    if (source.length <= 1) return source;
+    source.sort(function (a, b) {
+      const ta = typeof a.timeStamp === 'number' && Number.isFinite(a.timeStamp) ? a.timeStamp : 0;
+      const tb = typeof b.timeStamp === 'number' && Number.isFinite(b.timeStamp) ? b.timeStamp : 0;
+      return ta - tb;
+    });
+    const out = [source[0]];
+    for (let i = 1; i < source.length; i += 1) {
+      const curr = source[i];
+      const prev = out[out.length - 1];
+      if (curr.clientX === prev.clientX &&
+          curr.clientY === prev.clientY &&
+          curr.pressure === prev.pressure) {
+        continue;
+      }
+      out.push(curr);
+    }
+    return out;
+  }
+
+  function extractPredictedSamples(ev, rect, prevPressure, maxCount = 3) {
+    if (!ev || ev.pointerType !== 'pen' || typeof ev.getPredictedEvents !== 'function' || !rect) {
+      return [];
+    }
+    let preds = null;
+    try {
+      preds = ev.getPredictedEvents();
+    } catch (_e) {
+      return [];
+    }
+    if (!preds || preds.length === 0) return [];
+    const cap = Number.isInteger(maxCount) && maxCount > 0 ? maxCount : 3;
+    const pressure = Number.isFinite(Number(prevPressure)) ? clamp01(prevPressure) : 0.5;
+    const out = [];
+    for (let i = 0; i < preds.length && out.length < cap; i += 1) {
+      const sample = preds[i];
+      if (!sample || typeof sample.clientX !== 'number' || typeof sample.clientY !== 'number') continue;
+      const xy = mapClientToNormalized(sample.clientX, sample.clientY, rect, false);
+      if (!pointOnCanvas(xy)) break;
+      out.push([xy[0], xy[1], pressure]);
+    }
+    return out;
+  }
+
+  function shouldAcceptSample(distPx, velPxPerMs) {
+    const d = Number.isFinite(Number(distPx)) ? Number(distPx) : 0;
+    const v = Number.isFinite(Number(velPxPerMs)) && Number(velPxPerMs) > 0 ? Number(velPxPerMs) : 0;
+    const minDist = v < 0.15 ? 0.55 : (v > 1.0 ? 0.85 : 0.55 + ((v - 0.15) / 0.85) * 0.30);
+    return d >= minDist;
+  }
+
+  function adaptiveSmoothPoint(prevPrevPt, prevPt, rawPt, velPxPerMs, opts) {
+    if (!rawPt || rawPt.length < 2) return [0, 0, 0.5];
+    if (!prevPt || prevPt.length < 2) {
+      return [clamp01(rawPt[0]), clamp01(rawPt[1]), rawPt.length >= 3 ? clamp01(rawPt[2]) : 0.5];
+    }
+    const v = Number.isFinite(Number(velPxPerMs)) && Number(velPxPerMs) > 0 ? Number(velPxPerMs) : 0;
+    let streamline;
+    if (v < 0.25) {
+      streamline = 0.14 + (v / 0.25) * 0.06;
+    } else if (v <= 1.2) {
+      streamline = 0.22 + ((v - 0.25) / 0.95) * 0.08;
+    } else {
+      streamline = Math.max(0.16, 0.22 - Math.min(0.06, (v - 1.2) * 0.03));
+    }
+    if (prevPrevPt && prevPrevPt.length >= 2) {
+      const ux = prevPt[0] - prevPrevPt[0];
+      const uy = prevPt[1] - prevPrevPt[1];
+      const vx = rawPt[0] - prevPt[0];
+      const vy = rawPt[1] - prevPt[1];
+      const lu = Math.hypot(ux, uy);
+      const lv = Math.hypot(vx, vy);
+      if (lu > 1e-5 && lv > 1e-5) {
+        const cos = (ux * vx + uy * vy) / (lu * lv);
+        if (cos < 0.5) {
+          streamline = Math.min(streamline, 0.04 + Math.max(0, cos + 0.5) * 0.04);
+        }
+      }
+    }
+    if (opts && typeof opts.maxStreamline === 'number') {
+      streamline = Math.min(streamline, opts.maxStreamline);
+    }
+    return smoothPoint(prevPt, rawPt, streamline);
+  }
+
   function buildStrokeOutline(pts, w, h, baseWidth) {
     if (!Array.isArray(pts) || pts.length === 0) return null;
     const safeW = Number.isFinite(Number(w)) && Number(w) > 0 ? Number(w) : 1;
@@ -1370,7 +1477,7 @@
     marker: 'M5 14 16 3l5 5-11 11z M6 15l-3 5h6l1-1 M12 7l5 5 M13 21h8',
     underline: 'M6 3v8a6 6 0 0 0 12 0V3 M4 21h16',
     star: 'M12 3l3 6 6.5 1-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 10 9 9z',
-    eraser: 'M3 14 14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21H7l-4-4a2 2 0 0 1 0-3z M8 9l7 7 M10 21h11',
+    eraser: 'M3.5 14.5 13 5a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L12 20H7.5l-4-4a1.1 1.1 0 0 1 0-1.5z M9 9l6 6 M12 20h9',
     select: 'M3 8V5a2 2 0 0 1 2-2h3 M12 3h4 M20 4q1 0 1 2v3 M3 12v4 M4 20q0 1 2 1h3 M12 11l9 4-4 2-2 4z',
     undo: 'M9 5 3 11l6 6 M3 11h11a6 6 0 0 1 6 6v2',
     redo: 'M15 5l6 6-6 6 M21 11H10a6 6 0 0 0-6 6v2',
@@ -2144,7 +2251,7 @@
     }
 
     function loadPrefs() {
-      const defaults = { paper: 'dot', autoBeautify: true, dockRx: null, dockRy: null };
+      const defaults = { paper: 'dot', autoBeautify: false, dockRx: null, dockRy: null };
       try {
         if (storage && typeof storage.getItem === 'function') {
           const rawPrefs = storage.getItem(PREFS_STORAGE_KEY);
@@ -2587,14 +2694,24 @@
     inkPanel.appendChild(inkNotice);
 
     const canvasWrap = createEl(doc, 'div', {
-      'class': 'annot-canvas-wrap annot-paper--' + state.inkPaper
+      'class': 'annot-canvas-wrap'
+    });
+    const canvasStage = createEl(doc, 'div', {
+      'class': 'annot-ink-stage annot-paper--' + state.inkPaper
     });
     const canvas = createEl(doc, 'canvas', {
       'class': 'annot-ink-canvas',
       'aria-label': 'Handwriting note canvas',
       'role': 'img'
     });
-    canvasWrap.appendChild(canvas);
+    const committedCanvas = createEl(doc, 'canvas', {
+      'class': 'annot-ink-canvas--committed',
+      'aria-hidden': 'true'
+    });
+    // Keep the interactive canvas FIRST so panel.querySelector('canvas') targets it.
+    canvasStage.appendChild(canvas);
+    canvasStage.appendChild(committedCanvas);
+    canvasWrap.appendChild(canvasStage);
     inkPanel.appendChild(canvasWrap);
     annotRoot.appendChild(inkPanel);
 
@@ -3104,19 +3221,43 @@
     let liveRafId = null;
     let activeRect = null;
 
-    const rawBacking = typeof doc.createElement === 'function' ? doc.createElement('canvas') : null;
-    const backingCanvas = rawBacking && typeof rawBacking.getContext === 'function' ? rawBacking : null;
+    const hasCommittedLayer = typeof committedCanvas.getContext === 'function';
+    const backingCanvas = hasCommittedLayer ? committedCanvas : null;
     let backingDirty = true;
+    let cachedMetrics = null;
+    let lastDirtyRect = null;
+
+    function recordTelemetry(kind, data) {
+      const sink = win && win.__EFESTUDY_ANNOT_TELEMETRY;
+      if (!sink) return;
+      if (Array.isArray(sink)) {
+        sink.push(Object.assign({ kind: kind, t: Date.now() }, data));
+      } else if (typeof sink === 'object' && typeof sink.record === 'function') {
+        sink.record(kind, data);
+      }
+    }
 
     let cachedInkColors = null;
 
     function refreshInkColorCache() {
-      const style = win.getComputedStyle ? win.getComputedStyle(doc.documentElement) : null;
+      const rootStyle = win.getComputedStyle
+        ? (win.getComputedStyle(annotRoot) || win.getComputedStyle(doc.documentElement))
+        : null;
+      const docStyle = win.getComputedStyle ? win.getComputedStyle(doc.documentElement) : null;
+      const readToken = function (name, fallback) {
+        const v1 = rootStyle && rootStyle.getPropertyValue(name).trim();
+        if (v1) return v1;
+        const v2 = docStyle && docStyle.getPropertyValue(name).trim();
+        return v2 || fallback;
+      };
       cachedInkColors = {
-        ink: (style && style.getPropertyValue('--ink').trim()) || '#161B22',
-        accent: (style && style.getPropertyValue('--accent').trim()) || '#1D4ED8',
-        trap: (style && style.getPropertyValue('--trap').trim()) || '#B83B1D',
-        hl: (style && style.getPropertyValue('--annot-hl-ink').trim()) || '#D97706'
+        ink: readToken('--annot-ink', readToken('--ink', '#161B22')),
+        accent: readToken('--annot-accent', readToken('--accent', '#1D4ED8')),
+        trap: readToken('--annot-trap', readToken('--trap', '#B83B1D')),
+        hl: readToken('--annot-hl-ink', '#D97706'),
+        eraserStroke: readToken('--annot-eraser-cursor-stroke', '#B83B1D'),
+        eraserHalo: readToken('--annot-eraser-cursor-halo', 'rgba(255, 255, 255, 0.94)'),
+        eraserFill: readToken('--annot-eraser-cursor-fill', 'rgba(184, 59, 29, 0.15)')
       };
     }
 
@@ -3182,18 +3323,36 @@
       ctx.restore();
     }
 
-    function getCanvasMetrics() {
+    function getCanvasMetrics(forceMeasure) {
+      if (!forceMeasure && cachedMetrics) return cachedMetrics;
       const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
       const cssW = canvas.clientWidth || (rect && rect.width > 0 ? rect.width : 640);
       const cssH = canvas.clientHeight || (rect && rect.height > 0 ? rect.height : Math.round(cssW / (record.ink.aspectRatio || 1.6)));
       const dpr = Math.max(1, Math.min(3, win.devicePixelRatio || 1));
-      return {
+      cachedMetrics = {
         cssW: cssW,
         cssH: cssH,
         dpr: dpr,
         targetW: Math.round(cssW * dpr),
         targetH: Math.round(cssH * dpr)
       };
+      return cachedMetrics;
+    }
+
+    function syncLayerSizes(metrics) {
+      let resized = false;
+      if (canvas.width !== metrics.targetW || canvas.height !== metrics.targetH) {
+        canvas.width = metrics.targetW;
+        canvas.height = metrics.targetH;
+        lastDirtyRect = null;
+        resized = true;
+      }
+      if (backingCanvas && (backingCanvas.width !== metrics.targetW || backingCanvas.height !== metrics.targetH)) {
+        backingCanvas.width = metrics.targetW;
+        backingCanvas.height = metrics.targetH;
+        resized = true;
+      }
+      if (resized) backingDirty = true;
     }
 
     function rebuildBackingCanvas(metrics) {
@@ -3208,7 +3367,10 @@
       bctx.clearRect(0, 0, metrics.cssW, metrics.cssH);
       for (let i = 0; i < record.ink.strokes.length; i += 1) {
         const stroke = record.ink.strokes[i];
-        if (!erasePreview.has(stroke.id) && !(moveGesture && selectedInk.has(stroke.id))) {
+        if (moveGesture && selectedInk.has(stroke.id)) continue;
+        if (erasePreview.has(stroke.id)) {
+          drawSingleStroke(bctx, stroke, metrics.cssW, metrics.cssH, 0.22);
+        } else {
           drawSingleStroke(bctx, stroke, metrics.cssW, metrics.cssH);
         }
       }
@@ -3217,7 +3379,7 @@
 
     function appendStrokeToBacking(stroke) {
       if (!backingCanvas || backingDirty) return;
-      const metrics = getCanvasMetrics();
+      const metrics = getCanvasMetrics(false);
       if (backingCanvas.width !== metrics.targetW || backingCanvas.height !== metrics.targetH) {
         backingDirty = true;
         return;
@@ -3228,30 +3390,98 @@
       drawSingleStroke(bctx, stroke, metrics.cssW, metrics.cssH);
     }
 
-    function paintVisibleCanvas(forceRebuild) {
-      const metrics = getCanvasMetrics();
-      if (canvas.width !== metrics.targetW || canvas.height !== metrics.targetH) {
-        canvas.width = metrics.targetW;
-        canvas.height = metrics.targetH;
-        backingDirty = true;
+    function computeActiveDirtyRect(metrics, cursor) {
+      if (moveGesture || selectedInk.size || lasso) return null;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      let pad = 12;
+
+      if (activeStroke && activeStroke.points.length > 0) {
+        const isHl = activeStroke.mode === 'highlighter';
+        pad = Math.max(pad, (activeStroke.width || 2.8) * (isHl ? 2.4 : 1.2) + 12);
+        const pts = activeStroke.points;
+        for (let i = 0; i < pts.length; i += 1) {
+          const px = pts[i][0] * metrics.cssW;
+          const py = pts[i][1] * metrics.cssH;
+          if (px < minX) minX = px;
+          if (py < minY) minY = py;
+          if (px > maxX) maxX = px;
+          if (py > maxY) maxY = py;
+        }
+        for (let i = 0; i < predictedPoints.length; i += 1) {
+          const px = predictedPoints[i][0] * metrics.cssW;
+          const py = predictedPoints[i][1] * metrics.cssH;
+          if (px < minX) minX = px;
+          if (py < minY) minY = py;
+          if (px > maxX) maxX = px;
+          if (py > maxY) maxY = py;
+        }
       }
+      if (cursor) {
+        const cx = cursor.xNorm * metrics.cssW;
+        const cy = cursor.yNorm * metrics.cssH;
+        const cr = Math.max(4, cursor.rPx) + 6;
+        if (cx - cr < minX) minX = cx - cr;
+        if (cy - cr < minY) minY = cy - cr;
+        if (cx + cr > maxX) maxX = cx + cr;
+        if (cy + cr > maxY) maxY = cy + cr;
+      }
+      if (!Number.isFinite(minX)) {
+        return { x: 0, y: 0, w: 0, h: 0 };
+      }
+      const x0 = Math.max(0, Math.floor(minX - pad));
+      const y0 = Math.max(0, Math.floor(minY - pad));
+      const x1 = Math.min(metrics.cssW, Math.ceil(maxX + pad));
+      const y1 = Math.min(metrics.cssH, Math.ceil(maxY + pad));
+      return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+    }
+
+    function unionRects(a, b) {
+      if (!a || a.w <= 0 || a.h <= 0) return b;
+      if (!b || b.w <= 0 || b.h <= 0) return a;
+      const x0 = Math.min(a.x, b.x);
+      const y0 = Math.min(a.y, b.y);
+      const x1 = Math.max(a.x + a.w, b.x + b.w);
+      const y1 = Math.max(a.y + a.h, b.y + b.h);
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+
+    function paintVisibleCanvas(forceRebuild) {
+      const metrics = getCanvasMetrics(Boolean(forceRebuild));
+      syncLayerSizes(metrics);
       const ctx = canvas.getContext ? canvas.getContext('2d') : null;
       if (!ctx) return;
+
+      const cursor = erasePoint && activeRect
+        ? { xNorm: erasePoint[0], yNorm: erasePoint[1], rPx: eraserRadius(activeRect), tool: 'eraser' }
+        : hoverCursor;
 
       if (backingCanvas) {
         if (forceRebuild || backingDirty) {
           rebuildBackingCanvas(metrics);
         }
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, metrics.targetW, metrics.targetH);
-        ctx.drawImage(backingCanvas, 0, 0);
         ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, 0, 0);
+        const nextDirty = computeActiveDirtyRect(metrics, cursor);
+        if (forceRebuild || nextDirty === null || lastDirtyRect === null) {
+          ctx.clearRect(0, 0, metrics.cssW, metrics.cssH);
+        } else {
+          const toClear = unionRects(lastDirtyRect, nextDirty);
+          if (toClear && toClear.w > 0 && toClear.h > 0) {
+            ctx.clearRect(toClear.x, toClear.y, toClear.w, toClear.h);
+          }
+        }
+        lastDirtyRect = nextDirty;
       } else {
         ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, 0, 0);
         ctx.clearRect(0, 0, metrics.cssW, metrics.cssH);
         for (let i = 0; i < record.ink.strokes.length; i += 1) {
           const stroke = record.ink.strokes[i];
-          if (!erasePreview.has(stroke.id) && !(moveGesture && selectedInk.has(stroke.id))) {
+          if (moveGesture && selectedInk.has(stroke.id)) continue;
+          if (erasePreview.has(stroke.id)) {
+            drawSingleStroke(ctx, stroke, metrics.cssW, metrics.cssH, 0.22);
+          } else {
             drawSingleStroke(ctx, stroke, metrics.cssW, metrics.cssH);
           }
         }
@@ -3290,37 +3520,55 @@
       }
 
       if (activeStroke) {
+        drawSingleStroke(ctx, activeStroke, metrics.cssW, metrics.cssH);
         if (predictedPoints.length > 0 && activeStroke.points.length > 0) {
+          const tail = activeStroke.points[activeStroke.points.length - 1];
           const previewStroke = {
             color: activeStroke.color,
             mode: activeStroke.mode,
             width: activeStroke.width,
-            points: activeStroke.points.concat(predictedPoints)
+            points: [tail].concat(predictedPoints)
           };
-          drawSingleStroke(ctx, previewStroke, metrics.cssW, metrics.cssH);
-        } else {
-          drawSingleStroke(ctx, activeStroke, metrics.cssW, metrics.cssH);
+          drawSingleStroke(ctx, previewStroke, metrics.cssW, metrics.cssH, 0.65);
         }
       }
 
-      const cursor = erasePoint && activeRect
-        ? { xNorm: erasePoint[0], yNorm: erasePoint[1], rPx: eraserRadius(activeRect), tool: 'eraser' }
-        : hoverCursor;
       if (cursor && (activePointerId === null || erasePoint)) {
+        const cx = cursor.xNorm * metrics.cssW;
+        const cy = cursor.yNorm * metrics.cssH;
+        const r = Math.max(2, cursor.rPx);
         ctx.save();
-        ctx.strokeStyle = resolveInkStrokeColor(cursor.tool === 'eraser' ? 'trap' :
-          cursor.tool === 'select' ? 'accent' : state.inkColor);
-        ctx.globalAlpha = 0.75;
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.arc(
-          cursor.xNorm * metrics.cssW,
-          cursor.yNorm * metrics.cssH,
-          Math.max(2, cursor.rPx),
-          0,
-          Math.PI * 2
-        );
-        ctx.stroke();
+        if (cursor.tool === 'eraser') {
+          if (!cachedInkColors) refreshInkColorCache();
+          ctx.fillStyle = cachedInkColors.eraserFill;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = cachedInkColors.eraserHalo;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = cachedInkColors.eraserStroke;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = cachedInkColors.eraserStroke;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = resolveInkStrokeColor(cursor.tool === 'select' ? 'accent' : state.inkColor);
+          ctx.globalAlpha = 0.78;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
       }
     }
@@ -3361,13 +3609,9 @@
 
     function getRawNormalizedPoint(ev, rect, clampToCanvas = true) {
       const r = rect || inkBounds();
-      const w = r.width || 1;
-      const h = r.height || 1;
-      const x = (ev.clientX - r.left) * (r.scale || 1) / w;
-      const y = (ev.clientY - r.top) * (r.scale || 1) / h;
+      const xy = mapClientToNormalized(ev.clientX, ev.clientY, r, clampToCanvas);
       const rawP = Number(ev.pressure);
-      return [clampToCanvas ? clamp01(x) : x, clampToCanvas ? clamp01(y) : y,
-        Number.isFinite(rawP) ? rawP : 0.5];
+      return [xy[0], xy[1], Number.isFinite(rawP) ? rawP : 0.5];
     }
 
     function moveEraser(point) {
@@ -3508,8 +3752,11 @@
       lastRawTime = nowTime;
       lastRawPoint = [raw[0], raw[1], dynPressure];
 
-      if (distPx < 1.25) return false;
-      const smoothed = smoothPoint(last, lastRawPoint, 0.42);
+      if (!shouldAcceptSample(distPx, velPxPerMs)) return false;
+      const prevPrev = activeStroke.points.length >= 2
+        ? activeStroke.points[activeStroke.points.length - 2]
+        : null;
+      const smoothed = adaptiveSmoothPoint(prevPrev, last, lastRawPoint, velPxPerMs);
       activeStroke.points.push(smoothed);
       return true;
     }
@@ -3531,6 +3778,7 @@
       activePointerType = ev.pointerType || '';
       activeToolForGesture = isPenEraser(ev) ? 'eraser' : state.inkTool;
       activeRect = inkBounds();
+      getCanvasMetrics(true);
       predictedPoints = [];
       strokeLeftCanvas = false;
 
@@ -3606,17 +3854,11 @@
       }
       if (ev.pointerId !== activePointerId) return;
       ev.preventDefault();
-      if (canvasGeometryChanged()) {
-        finishPointerGesture({ type: 'pointercancel' });
-        return;
-      }
-
       if (moveGesture) {
         updateInkMove(getRawNormalizedPoint(ev, activeRect, false));
         return;
       }
-      const coalesced = typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : null;
-      const samples = coalesced && coalesced.length > 0 ? coalesced : [ev];
+      const samples = extractCoalescedSamples(ev);
       if (activeToolForGesture === 'eraser' || lasso) {
         for (const sample of samples) {
           const point = getRawNormalizedPoint(sample, activeRect, false);
@@ -3636,14 +3878,17 @@
 
       const hadPrediction = predictedPoints.length > 0;
       predictedPoints = [];
-      if (!strokeLeftCanvas && ev.pointerType === 'pen' && typeof ev.getPredictedEvents === 'function' && activeRect) {
-        const preds = ev.getPredictedEvents();
+      if (!strokeLeftCanvas && ev.pointerType === 'pen' && activeRect) {
         const prevP = activeStroke.points[activeStroke.points.length - 1][2];
-        for (let i = 0; i < preds.length && i < 3; i += 1) {
-          const rp = getRawNormalizedPoint(preds[i], activeRect, false);
-          if (!pointOnCanvas(rp)) break;
-          predictedPoints.push([rp[0], rp[1], prevP]);
-        }
+        predictedPoints = extractPredictedSamples(ev, activeRect, prevP, 3);
+      }
+
+      if (win && win.__EFESTUDY_ANNOT_TELEMETRY) {
+        recordTelemetry('move', {
+          coalesced: samples.length,
+          predicted: predictedPoints.length,
+          added: added
+        });
       }
 
       if (added || hadPrediction || predictedPoints.length > 0) {
@@ -3721,19 +3966,20 @@
 
       if (activeStroke) {
         if (!completed) {
+          recordTelemetry('cancel', { type: eventType, tool: finishedTool });
           activeStroke = null;
           lastRawPoint = null;
           activeRect = null;
           paintVisibleCanvas(false);
           return;
         }
-        // Flush final pen-lift position so quick flicks don't lose their tails
+        // Flush exact final pen-lift position without backward smoothing
         if (lastRawPoint && activeRect && activeStroke.points.length > 0) {
           const tail = activeStroke.points[activeStroke.points.length - 1];
           const w = activeRect.width || 640;
           const h = activeRect.height || 400;
           const tailDistPx = Math.hypot((lastRawPoint[0] - tail[0]) * w, (lastRawPoint[1] - tail[1]) * h);
-          if (tailDistPx >= 0.4) {
+          if (tailDistPx >= 0.25) {
             activeStroke.points.push(lastRawPoint);
           }
         }
@@ -3786,6 +4032,10 @@
     canvas.addEventListener('touchmove', handleCanvasTouchGuard, { passive: false });
     canvas.addEventListener('touchend', handleCanvasTouchGuard, { passive: false });
     canvas.addEventListener('touchcancel', handleCanvasTouchGuard, { passive: false });
+    canvasWrap.addEventListener('touchstart', handleCanvasTouchGuard, { passive: false });
+    canvasWrap.addEventListener('touchmove', handleCanvasTouchGuard, { passive: false });
+    canvasWrap.addEventListener('touchend', handleCanvasTouchGuard, { passive: false });
+    canvasWrap.addEventListener('touchcancel', handleCanvasTouchGuard, { passive: false });
 
     // Keep normal page scrolling off the main thread between strokes.
     function guardInkGesture(ev) {
@@ -3996,6 +4246,7 @@
       markerBtn.setAttribute('aria-pressed', state.inkTool === 'highlighter' ? 'true' : 'false');
       eraserBtn.setAttribute('aria-pressed', state.inkTool === 'eraser' ? 'true' : 'false');
       selectBtn.setAttribute('aria-pressed', state.inkTool === 'select' ? 'true' : 'false');
+      canvas.classList.toggle('is-eraser', state.inkTool === 'eraser');
       updateInkSizeControls();
       setSelectedInk(new Set());
     }
@@ -4019,9 +4270,9 @@
       const next = VALID_PAPERS.indexOf(paperVal) !== -1 ? paperVal : 'dot';
       state.inkPaper = next;
       for (let i = 0; i < VALID_PAPERS.length; i += 1) {
-        canvasWrap.classList.remove('annot-paper--' + VALID_PAPERS[i]);
+        canvasStage.classList.remove('annot-paper--' + VALID_PAPERS[i]);
       }
-      canvasWrap.classList.add('annot-paper--' + next);
+      canvasStage.classList.add('annot-paper--' + next);
       paperBtn.textContent = 'Paper: ' + (paperLabelMap[next] || 'Dot');
       savePrefs({ paper: next });
     }
@@ -4074,7 +4325,9 @@
       const ectx = expCanvas.getContext ? expCanvas.getContext('2d') : null;
       if (!ectx) return;
 
-      const rootStyle = win.getComputedStyle ? win.getComputedStyle(doc.documentElement) : null;
+      const rootStyle = win.getComputedStyle
+        ? (win.getComputedStyle(annotRoot) || win.getComputedStyle(doc.documentElement))
+        : null;
       const bg = (rootStyle && rootStyle.getPropertyValue('--annot-canvas-bg').trim()) || '#FAF9F6';
       const dotColor = (rootStyle && rootStyle.getPropertyValue('--annot-canvas-grid').trim()) || 'rgba(23, 26, 28, 0.08)';
       const lineColor = (rootStyle && rootStyle.getPropertyValue('--annot-paper-line').trim()) || 'rgba(23, 26, 28, 0.09)';
@@ -4459,15 +4712,45 @@
       win.addEventListener('orientationchange', handleViewportChange);
     }
 
-    if (typeof MutationObserver === 'function' && doc.documentElement) {
-      const themeObserver = new MutationObserver(function () {
-        refreshInkColorCache();
-        if (state.inkOpen) renderCanvas();
+    if (typeof win.ResizeObserver === 'function') {
+      const stageObserver = new win.ResizeObserver(function () {
+        if (!state.inkOpen) return;
+        cachedMetrics = null;
+        if (canvasGeometryChanged()) finishPointerGesture({ type: 'pointercancel' });
+        clearHover();
+        renderCanvas();
       });
-      themeObserver.observe(doc.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-theme']
-      });
+      stageObserver.observe(canvasStage);
+    }
+
+    const syncTheme = function () {
+      refreshInkColorCache();
+      if (state.inkOpen) renderCanvas();
+    };
+    if (typeof MutationObserver === 'function') {
+      const themeObserver = new MutationObserver(syncTheme);
+      if (doc.documentElement) {
+        themeObserver.observe(doc.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-theme', 'class']
+        });
+      }
+      if (doc.body && typeof doc.body.getAttribute === 'function') {
+        themeObserver.observe(doc.body, {
+          attributes: true,
+          attributeFilter: ['data-theme', 'class']
+        });
+      }
+    }
+    if (typeof win.matchMedia === 'function') {
+      const colorSchemeMq = win.matchMedia('(prefers-color-scheme: dark)');
+      if (colorSchemeMq) {
+        if (typeof colorSchemeMq.addEventListener === 'function') {
+          colorSchemeMq.addEventListener('change', syncTheme);
+        } else if (typeof colorSchemeMq.addListener === 'function') {
+          colorSchemeMq.addListener(syncTheme);
+        }
+      }
     }
 
     // Initial render
@@ -4496,11 +4779,17 @@
     findQuoteRange: findQuoteRange,
     reconcileAnnotations: reconcileAnnotations,
     hitTestStroke: hitTestStroke,
+    strokeNearPath: strokeNearPath,
     isStylusTouch: isStylusTouch,
     shouldPreventTouchDefault: shouldPreventTouchDefault,
     shouldCapturePointer: shouldCapturePointer,
     computeTiltMultiplier: computeTiltMultiplier,
     computeDynamicPressure: computeDynamicPressure,
+    mapClientToNormalized: mapClientToNormalized,
+    extractCoalescedSamples: extractCoalescedSamples,
+    extractPredictedSamples: extractPredictedSamples,
+    shouldAcceptSample: shouldAcceptSample,
+    adaptiveSmoothPoint: adaptiveSmoothPoint,
     smoothPoint: smoothPoint,
     buildStrokeOutline: buildStrokeOutline,
     clampDockPosition: clampDockPosition,
